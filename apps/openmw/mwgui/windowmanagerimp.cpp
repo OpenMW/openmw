@@ -2499,11 +2499,9 @@ namespace MWGui
 
     void WindowManager::createCursors()
     {
-        MyGUI::ResourceManager::EnumeratorPtr enumerator = MyGUI::ResourceManager::getInstance().getEnumerator();
-        while (enumerator.next())
+        for (const auto& resourceMap : MyGUI::ResourceManager::getInstance().getResources())
         {
-            MyGUI::IResource* resource = enumerator.current().second;
-            ResourceImageSetPointerFix* imgSetPointer = resource->castType<ResourceImageSetPointerFix>(false);
+            ResourceImageSetPointerFix* imgSetPointer = resourceMap.second->castType<ResourceImageSetPointerFix>(false);
             if (!imgSetPointer)
                 continue;
 

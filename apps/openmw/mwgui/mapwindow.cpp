@@ -501,7 +501,7 @@ namespace MWGui
     void LocalMapBase::redraw()
     {
         // Redraw children in proper order
-        mLocalMap->getParent()->_updateChilds();
+        mLocalMap->getParent()->_updateChilds(false);
     }
 
     float LocalMapBase::getWidgetSize() const
@@ -1329,7 +1329,7 @@ namespace MWGui
             mGlobalMapOverlay->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
 
             // Redraw children in proper order
-            mGlobalMap->getParent()->_updateChilds();
+            mGlobalMap->getParent()->_updateChilds(false);
         }
     }
 
