@@ -21,7 +21,7 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     setupUi(this);
 
     mWizardInvoker = new ProcessInvoker();
-    mImporterInvoker = new ProcessInvoker();
+    mIniImporterInvoker = new ProcessInvoker();
     resetProgressBar();
 
     connect(mWizardInvoker->getProcess(), &QProcess::started, this, &ImportPage::wizardStarted);
@@ -29,10 +29,10 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     connect(mWizardInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
         &ImportPage::wizardFinished);
 
-    connect(mImporterInvoker->getProcess(), &QProcess::started, this, &ImportPage::importerStarted);
+    connect(mIniImporterInvoker->getProcess(), &QProcess::started, this, &ImportPage::iniImporterStarted);
 
-    connect(mImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-        &ImportPage::importerFinished);
+    connect(mIniImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+        &ImportPage::iniImporterFinished);
 
     // Detect Morrowind configuration files
     QStringList iniPaths;
@@ -57,11 +57,11 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     if (!iniPaths.isEmpty())
     {
         settingsComboBox->addItems(iniPaths);
-        importerButton->setEnabled(true);
+        iniImporterButton->setEnabled(true);
     }
     else
     {
-        importerButton->setEnabled(false);
+        iniImporterButton->setEnabled(false);
     }
 
     loadSettings();
@@ -70,7 +70,7 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
 Launcher::ImportPage::~ImportPage()
 {
     delete mWizardInvoker;
-    delete mImporterInvoker;
+    delete mIniImporterInvoker;
 }
 
 void Launcher::ImportPage::on_wizardButton_clicked()
@@ -81,11 +81,11 @@ void Launcher::ImportPage::on_wizardButton_clicked()
         return;
 }
 
-void Launcher::ImportPage::on_importerButton_clicked()
+void Launcher::ImportPage::on_iniImporterButton_clicked()
 {
     mMain->writeSettings();
 
-    // Create the file if it doesn't already exist, else the importer will fail
+    // Create the file if it doesn't already exist, else the INI Importer will fail
     auto path = mCfgMgr.getUserConfigPath();
     path /= "openmw.cfg";
     QFile file(path);
@@ -111,7 +111,7 @@ void Launcher::ImportPage::on_importerButton_clicked()
         file.close();
     }
 
-    // Construct the arguments to run the importer
+    // Construct the arguments to run the INI Importer
     QStringList arguments;
 
     if (addonsCheckBox->isChecked())
@@ -132,7 +132,7 @@ void Launcher::ImportPage::on_importerButton_clicked()
     // start the progress bar as a "bouncing ball"
     progressBar->setMaximum(0);
     progressBar->setValue(0);
-    if (!mImporterInvoker->startProcess(QLatin1String("openmw-iniimporter"), arguments, false))
+    if (!mIniImporterInvoker->startProcess(QLatin1String("openmw-iniimporter"), arguments, false))
     {
         resetProgressBar();
     }
@@ -157,7 +157,7 @@ void Launcher::ImportPage::on_browseButton_clicked()
     {
         settingsComboBox->addItem(path);
         settingsComboBox->setCurrentIndex(settingsComboBox->findText(path));
-        importerButton->setEnabled(true);
+        iniImporterButton->setEnabled(true);
     }
 }
 
@@ -179,12 +179,12 @@ void Launcher::ImportPage::wizardFinished(int exitCode, QProcess::ExitStatus exi
     mMain->show(); // Show the launcher again
 }
 
-void Launcher::ImportPage::importerStarted()
+void Launcher::ImportPage::iniImporterStarted()
 {
-    importerButton->setEnabled(false);
+    iniImporterButton->setEnabled(false);
 }
 
-void Launcher::ImportPage::importerFinished(int exitCode, QProcess::ExitStatus exitStatus)
+void Launcher::ImportPage::iniImporterFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
     if (exitCode != 0 || exitStatus == QProcess::CrashExit)
     {
@@ -203,11 +203,11 @@ void Launcher::ImportPage::importerFinished(int exitCode, QProcess::ExitStatus e
         progressBar->setMaximum(1);
         progressBar->setValue(1);
 
-        // Importer may have changed settings, so refresh
+        // INI Importer may have changed settings, so refresh
         mMain->reloadSettings();
     }
 
-    importerButton->setEnabled(true);
+    iniImporterButton->setEnabled(true);
 }
 
 void Launcher::ImportPage::resetProgressBar()

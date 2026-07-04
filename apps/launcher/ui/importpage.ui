@@ -44,7 +44,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QGroupBox" name="importerGroup">
+    <widget class="QGroupBox" name="iniImporterGroup">
      <property name="title">
       <string>Morrowind Settings Importer</string>
      </property>
@@ -52,7 +52,7 @@
       <item>
        <layout class="QGridLayout" name="gridLayout_2" rowstretch="0,0" columnstretch="1,0">
         <item row="0" column="0">
-         <widget class="QLabel" name="importerLabel">
+         <widget class="QLabel" name="iniImporterLabel">
           <property name="text">
            <string>File to Import Settings From:</string>
           </property>
@@ -111,7 +111,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
          </spacer>
         </item>
         <item row="2" column="0">
-         <widget class="QPushButton" name="importerButton">
+         <widget class="QPushButton" name="iniImporterButton">
           <property name="text">
            <string>Run &amp;Settings Importer</string>
           </property>
