@@ -71,12 +71,12 @@ namespace MWGui
 
     void ItemWidget::initialiseOverride()
     {
-        assignWidget(mItem, "Item");
-        if (mItem)
-            mItem->setNeedMouseFocus(false);
         assignWidget(mItemShadow, "ItemShadow");
         if (mItemShadow)
             mItemShadow->setNeedMouseFocus(false);
+        assignWidget(mItem, "Item");
+        if (mItem)
+            mItem->setNeedMouseFocus(false);
         assignWidget(mFrame, "Frame");
         if (mFrame)
             mFrame->setNeedMouseFocus(false);
