@@ -123,7 +123,6 @@ namespace MWGui
     {
         if (mFrame)
         {
-            mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height)); // Why is this needed? MyGUI bug?
             mFrame->setImageCoord(coord);
         }
 
