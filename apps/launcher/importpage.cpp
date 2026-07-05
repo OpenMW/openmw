@@ -5,8 +5,14 @@
 #include <QFileDialog>
 #include <QMessageBox>
 
+#include <components/esm/defs.hpp>
+#include <components/esm3/esmreader.hpp>
+
 #include <components/files/configurationmanager.hpp>
 #include <components/files/qtconversion.hpp>
+
+#include <components/toutf8/toutf8.hpp>
+#include <regex>
 
 using namespace Process;
 
@@ -22,7 +28,8 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
 
     mWizardInvoker = new ProcessInvoker();
     mIniImporterInvoker = new ProcessInvoker();
-    resetProgressBar();
+    mEssImporterInvoker = new ProcessInvoker();
+    resetIniImporterProgressBar();
 
     connect(mWizardInvoker->getProcess(), &QProcess::started, this, &ImportPage::wizardStarted);
 
@@ -33,6 +40,11 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
 
     connect(mIniImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
         &ImportPage::iniImporterFinished);
+
+    connect(mEssImporterInvoker->getProcess(), &QProcess::started, this, &ImportPage::essImporterStarted);
+
+    connect(mEssImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+        &ImportPage::essImporterFinished);
 
     // Detect Morrowind configuration files
     QStringList iniPaths;
@@ -56,12 +68,43 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
 
     if (!iniPaths.isEmpty())
     {
-        settingsComboBox->addItems(iniPaths);
+        iniImporterSettingsComboBox->addItems(iniPaths);
         iniImporterButton->setEnabled(true);
     }
     else
     {
         iniImporterButton->setEnabled(false);
+    }
+
+    // Detect Morrowind save files
+    QStringList essPaths;
+    for (const auto& path : mGameSettings.getDataDirs())
+    {
+        QDir dir(path.value);
+        dir.setPath(dir.canonicalPath()); // Resolve symlinks
+
+        if (!dir.cdUp())
+            continue; // Cannot move from Data Files
+
+        if (!dir.cd(QStringLiteral("Saves")))
+            continue; // No Saves directory
+
+        dir.setNameFilters(QStringList() << QStringLiteral("*.ess"));
+        dir.setFilter(QDir::Files);
+
+        const QFileInfoList essFiles = dir.entryInfoList();
+        for (const QFileInfo& info : essFiles)
+            essPaths.append(info.absoluteFilePath());
+    }
+
+    if (!essPaths.isEmpty())
+    {
+        essImporterSettingsComboBox->addItems(essPaths);
+        essImporterButton->setEnabled(true);
+    }
+    else
+    {
+        essImporterButton->setEnabled(false);
     }
 
     loadSettings();
@@ -123,22 +166,22 @@ void Launcher::ImportPage::on_iniImporterButton_clicked()
     arguments.append(QString("--encoding"));
     arguments.append(mGameSettings.value(QString("encoding"), { "win1252" }).value);
     arguments.append(QString("--ini"));
-    arguments.append(settingsComboBox->currentText());
+    arguments.append(iniImporterSettingsComboBox->currentText());
     arguments.append(QString("--cfg"));
     arguments.append(Files::pathToQString(path));
 
     qDebug() << "arguments " << arguments;
 
     // start the progress bar as a "bouncing ball"
-    progressBar->setMaximum(0);
-    progressBar->setValue(0);
+    iniImporterProgressBar->setMaximum(0);
+    iniImporterProgressBar->setValue(0);
     if (!mIniImporterInvoker->startProcess(QLatin1String("openmw-iniimporter"), arguments, false))
     {
-        resetProgressBar();
+        resetIniImporterProgressBar();
     }
 }
 
-void Launcher::ImportPage::on_browseButton_clicked()
+void Launcher::ImportPage::on_iniBrowseButton_clicked()
 {
     QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), QDir::currentPath(),
         QString(tr("Morrowind configuration file (*.ini)")));
@@ -153,11 +196,86 @@ void Launcher::ImportPage::on_browseButton_clicked()
 
     const QString path(QDir::toNativeSeparators(info.absoluteFilePath()));
 
-    if (settingsComboBox->findText(path) == -1)
+    if (iniImporterSettingsComboBox->findText(path) == -1)
     {
-        settingsComboBox->addItem(path);
-        settingsComboBox->setCurrentIndex(settingsComboBox->findText(path));
+        iniImporterSettingsComboBox->addItem(path);
+        iniImporterSettingsComboBox->setCurrentIndex(iniImporterSettingsComboBox->findText(path));
         iniImporterButton->setEnabled(true);
+    }
+}
+
+void Launcher::ImportPage::on_essImporterButton_clicked()
+{
+    mMain->writeSettings();
+
+    // Read the player name from the save header
+    std::string saveSubDirectory;
+    try
+    {
+        ToUTF8::Utf8Encoder encoder(
+            ToUTF8::calculateEncoding(mGameSettings.value(QString("encoding"), { "win1252" }).value.toStdString()));
+        ESM::ESMReader esm;
+        esm.open(essImporterSettingsComboBox->currentText().toStdString());
+        esm.setEncoder(&encoder);
+        saveSubDirectory = esm.getHeader().mGameData.mPlayerName.toString();
+
+        // Sanitize the name to use it as a subdirectory
+        saveSubDirectory = std::regex_replace(saveSubDirectory, std::regex("[^a-zA-Z0-9]"), "_");
+    }
+    catch (const std::exception& exception)
+    {
+        saveSubDirectory = "UNKNOWN";
+    }
+
+    // Get the filename of the input save
+    QFile inputSave(essImporterSettingsComboBox->currentText());
+    QFileInfo inputFileInfo(inputSave); 
+    std::string saveName = inputFileInfo.baseName().toStdString();
+
+    // Create the output subdirectory if it doesn't already exist
+    std::filesystem::path outputPath = mCfgMgr.getUserConfigPath();
+    outputPath = outputPath / "saves" / saveSubDirectory;
+    std::filesystem::create_directories(outputPath);
+    outputPath /= (saveName + ".omwsave");
+
+    // Construct the arguments to run the ESS Importer
+    QStringList arguments;
+
+    arguments.append(QString("--encoding"));
+    arguments.append(mGameSettings.value(QString("encoding"), { "win1252" }).value);
+    arguments.append(QString("--essimport-mwsave"));
+    arguments.append(essImporterSettingsComboBox->currentText());
+    arguments.append(QString("--essimport-output"));
+    arguments.append(Files::pathToQString(outputPath));
+    arguments.append(QString("--load-savegame"));
+    arguments.append(Files::pathToQString(outputPath));
+
+    qDebug() << "arguments " << arguments;
+
+    if (mEssImporterInvoker->startProcess(QLatin1String("openmw"), arguments, true))
+        return qApp->quit();
+}
+
+void Launcher::ImportPage::on_essBrowseButton_clicked()
+{
+    QString essFile = QFileDialog::getOpenFileName(this, QObject::tr("Select save file"), QDir::currentPath(),
+        QString(tr("Morrowind save file (*.ess)")));
+
+    if (essFile.isEmpty())
+        return;
+
+    QFileInfo info(essFile);
+
+    if (!info.exists() || !info.isReadable())
+        return;
+
+    const QString path(QDir::toNativeSeparators(info.absoluteFilePath()));
+
+    if (essImporterSettingsComboBox->findText(path) == -1)
+    {
+        essImporterSettingsComboBox->addItem(path);
+        essImporterSettingsComboBox->setCurrentIndex(essImporterSettingsComboBox->findText(path));
+        essImporterButton->setEnabled(true);
     }
 }
 
@@ -188,7 +306,7 @@ void Launcher::ImportPage::iniImporterFinished(int exitCode, QProcess::ExitStatu
 {
     if (exitCode != 0 || exitStatus == QProcess::CrashExit)
     {
-        resetProgressBar();
+        resetIniImporterProgressBar();
 
         QMessageBox msgBox;
         msgBox.setWindowTitle(tr("Importer finished"));
@@ -200,8 +318,8 @@ void Launcher::ImportPage::iniImporterFinished(int exitCode, QProcess::ExitStatu
     else
     {
         // indicate progress finished
-        progressBar->setMaximum(1);
-        progressBar->setValue(1);
+        iniImporterProgressBar->setMaximum(1);
+        iniImporterProgressBar->setValue(1);
 
         // INI Importer may have changed settings, so refresh
         mMain->reloadSettings();
@@ -210,10 +328,35 @@ void Launcher::ImportPage::iniImporterFinished(int exitCode, QProcess::ExitStatu
     iniImporterButton->setEnabled(true);
 }
 
-void Launcher::ImportPage::resetProgressBar()
+void Launcher::ImportPage::essImporterStarted()
+{
+    essImporterButton->setEnabled(false);
+}
+
+void Launcher::ImportPage::essImporterFinished(int exitCode, QProcess::ExitStatus exitStatus)
+{
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
+    {
+        QMessageBox msgBox;
+        msgBox.setWindowTitle(tr("Importer finished"));
+        msgBox.setStandardButtons(QMessageBox::Ok);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.setText(tr("Failed to import save from ESS file."));
+        msgBox.exec();
+    }
+    else
+    {
+        // ESS Importer may have changed settings, so refresh
+        mMain->reloadSettings();
+    }
+
+    essImporterButton->setEnabled(true);
+}
+
+void Launcher::ImportPage::resetIniImporterProgressBar()
 {
     // set progress bar to 0 %
-    progressBar->reset();
+    iniImporterProgressBar->reset();
 }
 
 void Launcher::ImportPage::saveSettings()

@@ -278,7 +278,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation>Fonter som kommer med ordinarie spelmotor är suddiga med gränssnittsuppskalning och stödjer bara ett litet antal tecken,
+        <translation type="vanished">Fonter som kommer med ordinarie spelmotor är suddiga med gränssnittsuppskalning och stödjer bara ett litet antal tecken,
 så OpenMW tillhandahåller andra fonter för att undvika dessa problem. Dessa fonter använder TrueType-teknologi och är ganska lika
 de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordinarie fonter istället för OpenMWs, alternativt om du använder egna bitmapfonter.</translation>
     </message>
@@ -297,6 +297,26 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
     <message>
         <source>Import Add-on and Plugin Selection</source>
         <translation>Importera tillägg- och pluginmarkeringar</translation>
+    </message>
+    <message>
+        <source>Morrowind Save Importer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File to Import Save From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>
+                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
+                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
+                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
+                </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import &amp;and Launch</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -462,6 +482,14 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Could not open or create %1 for writing &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Please make sure you have the right permissions and try again.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Kunde inte öppna eller skapa %1 för att skriva &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Kontrollera att du har rätt behörigheter och försök igen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Failed to import save from ESS file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Morrowind save file (*.ess)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -690,6 +718,10 @@ Loggar och inställningar som ändras genom startaren och inne i spelet kommer s
     <message>
         <source>Select script file</source>
         <translation>Välj skriptfil</translation>
+    </message>
+    <message>
+        <source>Select save file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -34,13 +34,17 @@ namespace Launcher
         bool loadSettings();
 
         /// set progress bar on page to 0%
-        void resetProgressBar();
+        void resetIniImporterProgressBar();
 
     private slots:
 
         void on_wizardButton_clicked();
+
         void on_iniImporterButton_clicked();
-        void on_browseButton_clicked();
+        void on_iniBrowseButton_clicked();
+
+        void on_essImporterButton_clicked();
+        void on_essBrowseButton_clicked();
 
         void wizardStarted();
         void wizardFinished(int exitCode, QProcess::ExitStatus exitStatus);
@@ -48,9 +52,13 @@ namespace Launcher
         void iniImporterStarted();
         void iniImporterFinished(int exitCode, QProcess::ExitStatus exitStatus);
 
+        void essImporterStarted();
+        void essImporterFinished(int exitCode, QProcess::ExitStatus exitStatus);
+
     private:
         Process::ProcessInvoker* mWizardInvoker;
         Process::ProcessInvoker* mIniImporterInvoker;
+        Process::ProcessInvoker* mEssImporterInvoker;
 
         const Files::ConfigurationManager& mCfgMgr;
 

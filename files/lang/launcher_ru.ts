@@ -285,7 +285,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation>Шрифты, поставляемые с оригинальной игрой, становятся размытыми при масштабировании интерфейса и поддерживают ограниченное количество символов,
+        <translation type="vanished">Шрифты, поставляемые с оригинальной игрой, становятся размытыми при масштабировании интерфейса и поддерживают ограниченное количество символов,
 поэтому в комплекте с OpenMW идет набор шрифтов, не имеющих этих проблем. Они используют технологию TrueType и весьма похожи на шрифты Morrowind.
 Включите эту опцию, если вы все равно хотите использовать оригинальные шрифты вместо шрифтов OpenMW, или если вы используете сторонние растровые шрифты.</translation>
     </message>
@@ -296,6 +296,26 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>Run &amp;Settings Importer</source>
         <translation>Запустить &amp;импорт настроек</translation>
+    </message>
+    <message>
+        <source>Morrowind Save Importer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File to Import Save From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>
+                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
+                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
+                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
+                </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import &amp;and Launch</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -461,6 +481,14 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Could not open or create %1 for writing &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Please make sure you have the right permissions and try again.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Не удалось открыть %1 для записи &lt;/b&gt;&lt;/p&gt; &lt;p&gt;Пожалуйста, проверьте права доступа и повторите попытку.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Failed to import save from ESS file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Morrowind save file (*.ess)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -689,6 +717,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     <message>
         <source>Select script file</source>
         <translation>Выбор файла скрипта</translation>
+    </message>
+    <message>
+        <source>Select save file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

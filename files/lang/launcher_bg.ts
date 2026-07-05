@@ -285,7 +285,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation>Шрифтовете, идващи с оригиналната игра, са размазани при мащабиране на интерфейса и поддържат малък брой символи,
+        <translation type="vanished">Шрифтовете, идващи с оригиналната игра, са размазани при мащабиране на интерфейса и поддържат малък брой символи,
         затова OpenMW предоставя друг набор от шрифтове, за да избегне тези проблеми. Тези шрифтове използват технологията TrueType и приличат на
         стандартните шрифтове на Morrowind. Отметнете това поле, ако все пак предпочитате оригиналните шрифтове пред тези на OpenMW или ако използвате собствени растерни шрифтове.</translation>
     </message>
@@ -296,6 +296,26 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>Run &amp;Settings Importer</source>
         <translation>Стартирай импортирането на &amp;настройките</translation>
+    </message>
+    <message>
+        <source>Morrowind Save Importer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File to Import Save From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>
+                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
+                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
+                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
+                </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import &amp;and Launch</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -461,6 +481,14 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>Failed to import settings from INI file.</source>
         <translation>Неуспешно импортиране на настройки от INI файла.</translation>
+    </message>
+    <message>
+        <source>Failed to import save from ESS file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Morrowind save file (*.ess)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -689,6 +717,10 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     <message>
         <source>Select script file</source>
         <translation>Избери скриптов файл</translation>
+    </message>
+    <message>
+        <source>Select save file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

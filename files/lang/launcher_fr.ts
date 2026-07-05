@@ -277,7 +277,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation>Les polices fournies avec le moteur de jeu original sont floues lorsque l&apos;interface utilisateur est agrandie. De plus, elles ne supportent qu&apos;un faible nombre de caractères. Afin d&apos;éviter ces désagréments, OpenMW propose son propre ensemble de polices. Ces polices sont encodées au format TrueType et ressemblent aux polices originales. Sélectionnez cette option si vous préférez utiliser les polices originales - à la place de celles fournies par OpenMW - ou si vous utilisez vos propres polices au format bitmap.</translation>
+        <translation type="vanished">Les polices fournies avec le moteur de jeu original sont floues lorsque l&apos;interface utilisateur est agrandie. De plus, elles ne supportent qu&apos;un faible nombre de caractères. Afin d&apos;éviter ces désagréments, OpenMW propose son propre ensemble de polices. Ces polices sont encodées au format TrueType et ressemblent aux polices originales. Sélectionnez cette option si vous préférez utiliser les polices originales - à la place de celles fournies par OpenMW - ou si vous utilisez vos propres polices au format bitmap.</translation>
     </message>
     <message>
         <source>Run &amp;Settings Importer</source>
@@ -294,6 +294,26 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>Import Add-on and Plugin Selection</source>
         <translation>Importer les extensions et la sélection des modules complémentaires (crée une nouvelle Liste de contenu)</translation>
+    </message>
+    <message>
+        <source>Morrowind Save Importer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File to Import Save From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>
+                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
+                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
+                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
+                </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import &amp;and Launch</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -459,6 +479,14 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Could not open or create %1 for writing &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Please make sure you have the right permissions and try again.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Impossible d&apos;ouvrir ou de créer %1 en écriture &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Veuillez vous assurer que vous avez les bons droits d&apos;accès puis réessayez.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Failed to import save from ESS file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Morrowind save file (*.ess)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -686,6 +714,10 @@ Les logs et préférences modifiées y seront sauvegardés.</translation>
     <message>
         <source>Select script file</source>
         <translation>Sélectionnez un fichier de script</translation>
+    </message>
+    <message>
+        <source>Select save file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

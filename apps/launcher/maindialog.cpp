@@ -273,7 +273,7 @@ bool Launcher::MainDialog::reloadSettings()
 void Launcher::MainDialog::enableDataPage()
 {
     pagesWidget->setCurrentIndex(0);
-    mImportPage->resetProgressBar();
+    mImportPage->resetIniImporterProgressBar();
     dataAction->setChecked(true);
     graphicsAction->setChecked(false);
     importAction->setChecked(false);
@@ -283,7 +283,7 @@ void Launcher::MainDialog::enableDataPage()
 void Launcher::MainDialog::enableGraphicsPage()
 {
     pagesWidget->setCurrentIndex(1);
-    mImportPage->resetProgressBar();
+    mImportPage->resetIniImporterProgressBar();
     dataAction->setChecked(false);
     graphicsAction->setChecked(true);
     settingsAction->setChecked(false);
@@ -293,7 +293,7 @@ void Launcher::MainDialog::enableGraphicsPage()
 void Launcher::MainDialog::enableSettingsPage()
 {
     pagesWidget->setCurrentIndex(2);
-    mImportPage->resetProgressBar();
+    mImportPage->resetIniImporterProgressBar();
     dataAction->setChecked(false);
     graphicsAction->setChecked(false);
     settingsAction->setChecked(true);
@@ -303,7 +303,7 @@ void Launcher::MainDialog::enableSettingsPage()
 void Launcher::MainDialog::enableImportPage()
 {
     pagesWidget->setCurrentIndex(3);
-    mImportPage->resetProgressBar();
+    mImportPage->resetIniImporterProgressBar();
     dataAction->setChecked(false);
     graphicsAction->setChecked(false);
     settingsAction->setChecked(false);
