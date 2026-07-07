@@ -73,10 +73,16 @@ namespace MWGui
     {
         assignWidget(mItemShadow, "ItemShadow");
         if (mItemShadow)
+        {
             mItemShadow->setNeedMouseFocus(false);
+            mItemShadow->setDepth(1);
+        }
         assignWidget(mItem, "Item");
         if (mItem)
+        {
             mItem->setNeedMouseFocus(false);
+            mItem->setDepth(0);
+        }
         assignWidget(mFrame, "Frame");
         if (mFrame)
             mFrame->setNeedMouseFocus(false);

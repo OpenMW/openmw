@@ -269,8 +269,8 @@ namespace MWGui
         int childHeights = 0;
         for (const auto& current : mConfigArea->getChildWidgets())
         {
-            current->setCoord(padding, childHeights + padding, mShaderInfo->getSize().width - padding2,
-                              current->getHeight());
+            current->setCoord(
+                padding, childHeights + padding, mShaderInfo->getSize().width - padding2, current->getHeight());
             childHeights += current->getHeight() + padding;
         }
         totalHeight += childHeights;
