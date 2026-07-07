@@ -505,7 +505,7 @@ if(OPENMW_USE_SYSTEM_OSG)
                 endif()
             endif()
         endforeach()
-        
+
         if(NOT OSG_STATIC AND NOT APPLE)
             if(WIN32)
                 set(osg_plugin_destination "${CMAKE_INSTALL_BINDIR}")
@@ -545,7 +545,7 @@ set(BOOST_COMPONENTS iostreams program_options)
 find_package(Boost 1.70.0 CONFIG REQUIRED COMPONENTS ${BOOST_COMPONENTS} OPTIONAL_COMPONENTS ${BOOST_OPTIONAL_COMPONENTS})
 
 if(OPENMW_USE_SYSTEM_MYGUI)
-    find_package(MyGUI 3.5.0 REQUIRED)
+    find_package(MyGUI 3.5.0 CONFIG REQUIRED)
 endif()
 find_package(SDL2 2.26 REQUIRED)
 find_package(OpenAL REQUIRED)
@@ -570,7 +570,6 @@ set(SOL_CONFIG_DIR ${OpenMW_SOURCE_DIR}/extern/sol_config)
 
 include_directories(
     BEFORE SYSTEM
-    ${MyGUI_INCLUDE_DIRS}
     ${OPENGL_INCLUDE_DIR}
     ${BULLET_INCLUDE_DIRS}
     ${LUA_INCLUDE_DIR}
@@ -579,10 +578,6 @@ include_directories(
     ${ICU_INCLUDE_DIRS}
 )
 include_directories(".")
-
-if(MYGUI_STATIC)
-    add_compile_definitions(MYGUI_STATIC)
-endif (MYGUI_STATIC)
 
 if (APPLE)
     configure_file(${OpenMW_SOURCE_DIR}/files/mac/openmw-Info.plist.in
@@ -1098,7 +1093,7 @@ elseif(NOT APPLE)
         ENDIF(BUILD_OPENCS)
 
     endif(WIN32)
-    
+
     install(FILES "${OpenMW_SOURCE_DIR}/CHANGELOG.md" TYPE DOC)
     install(FILES "${OpenMW_SOURCE_DIR}/README.md" TYPE DOC)
     install(FILES "${OpenMW_SOURCE_DIR}/LICENSE" TYPE DOC RENAME "LICENSE.txt")
@@ -1109,7 +1104,7 @@ elseif(NOT APPLE)
     install(FILES "${RUNTIME_OUTPUT_DIRECTORY}/defaults.bin"
                   "${RUNTIME_OUTPUT_DIRECTORY}/gamecontrollerdb.txt"
                   TYPE SYSCONF)
-    
+
     if (OPENMW_LOCAL_INSTALL)
         install(FILES "${OpenMW_SOURCE_DIR}/files/openmw.cfg.local" TYPE SYSCONF RENAME "openmw.cfg")
     else ()

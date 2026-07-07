@@ -639,7 +639,7 @@ target_link_libraries(components
 
     SDL2::SDL2
     ${OPENGL_gl_LIBRARY}
-    ${MyGUI_LIBRARIES}
+    MyGUI::MyGUI
     ${LUA_LIBRARIES}
     LZ4::LZ4
     RecastNavigation::DebugUtils
@@ -700,7 +700,6 @@ set(COMPONENT_FILES ${COMPONENT_FILES} PARENT_SCOPE)
 
 target_compile_definitions(components PUBLIC
     BT_USE_DOUBLE_PRECISION
-    MYGUI_DONT_USE_OBSOLETE=ON
 )
 
 if(OSG_STATIC)
