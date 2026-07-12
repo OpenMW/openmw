@@ -229,7 +229,7 @@ void Launcher::ImportPage::on_essImporterButton_clicked()
 
     // Get the filename of the input save
     QFile inputSave(essImporterSettingsComboBox->currentText());
-    QFileInfo inputFileInfo(inputSave); 
+    QFileInfo inputFileInfo(inputSave);
     std::string saveName = inputFileInfo.baseName().toStdString();
 
     // Create the output subdirectory if it doesn't already exist
@@ -258,8 +258,8 @@ void Launcher::ImportPage::on_essImporterButton_clicked()
 
 void Launcher::ImportPage::on_essBrowseButton_clicked()
 {
-    QString essFile = QFileDialog::getOpenFileName(this, QObject::tr("Select save file"), QDir::currentPath(),
-        QString(tr("Morrowind save file (*.ess)")));
+    QString essFile = QFileDialog::getOpenFileName(
+        this, QObject::tr("Select save file"), QDir::currentPath(), QString(tr("Morrowind save file (*.ess)")));
 
     if (essFile.isEmpty())
         return;

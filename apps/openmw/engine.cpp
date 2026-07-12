@@ -618,11 +618,11 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mWarningsMode(1)
     , mScriptConsoleMode(false)
     , mActivationDistanceOverride(-1)
+    , mEssImportCompare(false)
     , mGrab(true)
     , mExportFonts(false)
     , mRandomSeed(0)
     , mNewGame(false)
-    , mEssImportCompare(false)
     , mCfgMgr(configurationManager)
     , mGlMaxTextureImageUnits(0)
 {
@@ -1154,8 +1154,7 @@ void OMW::Engine::prepareEngine()
         mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
 
         // Perform the ESS import, if any
-        if (!mEssImportSaveGameFile
-                 .empty()) // TODO: Need a better way to tell if we're importing, or to handle invalid options
+        if (!mEssImportSaveGameFile.empty())
         {
             MWESSImport::Importer importer(mEssImportSaveGameFile, mEssImportOutputFile, mEncoder.get());
             asyncListener.setProgress(0);
@@ -1171,7 +1170,8 @@ void OMW::Engine::prepareEngine()
                     && (length < ext.size() || mEssImportOutputFile.u8string().substr(length - ext.size()) != ext))
                 {
                     throw std::runtime_error(
-                        "Output file already exists and does not end in .omwsave. Did you mean to use --essimport-compare?");
+                        "Output file already exists and does not end in .omwsave. Did you mean to use "
+                        "--essimport-compare?");
                 }
                 importer.run(&asyncListener);
             }

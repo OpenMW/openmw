@@ -471,7 +471,7 @@ namespace MWESSImport
                 if (it == mContext->mActiveSpells.end())
                 {
                     Log(Debug::Warning) << "Warning: Skipped conversion for magic projectile \""
-                                      << pnam.mArrowId.toString() << "\" (invalid spell link)";
+                                        << pnam.mArrowId.toString() << "\" (invalid spell link)";
                     continue;
                 }
 

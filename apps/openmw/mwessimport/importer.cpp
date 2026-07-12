@@ -190,7 +190,8 @@ namespace MWESSImport
 
                 if (j >= rec2.mSubrecords.size())
                 {
-                    Log(Debug::Info) << "Subrecord in file1 not present in file2: (1) 0x" << std::hex << sub.mFileOffset;
+                    Log(Debug::Info) << "Subrecord in file1 not present in file2: (1) 0x" << std::hex
+                                     << sub.mFileOffset;
                     return;
                 }
 
@@ -198,9 +199,9 @@ namespace MWESSImport
 
                 if (sub.mName != sub2.mName)
                 {
-                    Log(Debug::Info) << "Different subrecord name ("
-                        << rec.mName << "." << sub.mName << " vs. " << sub2.mName
-                              << ") at (1) 0x" << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
+                    Log(Debug::Info) << "Different subrecord name (" << rec.mName << "." << sub.mName << " vs. "
+                                     << sub2.mName << ") at (1) 0x" << std::hex << sub.mFileOffset << " (2) 0x"
+                                     << sub2.mFileOffset;
                     break; // TODO: try to recover
                 }
 
@@ -210,7 +211,7 @@ namespace MWESSImport
                         continue;
 
                     Log(Debug::Info) << "Different subrecord data for " << rec.mName << "." << sub.mName << " at (1) 0x"
-                              << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
+                                     << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
 
                     Log(Debug::Info) << "Data 1:";
                     std::ostringstream oss;
