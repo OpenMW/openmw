@@ -2,6 +2,8 @@
 #include <limits>
 #include <string>
 
+#include <components/debug/debuglog.hpp>
+
 #include <components/misc/strings/lower.hpp>
 
 #include "convertacdt.hpp"
@@ -96,7 +98,7 @@ namespace MWESSImport
         }
         else
             // TODO: Handle 0xFF index, which seems to be used for finished animations.
-            std::cerr << "unknown animation group index: " << static_cast<unsigned int>(anis.mGroupIndex) << std::endl;
+            Log(Debug::Error) << "unknown animation group index: " << static_cast<unsigned int>(anis.mGroupIndex);
     }
 
 }

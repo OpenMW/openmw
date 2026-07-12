@@ -7,6 +7,8 @@
 #include <osg/ImageUtils>
 #include <osgDB/ReadFile>
 
+#include <components/debug/debuglog.hpp>
+
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -38,7 +40,7 @@ namespace
     {
         if (fileHeader.mSCRS.size() != 128 * 128 * 4)
         {
-            std::cerr << "Error: unexpected screenshot size " << std::endl;
+            Log(Debug::Error) << "Error: unexpected screenshot size ";
             return;
         }
 
@@ -66,15 +68,14 @@ namespace
         osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("jpg");
         if (!readerwriter)
         {
-            std::cerr << "Error: can't write screenshot: no jpg readerwriter found" << std::endl;
+            Log(Debug::Error) << "Error: can't write screenshot: no jpg readerwriter found";
             return;
         }
 
         osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(*image, ostream);
         if (!result.success())
         {
-            std::cerr << "Error: can't write screenshot: " << result.message() << " code " << result.status()
-                      << std::endl;
+            Log(Debug::Error) << "Error: can't write screenshot: " << result.message() << " code " << result.status();
             return;
         }
 
@@ -170,9 +171,7 @@ namespace MWESSImport
 
             if (i >= file2.mRecords.size())
             {
-                std::ios::fmtflags f(std::cout.flags());
-                std::cout << "Record in file1 not present in file2: (1) 0x" << std::hex << rec.mFileOffset << std::endl;
-                std::cout.flags(f);
+                Log(Debug::Info) << "Record in file1 not present in file2: (1) 0x" << std::hex << rec.mFileOffset;
                 return;
             }
 
@@ -180,9 +179,7 @@ namespace MWESSImport
 
             if (rec.mName != rec2.mName)
             {
-                std::ios::fmtflags f(std::cout.flags());
-                std::cout << "Different record name at (2) 0x" << std::hex << rec2.mFileOffset << std::endl;
-                std::cout.flags(f);
+                Log(Debug::Info) << "Different record name at (2) 0x" << std::hex << rec2.mFileOffset;
                 return; // TODO: try to recover
             }
 
@@ -193,10 +190,7 @@ namespace MWESSImport
 
                 if (j >= rec2.mSubrecords.size())
                 {
-                    std::ios::fmtflags f(std::cout.flags());
-                    std::cout << "Subrecord in file1 not present in file2: (1) 0x" << std::hex << sub.mFileOffset
-                              << std::endl;
-                    std::cout.flags(f);
+                    Log(Debug::Info) << "Subrecord in file1 not present in file2: (1) 0x" << std::hex << sub.mFileOffset;
                     return;
                 }
 
@@ -204,11 +198,9 @@ namespace MWESSImport
 
                 if (sub.mName != sub2.mName)
                 {
-                    std::ios::fmtflags f(std::cout.flags());
-                    std::cout << "Different subrecord name (" << rec.mName << "." << sub.mName << " vs. " << sub2.mName
-                              << ") at (1) 0x" << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset
-                              << std::endl;
-                    std::cout.flags(f);
+                    Log(Debug::Info) << "Different subrecord name ("
+                        << rec.mName << "." << sub.mName << " vs. " << sub2.mName
+                              << ") at (1) 0x" << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
                     break; // TODO: try to recover
                 }
 
@@ -217,12 +209,11 @@ namespace MWESSImport
                     if (blacklist.find(std::make_pair(rec.mName, sub.mName)) != blacklist.end())
                         continue;
 
-                    std::ios::fmtflags f(std::cout.flags());
+                    Log(Debug::Info) << "Different subrecord data for " << rec.mName << "." << sub.mName << " at (1) 0x"
+                              << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
 
-                    std::cout << "Different subrecord data for " << rec.mName << "." << sub.mName << " at (1) 0x"
-                              << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset << std::endl;
-
-                    std::cout << "Data 1:" << std::endl;
+                    Log(Debug::Info) << "Data 1:";
+                    std::ostringstream oss;
                     for (size_t k = 0; k < sub.mData.size(); ++k)
                     {
                         bool different = false;
@@ -230,14 +221,15 @@ namespace MWESSImport
                             different = true;
 
                         if (different)
-                            std::cout << "\033[033m";
-                        std::cout << std::hex << std::setw(2) << std::setfill('0') << (int)sub.mData[k] << " ";
+                            oss << "\033[033m";
+                        oss << std::hex << std::setw(2) << std::setfill('0') << (int)sub.mData[k] << " ";
                         if (different)
-                            std::cout << "\033[0m";
+                            oss << "\033[0m";
                     }
-                    std::cout << std::endl;
+                    Log(Debug::Info) << oss.str();
 
-                    std::cout << "Data 2:" << std::endl;
+                    Log(Debug::Info) << "Data 2:";
+                    std::ostringstream oss2;
                     for (size_t k = 0; k < sub2.mData.size(); ++k)
                     {
                         bool different = false;
@@ -245,13 +237,12 @@ namespace MWESSImport
                             different = true;
 
                         if (different)
-                            std::cout << "\033[033m";
-                        std::cout << std::hex << std::setw(2) << std::setfill('0') << (int)sub2.mData[k] << " ";
+                            oss2 << "\033[033m";
+                        oss2 << std::hex << std::setw(2) << std::setfill('0') << (int)sub2.mData[k] << " ";
                         if (different)
-                            std::cout << "\033[0m";
+                            oss2 << "\033[0m";
                     }
-                    std::cout << std::endl;
-                    std::cout.flags(f);
+                    Log(Debug::Info) << oss2.str();
                 }
             }
         }
@@ -341,10 +332,8 @@ namespace MWESSImport
             {
                 if (unknownRecords.insert(n.toInt()).second)
                 {
-                    std::ios::fmtflags f(std::cerr.flags());
-                    std::cerr << "Error: unknown record " << n.toString() << " (0x" << std::hex << esm.getFileOffset()
-                              << ")" << std::endl;
-                    std::cerr.flags(f);
+                    Log(Debug::Error) << "Error: unknown record " << n.toString() << " (0x" << std::hex
+                                      << esm.getFileOffset() << ")";
                 }
 
                 esm.skipRecord();

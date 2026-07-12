@@ -6,6 +6,8 @@
 
 #include <osgDB/Registry>
 
+#include <components/debug/debuglog.hpp>
+
 #include <components/esm3/containerstate.hpp>
 #include <components/esm3/creaturestate.hpp>
 #include <components/misc/math.hpp>
@@ -171,7 +173,7 @@ namespace MWESSImport
         osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("png");
         if (!readerwriter)
         {
-            std::cerr << "Error: can't write global map image, no png readerwriter found" << std::endl;
+            Log(Debug::Error) << "Error: can't write global map image, no png readerwriter found";
             return;
         }
 
@@ -180,8 +182,8 @@ namespace MWESSImport
         osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(*image2, ostream);
         if (!result.success())
         {
-            std::cerr << "Error: can't write global map image: " << result.message() << " code " << result.status()
-                      << std::endl;
+            Log(Debug::Error) << "Error: can't write global map image: " << result.message() << " code "
+                              << result.status();
             return;
         }
 
@@ -468,8 +470,8 @@ namespace MWESSImport
 
                 if (it == mContext->mActiveSpells.end())
                 {
-                    std::cerr << "Warning: Skipped conversion for magic projectile \"" << pnam.mArrowId.toString()
-                              << "\" (invalid spell link)" << std::endl;
+                    Log(Debug::Warning) << "Warning: Skipped conversion for magic projectile \""
+                                      << pnam.mArrowId.toString() << "\" (invalid spell link)";
                     continue;
                 }
 
@@ -502,7 +504,7 @@ namespace MWESSImport
 
     void ConvertSPLM::write(ESM::ESMWriter& esm) const
     {
-        std::cerr << "Warning: Skipped active spell conversion (not implemented)" << std::endl;
+        Log(Debug::Warning) << "Warning: Skipped active spell conversion (not implemented)";
     }
 
 }

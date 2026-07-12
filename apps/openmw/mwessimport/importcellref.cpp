@@ -152,7 +152,7 @@ namespace MWESSImport
             // probably some identifier for the creature that has been spawned?
             unsigned char lvcr;
             esm.getHT(lvcr);
-            // std::cout << "LVCR: " << (int)lvcr << std::endl;
+            // Log(Debug::Info) << "LVCR: " << (int)lvcr;
         }
 
         mEnabled = true;
