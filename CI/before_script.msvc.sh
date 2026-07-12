@@ -748,8 +748,7 @@ if [ ! -z $CI ]; then
 	case $STEP in
 		components )
 			echo "  Building subproject: Components."
-			add_cmake_opts -DBUILD_ESSIMPORTER=no \
-				-DBUILD_LAUNCHER=no \
+			add_cmake_opts -DBUILD_LAUNCHER=no \
 				-DBUILD_MWINIIMPORTER=no \
 				-DBUILD_OPENCS=no \
 				-DBUILD_OPENMW=no \
@@ -757,16 +756,14 @@ if [ ! -z $CI ]; then
 			;;
 		openmw )
 			echo "  Building subproject: OpenMW."
-			add_cmake_opts -DBUILD_ESSIMPORTER=no \
-				-DBUILD_LAUNCHER=no \
+			add_cmake_opts -DBUILD_LAUNCHER=no \
 				-DBUILD_MWINIIMPORTER=no \
 				-DBUILD_OPENCS=no \
 				-DBUILD_WIZARD=no
 			;;
 		opencs )
 			echo "  Building subproject: OpenCS."
-			add_cmake_opts -DBUILD_ESSIMPORTER=no \
-				-DBUILD_LAUNCHER=no \
+			add_cmake_opts -DBUILD_LAUNCHER=no \
 				-DBUILD_MWINIIMPORTER=no \
 				-DBUILD_OPENMW=no \
 				-DBUILD_WIZARD=no

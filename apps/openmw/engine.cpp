@@ -68,6 +68,8 @@
 #include <components/settings/shadermanager.hpp>
 #include <components/settings/values.hpp>
 
+#include "mwessimport/importer.hpp"
+
 #include "mwinput/inputmanagerimp.hpp"
 
 #include "mwgui/windowmanagerimp.hpp"
@@ -622,6 +624,7 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mNewGame(false)
     , mCfgMgr(configurationManager)
     , mGlMaxTextureImageUnits(0)
+    , mEssImportCompare(false)
 {
     SDL_SetHint(SDL_HINT_MAC_OPENGL_ASYNC_DISPATCH, "1");
     SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0"); // We use only gamepads
@@ -1147,8 +1150,33 @@ void OMW::Engine::prepareEngine()
 
     Loading::Listener* listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
     Loading::AsyncListener asyncListener(*listener);
-    auto dataLoading = std::async(std::launch::async,
-        [&] { mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener); });
+    auto dataLoading = std::async(std::launch::async, [&] {
+        mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
+
+        // Perform the ESS import, if any
+        if (!mEssImportSaveGameFile
+                .empty()) // TODO: Need a better way to tell if we're importing, or to handle invalid options
+        {
+            MWESSImport::Importer importer(mEssImportSaveGameFile, mEssImportOutputFile, mEncoder.get());
+            asyncListener.setProgress(0);
+            asyncListener.setProgressRange(100);
+
+            if (mEssImportCompare)
+                importer.compare(&asyncListener);
+            else
+            {
+                static constexpr std::u8string_view ext{ u8".omwsave" };
+                const auto length = mEssImportOutputFile.native().size();
+                if (std::filesystem::exists(mEssImportOutputFile)
+                    && (length < ext.size() || mEssImportOutputFile.u8string().substr(length - ext.size()) != ext))
+                {
+                    throw std::runtime_error(
+                        "Output file already exists and does not end in .omwsave. Did you mean to use --compare?");
+                }
+                importer.run(&asyncListener);
+            }
+        }
+    });
 
     if (!mSkipMenu)
     {
@@ -1402,4 +1430,19 @@ void OMW::Engine::setSaveGameFile(const std::filesystem::path& savegame)
 void OMW::Engine::setRandomSeed(unsigned int seed)
 {
     mRandomSeed = seed;
+}
+
+void OMW::Engine::setEssImportSaveGameFile(const std::filesystem::path& savegame)
+{
+    mEssImportSaveGameFile = savegame;
+}
+
+void OMW::Engine::setEssImportOutputFile(const std::filesystem::path& outputFile)
+{
+    mEssImportOutputFile = outputFile;
+}
+
+void OMW::Engine::setEssImportCompare(bool compare)
+{
+    mEssImportCompare = compare;
 }

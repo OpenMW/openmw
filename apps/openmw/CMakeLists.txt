@@ -75,6 +75,13 @@ add_openmw_dir (mwsound
     loudness movieaudiofactory alext efx efxpresets regionsoundselector watersoundupdater
     )
 
+add_openmw_dir (mwessimport
+    importer importplayer importnpcc importcrec importcellref importinventory
+    importklst importcntc importgame importinfo importdial importques importjour
+    importscri importscpt importproj importsplm converter convertacdt convertnpcc
+    convertinventory convertcrec convertcntc convertscri convertscpt convertplayer
+    )
+
 add_openmw_dir (mwworld
     refdata worldimp scene globals class action nullaction actionteleport
     containerstore actiontalk actiontake manualref player cellvisitors failedaction

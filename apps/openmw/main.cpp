@@ -147,6 +147,11 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
     engine.setWarningsMode(variables["script-warn"].as<int>());
     engine.setSaveGameFile(variables["load-savegame"].as<Files::MaybeQuotedPath>().u8string());
 
+    // ESS importer
+    engine.setEssImportSaveGameFile((variables["essimport-mwsave"].as<Files::MaybeQuotedPath>().u8string()));
+    engine.setEssImportOutputFile((variables["essimport-output"].as<Files::MaybeQuotedPath>().u8string()));
+    engine.setEssImportCompare(variables["essimport-compare"].as<bool>());
+
     // other settings
     Fallback::Map::init(variables["fallback"].as<Fallback::FallbackMap>().mMap);
     engine.setSoundUsage(!variables["no-sound"].as<bool>());
