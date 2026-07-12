@@ -622,9 +622,9 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mExportFonts(false)
     , mRandomSeed(0)
     , mNewGame(false)
+    , mEssImportCompare(false)
     , mCfgMgr(configurationManager)
     , mGlMaxTextureImageUnits(0)
-    , mEssImportCompare(false)
 {
     SDL_SetHint(SDL_HINT_MAC_OPENGL_ASYNC_DISPATCH, "1");
     SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0"); // We use only gamepads
