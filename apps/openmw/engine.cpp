@@ -1171,7 +1171,7 @@ void OMW::Engine::prepareEngine()
                     && (length < ext.size() || mEssImportOutputFile.u8string().substr(length - ext.size()) != ext))
                 {
                     throw std::runtime_error(
-                        "Output file already exists and does not end in .omwsave. Did you mean to use --compare?");
+                        "Output file already exists and does not end in .omwsave. Did you mean to use --essimport-compare?");
                 }
                 importer.run(&asyncListener);
             }
