@@ -1155,7 +1155,7 @@ void OMW::Engine::prepareEngine()
 
         // Perform the ESS import, if any
         if (!mEssImportSaveGameFile
-                .empty()) // TODO: Need a better way to tell if we're importing, or to handle invalid options
+                 .empty()) // TODO: Need a better way to tell if we're importing, or to handle invalid options
         {
             MWESSImport::Importer importer(mEssImportSaveGameFile, mEssImportOutputFile, mEncoder.get());
             asyncListener.setProgress(0);
