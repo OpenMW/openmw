@@ -80,18 +80,11 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
     engine.setEncoding(ToUTF8::calculateEncoding(encoding));
 
     Files::PathContainer dataDirs(asPathContainer(variables["data"].as<Files::MaybeQuotedPathContainer>()));
-
-    Files::PathContainer::value_type local(variables["data-local"]
-                                               .as<Files::MaybeQuotedPathContainer::value_type>()
-                                               .u8string()); // This call to u8string is redundant, but required to
-                                                             // build on MSVC 14.26 due to implementation bugs.
+    Files::PathContainer::value_type local(variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>());
     if (!local.empty())
         dataDirs.push_back(std::move(local));
 
-    engine.setResourceDir(variables["resources"]
-                              .as<Files::MaybeQuotedPath>()
-                              .u8string()); // This call to u8string is redundant, but required to build on MSVC 14.26
-                                            // due to implementation bugs.
+    engine.setResourceDir(variables["resources"].as<Files::MaybeQuotedPath>());
     engine.setDataDirs(std::move(dataDirs));
 
     // fallback archives
@@ -145,11 +138,11 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
     engine.setScriptConsoleMode(variables["script-console"].as<bool>());
     engine.setStartupScript(variables["script-run"].as<std::string>());
     engine.setWarningsMode(variables["script-warn"].as<int>());
-    engine.setSaveGameFile(variables["load-savegame"].as<Files::MaybeQuotedPath>().u8string());
+    engine.setSaveGameFile(variables["load-savegame"].as<Files::MaybeQuotedPath>());
 
     // ESS importer
-    engine.setEssImportSaveGameFile((variables["essimport-mwsave"].as<Files::MaybeQuotedPath>().u8string()));
-    engine.setEssImportOutputFile((variables["essimport-output"].as<Files::MaybeQuotedPath>().u8string()));
+    engine.setEssImportSaveGameFile((variables["essimport-mwsave"].as<Files::MaybeQuotedPath>()));
+    engine.setEssImportOutputFile((variables["essimport-output"].as<Files::MaybeQuotedPath>()));
     engine.setEssImportCompare(variables["essimport-compare"].as<bool>());
 
     // other settings

@@ -12,6 +12,7 @@
 #include <components/files/qtconversion.hpp>
 
 #include <components/toutf8/toutf8.hpp>
+
 #include <regex>
 
 using namespace Process;
