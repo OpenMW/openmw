@@ -30,6 +30,8 @@ namespace Launcher
             Config::LauncherSettings& launcherSettings, MainDialog* parent = nullptr);
         ~ImportPage() override;
 
+        void populateFileLists();
+
         void saveSettings();
         bool loadSettings();
 
