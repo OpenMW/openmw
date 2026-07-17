@@ -3,6 +3,8 @@
 #ifndef OPENMW_COMPONENTS_NIF_NIFKEY_HPP
 #define OPENMW_COMPONENTS_NIF_NIFKEY_HPP
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -43,6 +45,27 @@ namespace Nif
         float mC;
         float mD;
     };
+
+    namespace Impl
+    {
+        inline osg::Quat quatLog(const osg::Quat& q)
+        {
+            using Scalar = osg::Quat::value_type;
+            const Scalar angle = std::acos(std::clamp<Scalar>(q.w(), -1.0, 1.0));
+            const Scalar sine = std::sin(angle);
+            const Scalar f = std::abs(sine) < Scalar(0.001) ? Scalar(1.0) : angle / sine;
+            return { q.x() * f, q.y() * f, q.z() * f, Scalar(0.0) };
+        }
+
+        inline osg::Quat quatExp(const osg::Quat& q)
+        {
+            using Scalar = osg::Quat::value_type;
+            const double angle = q.asVec3().length();
+            const double sine = std::sin(angle);
+            const Scalar f(std::abs(sine) < 0.001 ? 1.0 : sine / angle);
+            return { q.x() * f, q.y() * f, q.z() * f, Scalar(std::cos(angle)) };
+        }
+    }
 
     template <typename T, T (NIFStream::*getValue)()>
     struct KeyMapT
@@ -93,6 +116,7 @@ namespace Nif
             else if (mInterpolationType == InterpolationType_Quadratic)
             {
                 nif->readVectorOfRecords(count, readQuadraticPair, mKeys);
+                generateQuadraticTangents(mKeys);
             }
             else if (mInterpolationType == InterpolationType_TCB)
             {
@@ -203,14 +227,69 @@ namespace Nif
             }
         }
 
-        static void generateTCBTangents(std::vector<TCBKey<bool>>& keys)
+        template <typename U>
+        static void generateQuadraticTangents(std::vector<std::pair<float, KeyT<U>>>& /*keys*/)
+        {
+            // Predefined for all types except quaternions
+        }
+
+        static void generateQuadraticTangents(std::vector<std::pair<float, KeyT<osg::Quat>>>& keys)
+        {
+            if (keys.size() <= 1)
+                return;
+
+            for (std::size_t i = 1; i < keys.size(); ++i)
+            {
+                const osg::Quat& prev = keys[i - 1].second.mValue;
+                osg::Quat& value = keys[i].second.mValue;
+                if (prev.asVec4() * value.asVec4() < 0.f)
+                    value = -value;
+            }
+
+            for (std::size_t i = 0; i < keys.size(); ++i)
+            {
+                const osg::Quat& prev = keys[i == 0 ? i : i - 1].second.mValue;
+                const osg::Quat& next = keys[i + 1 == keys.size() ? i : i + 1].second.mValue;
+                KeyT<osg::Quat>& key = keys[i].second;
+                const osg::Quat inv = key.mValue.inverse();
+                const osg::Quat len = Impl::quatLog(inv * prev) + Impl::quatLog(inv * next);
+                key.mInTan = key.mOutTan = key.mValue * Impl::quatExp(len * -0.25f);
+            }
+        }
+
+        static void generateTCBTangents(std::vector<TCBKey<bool>>& /*keys*/)
         {
             // TODO: is this even legal?
         }
 
         static void generateTCBTangents(std::vector<TCBKey<osg::Quat>>& keys)
         {
-            // TODO: implement TCB interpolation for quaternions
+            if (keys.size() <= 1)
+                return;
+
+            for (std::size_t i = 1; i < keys.size(); ++i)
+            {
+                const osg::Quat& prev = keys[i - 1].mValue;
+                osg::Quat& value = keys[i].mValue;
+                if (prev.asVec4() * value.asVec4() < 0.f)
+                    value = -value;
+            }
+
+            for (std::size_t i = 0; i < keys.size(); ++i)
+            {
+                const TCBKey<osg::Quat>& prev = keys[i == 0 ? i : i - 1];
+                const TCBKey<osg::Quat>& next = keys[i + 1 == keys.size() ? i : i + 1];
+                TCBKey<osg::Quat>& key = keys[i];
+                const float span = next.mTime - prev.mTime;
+                const float lead = span > 0.f ? (key.mTime - prev.mTime) / span : 0.f;
+                const float trail = span > 0.f ? (next.mTime - key.mTime) / span : 0.f;
+                const osg::Quat incoming = Impl::quatLog(prev.mValue.inverse() * key.mValue);
+                const osg::Quat outgoing = Impl::quatLog(key.mValue.inverse() * next.mValue);
+                const osg::Quat arriving = (incoming * key.mA + outgoing * key.mB) * trail;
+                const osg::Quat leaving = (incoming * key.mC + outgoing * key.mD) * lead;
+                key.mInTan = key.mValue * Impl::quatExp((incoming - arriving) * 0.5f);
+                key.mOutTan = key.mValue * Impl::quatExp((leaving - outgoing) * 0.5f);
+            }
         }
     };
 
