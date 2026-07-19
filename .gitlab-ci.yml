@@ -189,6 +189,8 @@ Almalinux_Generic:
 Almalinux_Generic_Integration_Tests:
   extends: .base_Generic_Integration_Tests
   image: almalinux:9
+  variables:
+    OPENMW_INTEGRATION_TESTS_RANDOM_SEED: 1
   before_script:
     - dnf install -y xorg-x11-server-Xvfb alsa-utils git-lfs openal-soft
     - CI/install_uv.sh
@@ -196,6 +198,8 @@ Almalinux_Generic_Integration_Tests:
 Arch_Linux_Generic_Integration_Tests:
   extends: .base_Generic_Integration_Tests
   image: archlinux
+  variables:
+    OPENMW_INTEGRATION_TESTS_RANDOM_SEED: 2
   before_script:
     - pacman --noconfirm -Syu xorg-server-xvfb alsa-utils git-lfs openal
     - CI/install_uv.sh
@@ -647,6 +651,7 @@ Ubuntu_Clang_integration_tests:
     key: Ubuntu_Clang_integration_tests.ubuntu_24.04.v5.$CI_COMMIT_REF_PROTECTED
   variables:
     OPENMW_DEPS: openmw-integration-tests
+    OPENMW_INTEGRATION_TESTS_RANDOM_SEED: 3
 
 Ubuntu_GCC_integration_tests_asan:
   extends: .Ubuntu_integration_tests_base
@@ -656,6 +661,7 @@ Ubuntu_GCC_integration_tests_asan:
     key: Ubuntu_GCC_integration_tests_asan.ubuntu_24.04.v4.$CI_COMMIT_REF_PROTECTED
   variables:
     OPENMW_DEPS: openmw-integration-tests libasan
+    OPENMW_INTEGRATION_TESTS_RANDOM_SEED: 4
     ASAN_OPTIONS: halt_on_error=1:strict_string_checks=1:detect_stack_use_after_return=1:check_initialization_order=1:strict_init_order=1:detect_leaks=0
 
 .MacOS:

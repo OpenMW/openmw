@@ -52,6 +52,14 @@ def parse_args():
         "--resolution", type=str, default="640x480",
         help="window resolution as WIDTHxHEIGHT",
     )
+    parser.add_argument(
+        "--shuffle", action='store_true',
+        help="randomize test execution order within each suite",
+    )
+    parser.add_argument(
+        "--random_seed", type=int, default=None,
+        help="seed for --shuffle (default: current time); errors if given without --shuffle",
+    )
     return parser.parse_args()
 
 
@@ -83,7 +91,7 @@ def discover_suites(suite_roots):
     return all_suites
 
 
-def write_test_config_module(test_config_dir, test_filter, list_tests):
+def write_test_config_module(test_config_dir, test_filter, list_tests, shuffle, random_seed):
     shutil.rmtree(test_config_dir, ignore_errors=True)
     test_config_dir.mkdir(parents=True)
     fields = []
@@ -91,6 +99,9 @@ def write_test_config_module(test_config_dir, test_filter, list_tests):
         fields.append(f"filter = {lua_string_literal(test_filter)}")
     if list_tests:
         fields.append("list = true")
+    if shuffle:
+        fields.append("shuffle = true")
+        fields.append(f"randomSeed = {random_seed}")
     with open(test_config_dir / "test_config.lua", "w", encoding="utf-8") as stream:
         stream.write(f"return {{ {', '.join(fields)} }}\n")
 
@@ -135,7 +146,7 @@ def write_generated_config(
 
 
 def run_test(
-    suite_name, suite_dir, config_dir, config_source_dir, log_dir, time_str, data_dirs, args, openmw_binary
+    suite_name, suite_dir, config_dir, config_source_dir, log_dir, time_str, data_dirs, args, openmw_binary, random_seed
 ):
     start = time.time()
     if not args.list_tests:
@@ -226,6 +237,8 @@ def run_test(
         print(f"[  FAILED  ] {len(failed_tests)} tests, listed below:")
         for failed_test in failed_tests:
             print(f"[  FAILED  ] {failed_test}")
+    if random_seed is not None and (fatal_errors or failed_tests):
+        print(f"[   INFO   ] rerun with --shuffle --random_seed {random_seed} to reproduce this order")
     return len(failed_tests) == 0 and not fatal_errors, count
 
 
@@ -257,7 +270,19 @@ def main():
     suite_roots = [Path(v).resolve() for v in args.suites]
     all_suites = discover_suites(suite_roots)
 
-    write_test_config_module(test_config_dir=test_config_dir, test_filter=args.test_filter, list_tests=args.list_tests)
+    random_seed = args.random_seed
+    if args.shuffle and random_seed is None:
+        random_seed = int(time.time())
+    if not args.list_tests and args.shuffle:
+        print(f"[   INFO   ] shuffle seed: {random_seed}")
+
+    write_test_config_module(
+        test_config_dir=test_config_dir,
+        test_filter=args.test_filter,
+        list_tests=args.list_tests,
+        shuffle=args.shuffle,
+        random_seed=random_seed,
+    )
 
     status = 0
     total_count = 0
@@ -282,6 +307,7 @@ def main():
             data_dirs=data_dirs,
             args=args,
             openmw_binary=openmw_binary,
+            random_seed=random_seed,
         )
         total_count += count
         if not result:
