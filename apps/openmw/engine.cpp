@@ -1165,7 +1165,7 @@ void OMW::Engine::prepareEngine()
             else
             {
                 static constexpr std::u8string_view ext{ u8".omwsave" };
-                const auto length = mEssImportOutputFile.native().size();
+                const auto length = mEssImportOutputFile.u8string().size();
                 if (std::filesystem::exists(mEssImportOutputFile)
                     && (length < ext.size() || mEssImportOutputFile.u8string().substr(length - ext.size()) != ext))
                 {
