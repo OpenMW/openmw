@@ -69,7 +69,52 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     connect(mEssImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
         &ImportPage::essImporterFinished);
 
-    populateFileLists();
+    QStringList iniPaths;
+    mPendingSaveDirPaths.clear();
+
+    // Detect Morrowind configuration files and build list of save folders in data directories
+    for (const auto& path : mGameSettings.getDataDirs())
+    {
+        QDir dir(path.value);
+        dir.setPath(dir.canonicalPath()); // Resolve symlinks
+        findConfigFiles(dir, iniPaths);
+        findSaveDirPaths(dir, mPendingSaveDirPaths);
+
+        // Check the parent directory
+        if (dir.cdUp())
+        {
+            findConfigFiles(dir, iniPaths);
+            findSaveDirPaths(dir, mPendingSaveDirPaths);
+        }
+    }
+
+    // Detect Morrowind configuration files and build list of save folders in install directories
+    for (const auto& installationPath : mCfgMgr.getInstallPaths())
+    {
+        QDir dir(installationPath);
+        dir.setPath(dir.canonicalPath()); // Resolve symlinks
+        findConfigFiles(dir, iniPaths);
+        findSaveDirPaths(dir, mPendingSaveDirPaths);
+    }
+    iniPaths.removeDuplicates();
+    mPendingSaveDirPaths.removeDuplicates();
+
+    iniImporterSettingsComboBox->clear();
+    if (!iniPaths.isEmpty())
+    {
+        iniImporterSettingsComboBox->addItems(iniPaths);
+        iniImporterButton->setEnabled(true);
+    }
+    else
+    {
+        iniImporterButton->setEnabled(false);
+    }
+
+    // Start the initial batch-load of ESS files
+    mEssPaths.clear();
+    mEssPathIterator.reset();
+    essImporterSettingsComboBox->clear();
+    loadMoreEssFiles();
     loadSettings();
 }
 
@@ -325,56 +370,6 @@ void Launcher::ImportPage::essImporterFinished(int exitCode, QProcess::ExitStatu
     }
 
     essImporterButton->setEnabled(true);
-}
-
-void Launcher::ImportPage::populateFileLists()
-{
-    QStringList iniPaths;
-    mPendingSaveDirPaths.clear();
-
-    // Detect Morrowind configuration files and build list of save folders in data directories
-    for (const auto& path : mGameSettings.getDataDirs())
-    {
-        QDir dir(path.value);
-        dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        findConfigFiles(dir, iniPaths);
-        findSaveDirPaths(dir, mPendingSaveDirPaths);
-
-        // Check the parent directory
-        if (dir.cdUp())
-        {
-            findConfigFiles(dir, iniPaths);
-            findSaveDirPaths(dir, mPendingSaveDirPaths);
-        }
-    }
-
-    // Detect Morrowind configuration files and build list of save folders in install directories
-    for (const auto& installationPath : mCfgMgr.getInstallPaths())
-    {
-        QDir dir(installationPath);
-        dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        findConfigFiles(dir, iniPaths);
-        findSaveDirPaths(dir, mPendingSaveDirPaths);
-    }
-    iniPaths.removeDuplicates();
-    mPendingSaveDirPaths.removeDuplicates();
-
-    iniImporterSettingsComboBox->clear();
-    if (!iniPaths.isEmpty())
-    {
-        iniImporterSettingsComboBox->addItems(iniPaths);
-        iniImporterButton->setEnabled(true);
-    }
-    else
-    {
-        iniImporterButton->setEnabled(false);
-    }
-
-    // Start the initial batch-load of ESS files
-    mEssPaths.clear();
-    mEssPathIterator.reset();
-    essImporterSettingsComboBox->clear();
-    loadMoreEssFiles();
 }
 
 bool Launcher::ImportPage::continueEssPathIter()
