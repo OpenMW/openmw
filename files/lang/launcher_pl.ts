@@ -319,6 +319,10 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
         <source>Import &amp;and Launch</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Load &amp;More Saves</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Launcher::DataFilesPage</name>

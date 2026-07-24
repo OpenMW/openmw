@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QDirIterator>
 #include <QFileDialog>
 #include <QMessageBox>
 
@@ -17,32 +18,22 @@
 
 namespace
 {
-    void findConfigurationFiles(const QDir& dir, QStringList& iniPaths)
+    void findConfigFiles(const QDir& dir, QStringList& iniPaths)
     {
         if (dir.exists(QStringLiteral("Morrowind.ini")))
             iniPaths.append(dir.absoluteFilePath(QStringLiteral("Morrowind.ini")));
     }
 
-    void findSaveFiles(const QDir& dir, QStringList& essPaths)
+    void findSaveDirPaths(const QDir& dir, QStringList& saveDirPaths)
     {
-        const QFileInfoList essFiles = dir.entryInfoList({ QStringLiteral("*.ess") }, QDir::Files);
-        for (const QFileInfo& info : essFiles)
-            essPaths.append(info.absoluteFilePath());
-    }
-
-    void processDirectory(const QDir& dir, QStringList& iniPaths, QStringList& essPaths)
-    {
-        // Find files in the directory
         if (!dir.exists())
             return;
 
-        findConfigurationFiles(dir, iniPaths);
-        findSaveFiles(dir, essPaths);
+        saveDirPaths.append(dir.absolutePath());
 
-        // Find save files in the Saves subdirectory
         const QDir savesDir(dir.filePath(QStringLiteral("Saves")));
         if (savesDir.exists())
-            findSaveFiles(savesDir, essPaths);
+            saveDirPaths.append(savesDir.absolutePath());
     }
 }
 
@@ -251,6 +242,11 @@ void Launcher::ImportPage::on_essBrowseButton_clicked()
     }
 }
 
+void Launcher::ImportPage::on_essLoadMoreButton_clicked()
+{
+    loadMoreEssFiles();
+}
+
 void Launcher::ImportPage::wizardStarted()
 {
     mMain->hide(); // Hide the launcher
@@ -333,30 +329,35 @@ void Launcher::ImportPage::essImporterFinished(int exitCode, QProcess::ExitStatu
 
 void Launcher::ImportPage::populateFileLists()
 {
-    // Detect Morrowind configuration files and saves in data directories
     QStringList iniPaths;
-    QStringList essPaths;
+    mPendingSaveDirPaths.clear();
+
+    // Detect Morrowind configuration files and build list of save folders in data directories
     for (const auto& path : mGameSettings.getDataDirs())
     {
         QDir dir(path.value);
         dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        processDirectory(dir, iniPaths, essPaths);
+        findConfigFiles(dir, iniPaths);
+        findSaveDirPaths(dir, mPendingSaveDirPaths);
 
-        // Find files in the parent directory
+        // Check the parent directory
         if (dir.cdUp())
-            processDirectory(dir, iniPaths, essPaths);
+        {
+            findConfigFiles(dir, iniPaths);
+            findSaveDirPaths(dir, mPendingSaveDirPaths);
+        }
     }
 
-    // Detect Morrowind configuration files and saves in install directories
+    // Detect Morrowind configuration files and build list of save folders in install directories
     for (const auto& installationPath : mCfgMgr.getInstallPaths())
     {
         QDir dir(installationPath);
         dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        processDirectory(dir, iniPaths, essPaths);
+        findConfigFiles(dir, iniPaths);
+        findSaveDirPaths(dir, mPendingSaveDirPaths);
     }
-
     iniPaths.removeDuplicates();
-    essPaths.removeDuplicates();
+    mPendingSaveDirPaths.removeDuplicates();
 
     iniImporterSettingsComboBox->clear();
     if (!iniPaths.isEmpty())
@@ -369,16 +370,54 @@ void Launcher::ImportPage::populateFileLists()
         iniImporterButton->setEnabled(false);
     }
 
+    // Start the initial batch-load of ESS files
+    mEssPaths.clear();
+    mEssPathIterator.reset();
     essImporterSettingsComboBox->clear();
-    if (!essPaths.isEmpty())
+    loadMoreEssFiles();
+}
+
+bool Launcher::ImportPage::continueEssPathIter()
+{
+    while (true) // Continue until the iterator finds a path with an ESS file or runs out of paths
     {
-        essImporterSettingsComboBox->addItems(essPaths);
-        essImporterButton->setEnabled(true);
+        if (mEssPathIterator && mEssPathIterator->hasNext())
+            return true;
+
+        if (mPendingSaveDirPaths.isEmpty())
+        {
+            mEssPathIterator.reset();
+            return false;
+        }
+
+        mEssPathIterator = std::make_unique<QDirIterator>(
+            mPendingSaveDirPaths.takeFirst(), QStringList{ QStringLiteral("*.ess") }, QDir::Files);
     }
-    else
+}
+
+void Launcher::ImportPage::loadMoreEssFiles()
+{
+    int batchSize = 0;
+    while (batchSize < sEssBatchSize && continueEssPathIter())
     {
-        essImporterButton->setEnabled(false);
+        const QString newPath = mEssPathIterator->next();
+        if (mEssPaths.contains(newPath))
+            continue;
+
+        mEssPaths.insert(newPath);
+        batchSize++;
     }
+
+    if (batchSize > 0)
+    {
+        QStringList essPathsList(mEssPaths.begin(), mEssPaths.end());
+        essPathsList.sort(Qt::CaseInsensitive);
+        essImporterSettingsComboBox->clear();
+        essImporterSettingsComboBox->addItems(essPathsList);
+    }
+
+    essImporterButton->setEnabled(essImporterSettingsComboBox->count() > 0);
+    essLoadMoreButton->setEnabled(continueEssPathIter());
 }
 
 void Launcher::ImportPage::saveSettings()

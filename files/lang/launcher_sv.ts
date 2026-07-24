@@ -318,6 +318,10 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <source>Import &amp;and Launch</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Load &amp;More Saves</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Launcher::DataFilesPage</name>
