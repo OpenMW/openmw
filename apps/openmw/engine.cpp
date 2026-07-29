@@ -1164,15 +1164,10 @@ void OMW::Engine::prepareEngine()
                 importer.compare(&asyncListener);
             else
             {
-                static constexpr std::u8string_view ext{ u8".omwsave" };
-                const auto length = mEssImportOutputFile.u8string().size();
-                if (std::filesystem::exists(mEssImportOutputFile)
-                    && (length < ext.size() || mEssImportOutputFile.u8string().substr(length - ext.size()) != ext))
-                {
+                if (std::filesystem::exists(mEssImportOutputFile) && (mEssImportOutputFile.extension() == ".omwsave"))
                     throw std::runtime_error(
                         "Output file already exists and does not end in .omwsave. Did you mean to use "
                         "--essimport-compare?");
-                }
                 importer.run(&asyncListener);
             }
         }
