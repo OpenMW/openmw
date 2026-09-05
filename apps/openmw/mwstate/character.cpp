@@ -56,12 +56,15 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     ESM::ESMReader reader;
     reader.open(slot.mPath);
 
-    if (reader.getRecName() != ESM::REC_SAVE)
+    if (path.extension() == ".ess")
+        slot.mProfile.loadEss(reader);
+    else if (reader.getRecName() != ESM::REC_SAVE)
         return; // invalid save file -> ignore
-
-    reader.getRecHeader();
-
-    slot.mProfile.load(reader);
+    else
+    {
+        reader.getRecHeader();
+        slot.mProfile.load(reader);
+    }
 
     if (!Misc::StringUtils::ciEqual(getFirstGameFile(slot.mProfile.mContentFiles), game))
         return; // this file is for a different game -> ignore
