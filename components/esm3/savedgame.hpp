@@ -39,7 +39,6 @@ namespace ESM
         float mMaximumHealth = 0;
 
         void load(ESMReader& esm);
-        void loadEss(ESMReader& esm);
         void save(ESMWriter& esm) const;
 
         std::vector<std::string_view> getMissingContentFiles(const std::vector<std::string>& allContentFiles) const;
