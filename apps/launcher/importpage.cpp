@@ -251,12 +251,8 @@ void Launcher::ImportPage::on_essImporterButton_clicked()
 
     arguments.append(QString("--encoding"));
     arguments.append(mGameSettings.value(QString("encoding"), { "win1252" }).value);
-    arguments.append(QString("--essimport-mwsave"));
-    arguments.append(essImporterSettingsComboBox->currentText());
-    arguments.append(QString("--essimport-output"));
-    arguments.append(Files::pathToQString(outputPath));
     arguments.append(QString("--load-savegame"));
-    arguments.append(Files::pathToQString(outputPath));
+    arguments.append(essImporterSettingsComboBox->currentText());
 
     qDebug() << "arguments " << arguments;
 
