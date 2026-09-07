@@ -3,14 +3,8 @@
 #include "esmreader.hpp"
 #include "esmwriter.hpp"
 
-#include <components/esm3/loadclas.hpp>
-#include <components/esm3/loadglob.hpp>
-#include <components/esm3/loadnpc.hpp>
-
 #include <components/misc/algorithm.hpp>
 #include <components/misc/concepts.hpp>
-
-#include <osgDB/Registry>
 
 namespace ESM
 {
