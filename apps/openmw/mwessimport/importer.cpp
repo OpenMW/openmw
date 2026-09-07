@@ -10,11 +10,9 @@
 #include <components/debug/debuglog.hpp>
 
 #include <components/esm/defs.hpp>
-#include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 
 #include <components/esm3/player.hpp>
-#include <components/esm3/savedgame.hpp>
 
 #include <components/esm3/cellid.hpp>
 #include <components/esm3/loadalch.hpp>
@@ -87,12 +85,6 @@ namespace
 
 namespace MWESSImport
 {
-
-    Importer::Importer(ToUTF8::Utf8Encoder* encoder)
-        : mEncoder(encoder)
-    {
-    }
-
     struct File
     {
         struct Subrecord
@@ -112,13 +104,75 @@ namespace MWESSImport
         std::vector<Record> mRecords;
     };
 
-    void Importer::run(
-        const std::filesystem::path& essfile, const std::filesystem::path& outfile, Loading::Listener* listener)
+    ESM::SavedGame Importer::getProfile(ESM::ESMReader& esm)
     {
-        ESM::ESMReader esm;
-        esm.open(essfile);
-        esm.setEncoder(mEncoder);
+        const ESM::Header& header = esm.getHeader();
+        ESM::SavedGame profile;
+        profile.mPlayerName = header.mGameData.mPlayerName.toString();
+        profile.mPlayerLevel = 0;
+        profile.mPlayerClassName = "";
+        profile.mPlayerCellName = header.mGameData.mCurrentCell.toStringView();
+        profile.mTimePlayed = 0;
+        profile.mDescription = esm.getDesc();
+        for (const auto& master : header.mMaster)
+        {
+            profile.mContentFiles.push_back(master.name);
+        }
+        profile.mCurrentDay = 0; // Does this exist somewhere?
+        profile.mCurrentHealth = header.mGameData.mCurrentHealth;
+        profile.mMaximumHealth = header.mGameData.mMaximumHealth;
 
+        float gameHour = 0.f;
+        int day = 0, month = 0, year = 0;
+
+        bool isDeleted = false;
+
+        // Read for remaining profile data
+        while (esm.hasMoreRecs())
+        {
+            ESM::NAME n = esm.getRecName();
+            esm.getRecHeader();
+            if (profile.mPlayerLevel == 0 && n.toInt() == ESM::REC_NPC_)
+            {
+                ESM::NPC npc;
+                npc.load(esm, isDeleted);
+                if (npc.mId == "player")
+                {
+                    profile.mPlayerLevel = npc.mNpdt.mLevel;
+                    profile.mPlayerClassId = npc.mClass;
+                }
+            }
+            else if (n.toInt() == ESM::REC_GLOB)
+            {
+                ESM::Global global;
+                global.load(esm, isDeleted);
+                if (global.mId == "gamehour")
+                    gameHour = global.mValue.getFloat();
+                else if (global.mId == "day")
+                    day = global.mValue.getInteger();
+                else if (global.mId == "month")
+                    month = global.mValue.getInteger();
+                else if (global.mId == "year")
+                    year = global.mValue.getInteger();
+            }
+            else if (profile.mPlayerClassName.empty() && n.toInt() == ESM::REC_CLAS)
+            {
+                ESM::Class classRecord;
+                classRecord.load(esm, isDeleted);
+                if (classRecord.mId == "NEWCLASSID_CHARGEN")
+                    profile.mPlayerClassName = classRecord.mName;
+            }
+            else
+                esm.skipRecord();
+        }
+        profile.mInGameTime = ESM::EpochTimeStamp(gameHour, day, month, year);
+        writeScreenshot(header, profile);
+
+        return profile;
+    }
+
+    void Importer::run(ESM::ESMReader& esm, const std::filesystem::path& outfile, Loading::Listener* listener)
+    {
         listener->setLabel("Running savegame import");
 
         Context context;
@@ -302,8 +356,6 @@ namespace MWESSImport
         writer.startRecord(ESM::REC_INPU);
         context.mControlsState.save(writer);
         writer.endRecord(ESM::REC_INPU);
-
-        esm.close();
     }
 
 }

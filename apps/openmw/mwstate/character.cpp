@@ -16,6 +16,8 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/utf8stream.hpp>
 
+#include "../mwessimport/importer.hpp"
+
 namespace
 {
     constexpr std::string_view saveExtension = ".omwsave";
@@ -57,7 +59,7 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     reader.open(slot.mPath);
 
     if (path.extension() == ".ess")
-        slot.mProfile.loadEss(reader);
+        slot.mProfile = MWESSImport::Importer::getProfile(reader);
     else if (reader.getRecName() != ESM::REC_SAVE)
         return; // invalid save file -> ignore
     else
