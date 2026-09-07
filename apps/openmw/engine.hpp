@@ -177,9 +177,6 @@ namespace OMW
         std::filesystem::path mStartupScript;
         int mActivationDistanceOverride;
         std::filesystem::path mSaveGameFile;
-        std::filesystem::path mEssImportSaveGameFile;
-        std::filesystem::path mEssImportOutputFile;
-        bool mEssImportCompare;
         // Grab mouse?
         bool mGrab;
 
@@ -276,11 +273,6 @@ namespace OMW
         void setRandomSeed(unsigned int seed);
 
         void setRecastMaxLogLevel(Debug::Level value) { mMaxRecastLogLevel = value; }
-
-        /// Import an ESS save file before startup
-        void setEssImportSaveGameFile(const std::filesystem::path& savegame);
-        void setEssImportOutputFile(const std::filesystem::path& outputFile);
-        void setEssImportCompare(bool compare);
     };
 }
 

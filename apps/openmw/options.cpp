@@ -95,13 +95,6 @@ namespace OpenMW
         addOption("random-seed", bpo::value<unsigned int>()->default_value(Misc::Rng::generateDefaultSeed()),
             "seed value for random number generator");
 
-        addOption("essimport-mwsave", bpo::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), ""),
-            "[experimental] path to Morrowind .ess save file to import");
-        addOption("essimport-output", bpo::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), ""),
-            "[experimental] path to output file - either .omwsave for import or .ess for comparison");
-        addOption("essimport-compare", bpo::value<bool>()->implicit_value(true)->default_value(false),
-            "compare two .ess files");
-
         return desc;
     }
 }

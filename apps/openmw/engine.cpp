@@ -68,8 +68,6 @@
 #include <components/settings/shadermanager.hpp>
 #include <components/settings/values.hpp>
 
-#include "mwessimport/importer.hpp"
-
 #include "mwinput/inputmanagerimp.hpp"
 
 #include "mwgui/windowmanagerimp.hpp"
@@ -618,7 +616,6 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mWarningsMode(1)
     , mScriptConsoleMode(false)
     , mActivationDistanceOverride(-1)
-    , mEssImportCompare(false)
     , mGrab(true)
     , mExportFonts(false)
     , mRandomSeed(0)
@@ -1150,28 +1147,8 @@ void OMW::Engine::prepareEngine()
 
     Loading::Listener* listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
     Loading::AsyncListener asyncListener(*listener);
-    auto dataLoading = std::async(std::launch::async, [&] {
-        mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
-
-        // Perform the ESS import, if any
-        if (!mEssImportSaveGameFile.empty())
-        {
-            MWESSImport::Importer importer(mEssImportSaveGameFile, mEssImportOutputFile, mEncoder.get());
-            asyncListener.setProgress(0);
-            asyncListener.setProgressRange(100);
-
-            if (mEssImportCompare)
-                importer.compare(&asyncListener);
-            else
-            {
-                if (std::filesystem::exists(mEssImportOutputFile) && (mEssImportOutputFile.extension() == ".omwsave"))
-                    throw std::runtime_error(
-                        "Output file already exists and does not end in .omwsave. Did you mean to use "
-                        "--essimport-compare?");
-                importer.run(&asyncListener);
-            }
-        }
-    });
+    auto dataLoading = std::async(std::launch::async,
+        [&] { mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener); });
 
     if (!mSkipMenu)
     {
@@ -1425,19 +1402,4 @@ void OMW::Engine::setSaveGameFile(const std::filesystem::path& savegame)
 void OMW::Engine::setRandomSeed(unsigned int seed)
 {
     mRandomSeed = seed;
-}
-
-void OMW::Engine::setEssImportSaveGameFile(const std::filesystem::path& savegame)
-{
-    mEssImportSaveGameFile = savegame;
-}
-
-void OMW::Engine::setEssImportOutputFile(const std::filesystem::path& outputFile)
-{
-    mEssImportOutputFile = outputFile;
-}
-
-void OMW::Engine::setEssImportCompare(bool compare)
-{
-    mEssImportCompare = compare;
 }
