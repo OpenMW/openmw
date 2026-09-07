@@ -6,6 +6,8 @@
 
 #include <components/esm3/savedgame.hpp>
 
+#include <components/toutf8/toutf8.hpp>
+
 namespace MWState
 {
     struct Slot
@@ -24,6 +26,7 @@ namespace MWState
 
     private:
         std::filesystem::path mPath;
+        ToUTF8::Utf8Encoder* mEncoder;
         std::vector<Slot> mSlots;
 
         void addSlot(const std::filesystem::path& path, const std::string& game);
@@ -31,7 +34,7 @@ namespace MWState
         void addSlot(const ESM::SavedGame& profile);
 
     public:
-        Character(const std::filesystem::path& saves, const std::string& game);
+        Character(const std::filesystem::path& saves, const std::string& game, ToUTF8::Utf8Encoder* encoder);
 
         void cleanup();
         ///< Delete the directory we used, if it is empty

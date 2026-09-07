@@ -972,7 +972,8 @@ void OMW::Engine::prepareEngine()
     createWindow();
 
     StartupScreen(*mViewer, mWindow, mResDir).showWhile([&](Loading::Listener& listener) {
-        mStateManager = std::make_unique<MWState::StateManager>(mCfgMgr.getUserDataPath() / "saves", mContentFiles);
+        mStateManager = std::make_unique<MWState::StateManager>(
+            mCfgMgr.getUserDataPath() / "saves", mContentFiles, mEncoder.get());
         mEnvironment.setStateManager(*mStateManager);
 
         mCfgMgr.filterOutNonExistingPaths(mDataDirs);

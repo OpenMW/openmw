@@ -18,6 +18,8 @@ namespace MWState
         Character* mCurrent;
         std::string mGame;
 
+        ToUTF8::Utf8Encoder* mEncoder;
+
     private:
         CharacterManager(const CharacterManager&);
         ///< Not implemented
@@ -28,7 +30,8 @@ namespace MWState
         std::list<Character>::iterator findCharacter(const MWState::Character* character);
 
     public:
-        CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles);
+        CharacterManager(
+            std::filesystem::path saves, const std::vector<std::string>& contentFiles, ToUTF8::Utf8Encoder* encoder);
 
         Character* getCurrentCharacter();
         ///< @note May return null

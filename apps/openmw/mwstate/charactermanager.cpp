@@ -7,10 +7,12 @@
 
 #include <components/misc/utf8stream.hpp>
 
-MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const std::vector<std::string>& contentFiles)
+MWState::CharacterManager::CharacterManager(
+    std::filesystem::path saves, const std::vector<std::string>& contentFiles, ToUTF8::Utf8Encoder* encoder)
     : mPath(std::move(saves))
     , mCurrent(nullptr)
     , mGame(getFirstGameFile(contentFiles))
+    , mEncoder(encoder)
 {
     if (!std::filesystem::is_directory(mPath))
     {
@@ -22,7 +24,7 @@ MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const s
         {
             if (std::filesystem::is_directory(characterDir))
             {
-                Character character(characterDir, mGame);
+                Character character(characterDir, mGame, mEncoder);
 
                 if (character.begin() != character.end())
                     mCharacters.push_back(std::move(character));
@@ -81,7 +83,7 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
         path = mPath / test.str();
     }
 
-    return &mCharacters.emplace_front(path, mGame);
+    return &mCharacters.emplace_front(path, mGame, mEncoder);
 }
 
 std::list<MWState::Character>::iterator MWState::CharacterManager::findCharacter(const MWState::Character* character)

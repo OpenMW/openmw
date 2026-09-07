@@ -99,12 +99,14 @@ std::map<int, int> MWState::StateManager::buildContentFileIndexMap(const ESM::ES
     return map;
 }
 
-MWState::StateManager::StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles)
+MWState::StateManager::StateManager(
+    const std::filesystem::path& saves, const std::vector<std::string>& contentFiles, ToUTF8::Utf8Encoder* encoder)
     : mQuitRequest(false)
     , mAskLoadRecent(false)
     , mState(State_NoGame)
-    , mCharacterManager(saves, contentFiles)
+    , mCharacterManager(saves, contentFiles, encoder)
     , mTimePlayed(0)
+    , mEncoder(encoder)
 {
 }
 
@@ -495,7 +497,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             Log(Debug::Info) << "Importing save file " << filepath.filename();
 
             ESM::ESMReader essReader;
+            essReader.setEncoder(mEncoder);
             essReader.open(filepath);
+
             reader.open(MWESSImport::Importer::run(essReader, &listener), filepath);
 
             // We don't want new saves under the unimported path

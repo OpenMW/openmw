@@ -26,6 +26,7 @@ namespace MWState
         State mState;
         CharacterManager mCharacterManager;
         double mTimePlayed;
+        ToUTF8::Utf8Encoder* mEncoder;
         std::filesystem::path mLastSavegame;
 
         void cleanup(bool force = false);
@@ -39,7 +40,8 @@ namespace MWState
         std::map<int, int> buildContentFileIndexMap(const ESM::ESMReader& reader) const;
 
     public:
-        StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles);
+        StateManager(const std::filesystem::path& saves, const std::vector<std::string>& contentFiles,
+            ToUTF8::Utf8Encoder* encoder);
 
         void requestQuit() override;
 

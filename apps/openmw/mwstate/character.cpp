@@ -56,14 +56,19 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     slot.mTimeStamp = std::filesystem::last_write_time(path);
 
     ESM::ESMReader reader;
-    reader.open(slot.mPath);
-
     if (path.extension() == ".ess")
+    {
+        reader.setEncoder(mEncoder);
+        reader.open(slot.mPath);
+
         slot.mProfile = MWESSImport::Importer::getProfile(reader);
-    else if (reader.getRecName() != ESM::REC_SAVE)
-        return; // invalid save file -> ignore
+    }
     else
     {
+        reader.open(slot.mPath);
+        if (reader.getRecName() != ESM::REC_SAVE)
+            return; // invalid save file -> ignore
+
         reader.getRecHeader();
         slot.mProfile.load(reader);
     }
@@ -104,8 +109,9 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile)
     mSlots.push_back(std::move(slot));
 }
 
-MWState::Character::Character(const std::filesystem::path& saves, const std::string& game)
+MWState::Character::Character(const std::filesystem::path& saves, const std::string& game, ToUTF8::Utf8Encoder* encoder)
     : mPath(saves)
+    , mEncoder(encoder)
 {
     if (!std::filesystem::is_directory(mPath))
     {
