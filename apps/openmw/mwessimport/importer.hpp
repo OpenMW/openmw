@@ -1,7 +1,8 @@
 #ifndef OPENMW_MWESSIMPORT_IMPORTER_H
 #define OPENMW_MWESSIMPORT_IMPORTER_H
 
-#include <filesystem>
+#include <istream>
+#include <memory>
 
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/savedgame.hpp>
@@ -18,7 +19,7 @@ namespace MWESSImport
     public:
         static ESM::SavedGame getProfile(ESM::ESMReader& esm);
 
-        static void run(ESM::ESMReader& esm, const std::filesystem::path& outfile, Loading::Listener* listener);
+        static std::unique_ptr<std::istream> run(ESM::ESMReader& esm, Loading::Listener* listener);
     };
 
 }

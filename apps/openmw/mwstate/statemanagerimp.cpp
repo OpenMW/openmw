@@ -34,6 +34,8 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwessimport/importer.hpp"
+
 #include "../mwworld/cellstore.hpp"
 #include "../mwworld/class.hpp"
 #include "../mwworld/datetimemanager.hpp"
@@ -480,10 +482,34 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
     {
         cleanup();
 
-        Log(Debug::Info) << "Reading save file " << filepath.filename();
+        Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+
+        listener.setProgressRange(100);
+        listener.setLabel("#{OMWEngine:LoadingInProgress}");
+
+        Loading::ScopedLoad load(&listener);
 
         ESM::ESMReader reader;
-        reader.open(filepath);
+        if (filepath.extension() == ".ess")
+        {
+            Log(Debug::Info) << "Importing save file " << filepath.filename();
+
+            ESM::ESMReader essReader;
+            essReader.open(filepath);
+            reader.open(MWESSImport::Importer::run(essReader, &listener), filepath);
+
+            // We don't want new saves under the unimported path
+            if (character && character->getPath().filename() == "UNIMPORTED_SAVES")
+                character = nullptr;
+
+            listener.setProgress(0);
+            listener.setLabel("#{OMWEngine:LoadingInProgress}");
+        }
+        else
+        {
+            Log(Debug::Info) << "Reading save file " << filepath.filename();
+            reader.open(filepath);
+        }
 
         ESM::FormatVersion version = reader.getFormatVersion();
         if (version > ESM::CurrentSaveGameFormatVersion)
@@ -498,13 +524,6 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         ESM::ActorIdConverter actorIdConverter;
         if (version <= ESM::MaxActorIdSaveGameFormatVersion)
             reader.mActorIdConverter = &actorIdConverter;
-
-        Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
-
-        listener.setProgressRange(100);
-        listener.setLabel("#{OMWEngine:LoadingInProgress}");
-
-        Loading::ScopedLoad load(&listener);
 
         bool firstPersonCam = false;
 

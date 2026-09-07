@@ -1,8 +1,8 @@
 #include "importer.hpp"
 
-#include <filesystem>
-#include <fstream>
 #include <iomanip>
+#include <memory>
+#include <sstream>
 
 #include <osg/ImageUtils>
 #include <osgDB/ReadFile>
@@ -171,9 +171,9 @@ namespace MWESSImport
         return profile;
     }
 
-    void Importer::run(ESM::ESMReader& esm, const std::filesystem::path& outfile, Loading::Listener* listener)
+    std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener* listener)
     {
-        listener->setLabel("Running savegame import");
+        listener->setLabel("#{OMWEngine:ImportInProgress}");
 
         Context context;
 
@@ -235,7 +235,7 @@ namespace MWESSImport
             converter.second->setContext(context);
         }
 
-        listener->setLabel("Reading savegame records");
+        listener->setLabel("#{OMWEngine:ImportReadInProgress}");
         listener->setProgress(33);
         while (esm.hasMoreRecs())
         {
@@ -260,12 +260,12 @@ namespace MWESSImport
         }
 
         ESM::ESMWriter writer;
-        listener->setLabel("Writing imported savegame records");
+        listener->setLabel("#{OMWEngine:ImportWriteInProgress}");
         listener->setProgress(66);
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 
-        std::ofstream stream(outfile, std::ios::out | std::ios::binary);
+        auto stream = std::make_unique<std::stringstream>(std::ios::in | std::ios::out | std::ios::binary);
         // all unused
         writer.setVersion(0);
         writer.setType(0);
@@ -276,7 +276,7 @@ namespace MWESSImport
         for (const auto& master : header.mMaster)
             writer.addMaster(master.name, 0); // not using the size information anyway -> use value of 0
 
-        writer.save(stream);
+        writer.save(*stream);
 
         ESM::SavedGame profile;
         for (const auto& master : header.mMaster)
@@ -356,6 +356,11 @@ namespace MWESSImport
         writer.startRecord(ESM::REC_INPU);
         context.mControlsState.save(writer);
         writer.endRecord(ESM::REC_INPU);
+
+        writer.close();
+
+        stream->seekg(0);
+        return stream;
     }
 
 }
