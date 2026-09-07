@@ -60,6 +60,7 @@ MissingContentFilesListCopy: |-
 OverwriteGameConfirmation: "Are you sure you want to overwrite this saved game?"
 SelectCharacter: "Select Character..."
 TimePlayed: "Time Played"
+UnimportedSaves: "Unimported Saves"
 
 
 # Settings menu

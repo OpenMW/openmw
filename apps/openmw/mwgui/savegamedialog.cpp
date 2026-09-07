@@ -194,29 +194,36 @@ namespace MWGui
         {
             if (it->begin() != it->end())
             {
-                const ESM::SavedGame& signature = it->getSignature();
-
                 std::stringstream title;
-                title << signature.mPlayerName;
-
-                // For a custom class, we will not find it in the store (unless we loaded the savegame first).
-                // Fall back to name stored in savegame header in that case.
-                std::string_view className;
-                if (signature.mPlayerClassId.empty())
-                    className = signature.mPlayerClassName;
+                if (it->getPath().filename() == "UNIMPORTED_SAVES")
+                    title << "#{OMWEngine:UnimportedSaves}";
                 else
                 {
-                    // Find the localised name for this class from the store
-                    const ESM::Class* playerClass
-                        = MWBase::Environment::get().getESMStore()->get<ESM::Class>().search(signature.mPlayerClassId);
-                    if (playerClass)
-                        className = playerClass->mName;
-                    else
-                        className = "?"; // From an older savegame format that did not support custom classes properly.
-                }
+                    const ESM::SavedGame& signature = it->getSignature();
 
-                title << " (#{OMWEngine:Level} " << signature.mPlayerLevel << " "
-                      << MyGUI::TextIterator::toTagsString(MyGUI::UString(className)) << ")";
+                    title << signature.mPlayerName;
+
+                    // For a custom class, we will not find it in the store (unless we loaded the savegame first).
+                    // Fall back to name stored in savegame header in that case.
+                    std::string_view className;
+                    if (signature.mPlayerClassId.empty())
+                        className = signature.mPlayerClassName;
+                    else
+                    {
+                        // Find the localised name for this class from the store
+                        const ESM::Class* playerClass
+                            = MWBase::Environment::get().getESMStore()->get<ESM::Class>().search(
+                                signature.mPlayerClassId);
+                        if (playerClass)
+                            className = playerClass->mName;
+                        else
+                            className
+                                = "?"; // From an older savegame format that did not support custom classes properly.
+                    }
+
+                    title << " (#{OMWEngine:Level} " << signature.mPlayerLevel << " "
+                          << MyGUI::TextIterator::toTagsString(MyGUI::UString(className)) << ")";
+                }
 
                 const MyGUI::UString playerDesc = MyGUI::LanguageManager::getInstance().replaceTags(title.str());
                 mCharacterSelection->addItem(playerDesc, &*it);
