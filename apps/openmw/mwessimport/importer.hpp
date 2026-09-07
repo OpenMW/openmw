@@ -13,16 +13,14 @@ namespace MWESSImport
     class Importer
     {
     public:
-        Importer(
-            const std::filesystem::path& essfile, const std::filesystem::path& outfile, ToUTF8::Utf8Encoder* encoder);
+        Importer(ToUTF8::Utf8Encoder* encoder);
 
-        void run(Loading::Listener* listener);
+        void run(
+            const std::filesystem::path& essfile, const std::filesystem::path& outfile, Loading::Listener* listener);
 
         void compare(Loading::Listener* listener);
 
     private:
-        std::filesystem::path mEssFile;
-        std::filesystem::path mOutFile;
         ToUTF8::Utf8Encoder* mEncoder;
     };
 

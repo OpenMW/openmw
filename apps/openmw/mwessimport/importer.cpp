@@ -88,11 +88,8 @@ namespace
 namespace MWESSImport
 {
 
-    Importer::Importer(
-        const std::filesystem::path& essfile, const std::filesystem::path& outfile, ToUTF8::Utf8Encoder* encoder)
-        : mEssFile(essfile)
-        , mOutFile(outfile)
-        , mEncoder(encoder)
+    Importer::Importer(ToUTF8::Utf8Encoder* encoder)
+        : mEncoder(encoder)
     {
     }
 
@@ -115,144 +112,11 @@ namespace MWESSImport
         std::vector<Record> mRecords;
     };
 
-    void read(const std::filesystem::path& filename, File& file)
+    void Importer::run(
+        const std::filesystem::path& essfile, const std::filesystem::path& outfile, Loading::Listener* listener)
     {
         ESM::ESMReader esm;
-        esm.open(filename);
-
-        while (esm.hasMoreRecs())
-        {
-            ESM::NAME n = esm.getRecName();
-            esm.getRecHeader();
-
-            File::Record rec;
-            rec.mName = n.toString();
-            rec.mFileOffset = esm.getFileOffset();
-            while (esm.hasMoreSubs())
-            {
-                File::Subrecord sub;
-                esm.getSubName();
-                esm.getSubHeader();
-                sub.mFileOffset = esm.getFileOffset();
-                sub.mName = esm.retSubName().toString();
-                sub.mData.resize(esm.getSubSize());
-                esm.getExact(sub.mData.data(), sub.mData.size());
-                rec.mSubrecords.push_back(std::move(sub));
-            }
-            file.mRecords.push_back(std::move(rec));
-        }
-    }
-
-    void Importer::compare(Loading::Listener* listener)
-    {
-        listener->setLabel("Running savegame comparison");
-
-        // data that always changes (and/or is already fully decoded) should be blacklisted
-        std::set<std::pair<std::string, std::string>> blacklist;
-        blacklist.insert(std::make_pair("GLOB", "FLTV")); // gamehour
-        blacklist.insert(std::make_pair("REFR", "DATA")); // player position
-        blacklist.insert(std::make_pair("CELL", "NAM8")); // fog of war
-        blacklist.insert(std::make_pair("GAME", "GMDT")); // weather data, current time always changes
-        blacklist.insert(std::make_pair("CELL", "DELE")); // first 3 bytes are uninitialized
-
-        // this changes way too often, name suggests some renderer internal data?
-        blacklist.insert(std::make_pair("CELL", "ND3D"));
-        blacklist.insert(std::make_pair("REFR", "ND3D"));
-
-        File file1;
-        read(mEssFile, file1);
-        File file2;
-        read(mOutFile, file2); // todo rename variable
-
-        // FIXME: use max(size1, size2)
-        for (size_t i = 0; i < file1.mRecords.size(); ++i)
-        {
-            File::Record rec = file1.mRecords[i];
-
-            if (i >= file2.mRecords.size())
-            {
-                Log(Debug::Info) << "Record in file1 not present in file2: (1) 0x" << std::hex << rec.mFileOffset;
-                return;
-            }
-
-            File::Record rec2 = file2.mRecords[i];
-
-            if (rec.mName != rec2.mName)
-            {
-                Log(Debug::Info) << "Different record name at (2) 0x" << std::hex << rec2.mFileOffset;
-                return; // TODO: try to recover
-            }
-
-            // FIXME: use max(size1, size2)
-            for (size_t j = 0; j < rec.mSubrecords.size(); ++j)
-            {
-                File::Subrecord sub = rec.mSubrecords[j];
-
-                if (j >= rec2.mSubrecords.size())
-                {
-                    Log(Debug::Info) << "Subrecord in file1 not present in file2: (1) 0x" << std::hex
-                                     << sub.mFileOffset;
-                    return;
-                }
-
-                File::Subrecord sub2 = rec2.mSubrecords[j];
-
-                if (sub.mName != sub2.mName)
-                {
-                    Log(Debug::Info) << "Different subrecord name (" << rec.mName << "." << sub.mName << " vs. "
-                                     << sub2.mName << ") at (1) 0x" << std::hex << sub.mFileOffset << " (2) 0x"
-                                     << sub2.mFileOffset;
-                    break; // TODO: try to recover
-                }
-
-                if (sub.mData != sub2.mData)
-                {
-                    if (blacklist.find(std::make_pair(rec.mName, sub.mName)) != blacklist.end())
-                        continue;
-
-                    Log(Debug::Info) << "Different subrecord data for " << rec.mName << "." << sub.mName << " at (1) 0x"
-                                     << std::hex << sub.mFileOffset << " (2) 0x" << sub2.mFileOffset;
-
-                    Log(Debug::Info) << "Data 1:";
-                    std::ostringstream oss;
-                    for (size_t k = 0; k < sub.mData.size(); ++k)
-                    {
-                        bool different = false;
-                        if (k >= sub2.mData.size() || sub2.mData[k] != sub.mData[k])
-                            different = true;
-
-                        if (different)
-                            oss << "\033[033m";
-                        oss << std::hex << std::setw(2) << std::setfill('0') << (int)sub.mData[k] << " ";
-                        if (different)
-                            oss << "\033[0m";
-                    }
-                    Log(Debug::Info) << oss.str();
-
-                    Log(Debug::Info) << "Data 2:";
-                    std::ostringstream oss2;
-                    for (size_t k = 0; k < sub2.mData.size(); ++k)
-                    {
-                        bool different = false;
-                        if (k >= sub.mData.size() || sub.mData[k] != sub2.mData[k])
-                            different = true;
-
-                        if (different)
-                            oss2 << "\033[033m";
-                        oss2 << std::hex << std::setw(2) << std::setfill('0') << (int)sub2.mData[k] << " ";
-                        if (different)
-                            oss2 << "\033[0m";
-                    }
-                    Log(Debug::Info) << oss2.str();
-                }
-            }
-        }
-    }
-
-    void Importer::run(Loading::Listener* listener)
-    {
-        ESM::ESMReader esm;
-        esm.open(mEssFile);
+        esm.open(essfile);
         esm.setEncoder(mEncoder);
 
         listener->setLabel("Running savegame import");
@@ -347,7 +211,7 @@ namespace MWESSImport
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 
-        std::ofstream stream(mOutFile, std::ios::out | std::ios::binary);
+        std::ofstream stream(outfile, std::ios::out | std::ios::binary);
         // all unused
         writer.setVersion(0);
         writer.setType(0);
@@ -438,6 +302,8 @@ namespace MWESSImport
         writer.startRecord(ESM::REC_INPU);
         context.mControlsState.save(writer);
         writer.endRecord(ESM::REC_INPU);
+
+        esm.close();
     }
 
 }
