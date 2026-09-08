@@ -139,6 +139,7 @@ Launcher::ImportPage::~ImportPage()
 {
     delete mWizardInvoker;
     delete mIniImporterInvoker;
+    delete mEssImporterInvoker;
 }
 
 void Launcher::ImportPage::on_wizardButton_clicked()
