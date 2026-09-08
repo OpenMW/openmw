@@ -319,6 +319,18 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <source>Load &amp;More Saves</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>&amp;Copy Saves to OpenMW</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy detected saves to OpenMW&apos;s save folder; appearing in-game as &quot;Unimported Saves&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Launch OpenMW directly into the selected save.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Launcher::DataFilesPage</name>
@@ -490,6 +502,26 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Morrowind save file (*.ess)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save copy failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save copy finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;%1 saves could not be copied:&lt;/p&gt;&lt;p&gt;%2&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;%1 saves were previously copied to the save folder. &lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Copied %1 of %2 loaded saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

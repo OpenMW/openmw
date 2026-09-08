@@ -51,6 +51,7 @@ namespace Launcher
         void on_essImporterButton_clicked();
         void on_essBrowseButton_clicked();
         void on_essLoadMoreButton_clicked();
+        void on_essCopyButton_clicked();
 
         void wizardStarted();
         void wizardFinished(int exitCode, QProcess::ExitStatus exitStatus);

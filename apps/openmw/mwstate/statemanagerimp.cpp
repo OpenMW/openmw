@@ -492,7 +492,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         Loading::ScopedLoad load(&listener);
 
         ESM::ESMReader reader;
-        if (filepath.extension() == ".ess")
+        if (Misc::StringUtils::ciEqual(Files::pathToUnicodeString(filepath.extension()), ".ess"))
         {
             Log(Debug::Info) << "Importing save file " << filepath.filename();
 

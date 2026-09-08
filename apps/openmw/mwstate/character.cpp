@@ -56,7 +56,7 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     slot.mTimeStamp = std::filesystem::last_write_time(path);
 
     ESM::ESMReader reader;
-    if (path.extension() == ".ess")
+    if (Misc::StringUtils::ciEqual(Files::pathToUnicodeString(path.extension()), ".ess"))
     {
         reader.setEncoder(mEncoder);
         reader.open(slot.mPath);

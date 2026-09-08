@@ -6,15 +6,10 @@
 #include <QFileDialog>
 #include <QMessageBox>
 
-#include <components/esm/defs.hpp>
-#include <components/esm3/esmreader.hpp>
-
 #include <components/files/configurationmanager.hpp>
 #include <components/files/qtconversion.hpp>
 
-#include <components/toutf8/toutf8.hpp>
-
-#include <regex>
+#include <optional>
 
 namespace
 {
@@ -34,6 +29,27 @@ namespace
         const QDir savesDir(dir.filePath(QStringLiteral("Saves")));
         if (savesDir.exists())
             saveDirPaths.append(savesDir.absolutePath());
+    }
+
+    std::optional<std::filesystem::path> findSaveCopyDestination(
+        const std::filesystem::path& source, const std::filesystem::path& outputDir)
+    {
+        const std::uintmax_t sourceSize = std::filesystem::file_size(source);
+        std::filesystem::path destination = outputDir / source.filename();
+
+        for (int suffix = 1; std::filesystem::exists(destination); ++suffix)
+        {
+            // Skip saves with the same name and size
+            if (std::filesystem::file_size(destination) == sourceSize)
+                return std::nullopt;
+
+            std::filesystem::path name = source.stem();
+            name += Files::pathFromQString(QStringLiteral("_%1").arg(suffix, 3, 10, QLatin1Char('0')));
+            name += source.extension();
+            destination = outputDir / name;
+        }
+
+        return destination;
     }
 }
 
@@ -216,39 +232,8 @@ void Launcher::ImportPage::on_essImporterButton_clicked()
 {
     mMain->writeSettings();
 
-    // Read the player name from the save header
-    std::string saveSubDirectory;
-    try
-    {
-        ToUTF8::Utf8Encoder encoder(
-            ToUTF8::calculateEncoding(mGameSettings.value(QString("encoding"), { "win1252" }).value.toStdString()));
-        ESM::ESMReader esm;
-        esm.open(essImporterSettingsComboBox->currentText().toStdString());
-        esm.setEncoder(&encoder);
-        saveSubDirectory = esm.getHeader().mGameData.mPlayerName.toString();
-
-        // Sanitize the name to use it as a subdirectory
-        saveSubDirectory = std::regex_replace(saveSubDirectory, std::regex("[^a-zA-Z0-9]"), "_");
-    }
-    catch (const std::exception& exception)
-    {
-        saveSubDirectory = "UNKNOWN";
-    }
-
-    // Get the filename of the input save
-    QFile inputSave(essImporterSettingsComboBox->currentText());
-    QFileInfo inputFileInfo(inputSave);
-    std::string saveName = inputFileInfo.baseName().toStdString();
-
-    // Create the output subdirectory if it doesn't already exist
-    std::filesystem::path outputPath = mCfgMgr.getUserConfigPath();
-    outputPath = outputPath / "saves" / saveSubDirectory;
-    std::filesystem::create_directories(outputPath);
-    outputPath /= (saveName + ".omwsave");
-
     // Construct the arguments to run the ESS Importer
     QStringList arguments;
-
     arguments.append(QString("--encoding"));
     arguments.append(mGameSettings.value(QString("encoding"), { "win1252" }).value);
     arguments.append(QString("--load-savegame"));
@@ -286,6 +271,98 @@ void Launcher::ImportPage::on_essBrowseButton_clicked()
 void Launcher::ImportPage::on_essLoadMoreButton_clicked()
 {
     loadMoreEssFiles();
+}
+
+void Launcher::ImportPage::on_essCopyButton_clicked()
+{
+    const QStringList essPaths(mEssPaths.begin(), mEssPaths.end());
+    const int fileCount = essPaths.size();
+    if (fileCount == 0)
+        return;
+
+    essCopyProgressBar->setMaximum(fileCount);
+    essCopyProgressBar->setValue(0);
+
+    // The engine has special handling for this folder in the save dialog box
+    const std::filesystem::path outputPath = mCfgMgr.getUserDataPath() / "saves" / "UNIMPORTED_SAVES";
+
+    try
+    {
+        std::filesystem::create_directories(outputPath);
+    }
+    catch (const std::exception&)
+    {
+        QMessageBox msgBox;
+        msgBox.setWindowTitle(tr("Save copy failed"));
+        msgBox.setStandardButtons(QMessageBox::Ok);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.setText(
+            tr("<html><head/><body><p><b>Could not open or create %1 for writing </b></p>"
+               "<p>Please make sure you have the right permissions "
+               "and try again.</p></body></html>")
+                .arg(Files::pathToQString(outputPath).toHtmlEscaped()));
+        msgBox.exec();
+        return;
+    }
+
+    essImporterGroup->setEnabled(false);
+
+    int copied = 0;
+    int skipped = 0;
+    QStringList failures;
+
+    for (int i = 0; i < fileCount; ++i)
+    {
+        const QString& essPath = essPaths.at(i);
+        try
+        {
+            const std::filesystem::path source = Files::pathFromQString(essPath);
+            if (const std::optional<std::filesystem::path> destination = findSaveCopyDestination(source, outputPath))
+            {
+                std::filesystem::copy_file(source, *destination);
+                copied++;
+            }
+            else
+                skipped++;
+        }
+        catch (const std::exception&)
+        {
+            failures.append(essPath.toHtmlEscaped());
+        }
+
+        essCopyProgressBar->setValue(i + 1);
+        qApp->processEvents();
+    }
+
+    QString report = tr("<html><head/><body><p><b>Copied %1 of %2 loaded saves to %3. </b></p>")
+                         .arg(copied)
+                         .arg(fileCount)
+                         .arg(Files::pathToQString(outputPath).toHtmlEscaped());
+    if (skipped > 0)
+        report += tr("<p>%1 saves were previously copied to the save folder. </p>").arg(skipped);
+
+    if (!failures.isEmpty())
+    {
+        constexpr int failuresDisplayLimit = 10;
+        int failureCount = failures.size();
+        if (failureCount > failuresDisplayLimit)
+        {
+            failures.erase(failures.begin() + failuresDisplayLimit, failures.end());
+            failures.append(QStringLiteral("..."));
+        }
+        report += tr("<p>%1 saves could not be copied:</p><p>%2</p>")
+                      .arg(failureCount)
+                      .arg(failures.join(QStringLiteral("<br/>")));
+    }
+    report += "</body></html>";
+
+    QMessageBox msgBox;
+    msgBox.setWindowTitle(tr("Save copy finished"));
+    msgBox.setStandardButtons(QMessageBox::Ok);
+    msgBox.setIcon(failures.isEmpty() ? QMessageBox::Information : QMessageBox::Warning);
+    msgBox.setText(report);
+    msgBox.exec();
+    essImporterGroup->setEnabled(true);
 }
 
 void Launcher::ImportPage::wizardStarted()
@@ -408,7 +485,12 @@ void Launcher::ImportPage::loadMoreEssFiles()
     }
 
     essImporterButton->setEnabled(essImporterSettingsComboBox->count() > 0);
+    essCopyButton->setEnabled(!mEssPaths.isEmpty());
     essLoadMoreButton->setEnabled(continueEssPathIter());
+
+    const int essCount = static_cast<int>(mEssPaths.size());
+    essCopyProgressBar->setMaximum(essCount > 0 ? essCount : 1);
+    essCopyProgressBar->setFormat(essCount > 0 ? QStringLiteral("%v / %m") : QString());
 }
 
 void Launcher::ImportPage::saveSettings()
