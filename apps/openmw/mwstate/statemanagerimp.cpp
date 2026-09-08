@@ -500,13 +500,14 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             essReader.setEncoder(mEncoder);
             essReader.open(filepath);
 
-            reader.open(MWESSImport::Importer::run(essReader, &listener), filepath);
+            reader.open(MWESSImport::Importer::run(essReader, listener), filepath);
 
             // We don't want new saves under the unimported path
             if (character && character->getPath().filename() == "UNIMPORTED_SAVES")
                 character = nullptr;
 
             listener.setProgress(0);
+            listener.setProgressRange(100);
             listener.setLabel("#{OMWEngine:LoadingInProgress}");
         }
         else

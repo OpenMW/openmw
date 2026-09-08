@@ -171,9 +171,11 @@ namespace MWESSImport
         return profile;
     }
 
-    std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener* listener)
+    std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener& listener)
     {
-        listener->setLabel("#{OMWEngine:ImportInProgress}");
+        listener.setProgress(0);
+        listener.setProgressRange(100);
+        listener.setLabel("#{OMWEngine:ImportInProgress}");
 
         Context context;
 
@@ -235,8 +237,8 @@ namespace MWESSImport
             converter.second->setContext(context);
         }
 
-        listener->setLabel("#{OMWEngine:ImportReadInProgress}");
-        listener->setProgress(33);
+        listener.setLabel("#{OMWEngine:ImportReadInProgress}");
+        listener.setProgress(33);
         while (esm.hasMoreRecs())
         {
             ESM::NAME n = esm.getRecName();
@@ -260,8 +262,8 @@ namespace MWESSImport
         }
 
         ESM::ESMWriter writer;
-        listener->setLabel("#{OMWEngine:ImportWriteInProgress}");
-        listener->setProgress(66);
+        listener.setLabel("#{OMWEngine:ImportWriteInProgress}");
+        listener.setProgress(66);
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 
@@ -314,7 +316,7 @@ namespace MWESSImport
 
         // Writing order should be Dynamic Store -> Cells -> Player,
         // so that references to dynamic records can be recognized when loading
-        listener->setProgress(77);
+        listener.setProgress(77);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 0)
@@ -327,7 +329,7 @@ namespace MWESSImport
         context.mPlayerBase.save(writer);
         writer.endRecord(ESM::REC_NPC_);
 
-        listener->setProgress(88);
+        listener.setProgress(88);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 1)
@@ -345,7 +347,7 @@ namespace MWESSImport
         writer.endRecord(ESM::REC_PLAY);
 
         // Stage 2 requires cell references to be written / actors IDs assigned
-        listener->setProgress(99);
+        listener.setProgress(99);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 2)

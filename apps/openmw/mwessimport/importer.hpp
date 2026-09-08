@@ -19,7 +19,7 @@ namespace MWESSImport
     public:
         static ESM::SavedGame getProfile(ESM::ESMReader& esm);
 
-        static std::unique_ptr<std::istream> run(ESM::ESMReader& esm, Loading::Listener* listener);
+        static std::unique_ptr<std::istream> run(ESM::ESMReader& esm, Loading::Listener& listener);
     };
 
 }
