@@ -51,6 +51,8 @@ namespace Constants
     // Identifier for main scene camera
     const std::string SceneCamera = "SceneCam";
 
+    // Special subdirectory for legacy save files
+    constexpr std::string_view UnimportedSavesDir = "UNIMPORTED_SAVES";
 }
 
 #endif

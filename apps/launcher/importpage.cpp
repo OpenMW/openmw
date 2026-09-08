@@ -8,6 +8,7 @@
 
 #include <components/files/configurationmanager.hpp>
 #include <components/files/qtconversion.hpp>
+#include <components/misc/constants.hpp>
 
 #include <optional>
 
@@ -284,7 +285,7 @@ void Launcher::ImportPage::on_essCopyButton_clicked()
     essCopyProgressBar->setValue(0);
 
     // The engine has special handling for this folder in the save dialog box
-    const std::filesystem::path outputPath = mCfgMgr.getUserDataPath() / "saves" / "UNIMPORTED_SAVES";
+    const std::filesystem::path outputPath = mCfgMgr.getUserDataPath() / "saves" / Constants::UnimportedSavesDir;
 
     try
     {

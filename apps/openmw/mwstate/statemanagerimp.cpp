@@ -21,6 +21,7 @@
 
 #include <components/files/conversion.hpp>
 #include <components/misc/algorithm.hpp>
+#include <components/misc/constants.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/dialoguemanager.hpp"
@@ -503,7 +504,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             reader.open(MWESSImport::Importer::run(essReader, listener), filepath);
 
             // We don't want new saves under the unimported path
-            if (character && character->getPath().filename() == "UNIMPORTED_SAVES")
+            if (character && character->getPath().filename() == Constants::UnimportedSavesDir)
                 character = nullptr;
 
             listener.setProgress(0);

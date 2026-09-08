@@ -13,6 +13,7 @@
 #include <components/esm3/loadclas.hpp>
 #include <components/files/conversion.hpp>
 #include <components/l10n/manager.hpp>
+#include <components/misc/constants.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/misc/timeconvert.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
@@ -195,7 +196,7 @@ namespace MWGui
             if (it->begin() != it->end())
             {
                 std::stringstream title;
-                if (it->getPath().filename() == "UNIMPORTED_SAVES")
+                if (it->getPath().filename() == Constants::UnimportedSavesDir)
                     title << "#{OMWEngine:UnimportedSaves}";
                 else
                 {
