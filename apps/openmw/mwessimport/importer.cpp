@@ -85,25 +85,6 @@ namespace
 
 namespace MWESSImport
 {
-    struct File
-    {
-        struct Subrecord
-        {
-            std::string mName;
-            size_t mFileOffset;
-            std::vector<unsigned char> mData;
-        };
-
-        struct Record
-        {
-            std::string mName;
-            size_t mFileOffset;
-            std::vector<Subrecord> mSubrecords;
-        };
-
-        std::vector<Record> mRecords;
-    };
-
     ESM::SavedGame Importer::getProfile(ESM::ESMReader& esm)
     {
         const ESM::Header& header = esm.getHeader();
