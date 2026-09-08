@@ -507,7 +507,6 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             if (character && character->getPath().filename() == Constants::UnimportedSavesDir)
                 character = nullptr;
 
-            listener.setProgress(0);
             listener.setProgressRange(100);
             listener.setLabel("#{OMWEngine:LoadingInProgress}");
         }

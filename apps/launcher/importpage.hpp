@@ -1,6 +1,8 @@
 #ifndef IMPORTSPAGE_HPP
 #define IMPORTSPAGE_HPP
 
+#include <memory>
+
 #include <QSet>
 #include <QStringList>
 

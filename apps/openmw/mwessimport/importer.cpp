@@ -154,7 +154,6 @@ namespace MWESSImport
 
     std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener& listener)
     {
-        listener.setProgress(0);
         listener.setProgressRange(100);
         listener.setLabel("#{OMWEngine:ImportInProgress}");
 

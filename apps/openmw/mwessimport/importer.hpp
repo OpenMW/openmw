@@ -9,8 +9,6 @@
 
 #include <components/loadinglistener/loadinglistener.hpp>
 
-#include <components/toutf8/toutf8.hpp>
-
 namespace MWESSImport
 {
 

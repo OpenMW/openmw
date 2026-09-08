@@ -6,7 +6,10 @@
 
 #include <components/esm3/savedgame.hpp>
 
-#include <components/toutf8/toutf8.hpp>
+namespace ToUTF8
+{
+    class Utf8Encoder;
+}
 
 namespace MWState
 {
