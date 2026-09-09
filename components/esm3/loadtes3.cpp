@@ -16,6 +16,11 @@ namespace ESM
         mData.records = 0;
         mFormatVersion = CurrentContentFormatVersion;
         mMaster.clear();
+
+        // For .ess savegames
+        mGameData = {};
+        mSCRD.clear();
+        mSCRS.clear();
     }
 
     void Header::load(ESMReader& esm)
