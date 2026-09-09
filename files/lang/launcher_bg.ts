@@ -285,7 +285,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation type="vanished">Шрифтовете, идващи с оригиналната игра, са размазани при мащабиране на интерфейса и поддържат малък брой символи,
+        <translation>Шрифтовете, идващи с оригиналната игра, са размазани при мащабиране на интерфейса и поддържат малък брой символи,
         затова OpenMW предоставя друг набор от шрифтове, за да избегне тези проблеми. Тези шрифтове използват технологията TrueType и приличат на
         стандартните шрифтове на Morrowind. Отметнете това поле, ако все пак предпочитате оригиналните шрифтове пред тези на OpenMW или ако използвате собствени растерни шрифтове.</translation>
     </message>
@@ -303,14 +303,6 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>File to Import Save From:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>
-                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
-                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
-                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
-                </source>
         <translation type="unfinished"></translation>
     </message>
     <message>

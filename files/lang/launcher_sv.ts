@@ -278,7 +278,7 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
-        <translation type="vanished">Fonter som kommer med ordinarie spelmotor är suddiga med gränssnittsuppskalning och stödjer bara ett litet antal tecken,
+        <translation>Fonter som kommer med ordinarie spelmotor är suddiga med gränssnittsuppskalning och stödjer bara ett litet antal tecken,
 så OpenMW tillhandahåller andra fonter för att undvika dessa problem. Dessa fonter använder TrueType-teknologi och är ganska lika
 de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordinarie fonter istället för OpenMWs, alternativt om du använder egna bitmapfonter.</translation>
     </message>
@@ -304,14 +304,6 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
     </message>
     <message>
         <source>File to Import Save From:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>
-                  Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
-                  so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
-                  to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.
-                </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
