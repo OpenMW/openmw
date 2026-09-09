@@ -154,8 +154,8 @@ namespace MWESSImport
 
     std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener& listener)
     {
-        listener.setProgressRange(100);
-        listener.setLabel("#{OMWEngine:ImportInProgress}");
+        listener.setProgressRange(static_cast<size_t>(esm.getRecordCount()));
+        listener.setLabel("#{OMWEngine:ImportReadInProgress}");
 
         Context context;
 
@@ -217,8 +217,6 @@ namespace MWESSImport
             converter.second->setContext(context);
         }
 
-        listener.setLabel("#{OMWEngine:ImportReadInProgress}");
-        listener.setProgress(33);
         while (esm.hasMoreRecs())
         {
             ESM::NAME n = esm.getRecName();
@@ -239,11 +237,12 @@ namespace MWESSImport
 
                 esm.skipRecord();
             }
+            listener.increaseProgress();
         }
 
         ESM::ESMWriter writer;
         listener.setLabel("#{OMWEngine:ImportWriteInProgress}");
-        listener.setProgress(66);
+        listener.setProgressRange(converters.size() + 8);
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 
@@ -259,6 +258,7 @@ namespace MWESSImport
             writer.addMaster(master.name, 0); // not using the size information anyway -> use value of 0
 
         writer.save(*stream);
+        listener.increaseProgress();
 
         ESM::SavedGame profile;
         for (const auto& master : header.mMaster)
@@ -280,41 +280,46 @@ namespace MWESSImport
         profile.mPlayerName = header.mGameData.mPlayerName.toString();
 
         writeScreenshot(header, profile);
+        listener.increaseProgress();
 
         writer.startRecord(ESM::REC_SAVE);
         profile.save(writer);
         writer.endRecord(ESM::REC_SAVE);
+        listener.increaseProgress();
 
         writer.startRecord(ESM::REC_DIAS);
         context.mDialogueState.save(writer);
         writer.endRecord(ESM::REC_DIAS);
+        listener.increaseProgress();
 
         writer.startRecord(ESM::REC_LUAM);
         writer.writeHNT<double>("LUAW", 0);
         writer.writeFormId(context.mNextRefNum, true);
         writer.endRecord(ESM::REC_LUAM);
+        listener.increaseProgress();
 
         // Writing order should be Dynamic Store -> Cells -> Player,
         // so that references to dynamic records can be recognized when loading
-        listener.setProgress(77);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 0)
                 continue;
             converter->write(writer);
+            listener.increaseProgress();
         }
 
         writer.startRecord(ESM::REC_NPC_);
         context.mPlayerBase.mId = ESM::RefId::stringRefId("Player");
         context.mPlayerBase.save(writer);
         writer.endRecord(ESM::REC_NPC_);
+        listener.increaseProgress();
 
-        listener.setProgress(88);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 1)
                 continue;
             converter->write(writer);
+            listener.increaseProgress();
         }
 
         writer.startRecord(ESM::REC_PLAY);
@@ -325,19 +330,21 @@ namespace MWESSImport
         context.mPlayer.mCellId = ESM::Cell::generateIdForCell(cellId.mPaged, cellId.mWorldspace, cellX, cellY);
         context.mPlayer.save(writer);
         writer.endRecord(ESM::REC_PLAY);
+        listener.increaseProgress();
 
         // Stage 2 requires cell references to be written / actors IDs assigned
-        listener.setProgress(99);
         for (const auto& [_, converter] : converters)
         {
             if (converter->getStage() != 2)
                 continue;
             converter->write(writer);
+            listener.increaseProgress();
         }
 
         writer.startRecord(ESM::REC_INPU);
         context.mControlsState.save(writer);
         writer.endRecord(ESM::REC_INPU);
+        listener.increaseProgress();
 
         writer.close();
 
