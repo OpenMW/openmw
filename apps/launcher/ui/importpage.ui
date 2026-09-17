@@ -174,40 +174,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
           </item>
           <item>
             <layout class="QGridLayout" name="gridLayout_6" columnstretch="1,1">
-              <item row="2" column="1">
-                <spacer name="horizontalSpacer_3">
-                  <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                    <size>
-                      <width>40</width>
-                      <height>20</height>
-                    </size>
-                  </property>
-                </spacer>
-              </item>
               <item row="2" column="0">
-                <widget class="QPushButton" name="essLoadMoreButton">
-                  <property name="text">
-                    <string>Load &amp;More Saves</string>
-                  </property>
-                </widget>
-              </item>
-              <item row="3" column="1">
-                <spacer name="horizontalSpacer_4">
-                  <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                    <size>
-                      <width>40</width>
-                      <height>20</height>
-                    </size>
-                  </property>
-                </spacer>
-              </item>
-              <item row="3" column="0">
                 <widget class="QPushButton" name="essImporterButton">
                   <property name="toolTip">
                     <string>Launch OpenMW directly into the selected save.</string>
@@ -217,7 +184,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
                   </property>
                 </widget>
               </item>
-              <item row="4" column="1">
+              <item row="3" column="1">
                 <spacer name="horizontalSpacer_5">
                   <property name="orientation">
                     <enum>Qt::Horizontal</enum>
@@ -230,7 +197,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
                   </property>
                 </spacer>
               </item>
-              <item row="4" column="0">
+              <item row="3" column="0">
                 <widget class="QPushButton" name="essCopyButton">
                   <property name="toolTip">
                     <string>Copy detected saves to OpenMW's save folder; appearing in-game as "Unimported Saves".</string>

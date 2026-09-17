@@ -311,10 +311,6 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Load &amp;More Saves</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -492,10 +488,6 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Kunde inte öppna eller skapa %1 för att skriva &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Kontrollera att du har rätt behörigheter och försök igen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Failed to import save from ESS file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Morrowind save file (*.ess)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -516,7 +508,7 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Copied %1 of %2 loaded saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
+        <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -2,7 +2,6 @@
 
 #include <QDebug>
 #include <QDir>
-#include <QDirIterator>
 #include <QFileDialog>
 #include <QMessageBox>
 
@@ -14,22 +13,31 @@
 
 namespace
 {
-    void findConfigFiles(const QDir& dir, QStringList& iniPaths)
+    void findConfigurationFiles(const QDir& dir, QStringList& iniPaths)
     {
         if (dir.exists(QStringLiteral("Morrowind.ini")))
-            iniPaths.append(dir.absoluteFilePath(QStringLiteral("Morrowind.ini")));
+            iniPaths.append(QDir::toNativeSeparators(dir.absoluteFilePath(QStringLiteral("Morrowind.ini"))));
     }
 
-    void findSaveDirPaths(const QDir& dir, QStringList& saveDirPaths)
+    void findSaveFiles(const QDir& dir, QStringList& essPaths)
+    {
+        const QFileInfoList essFiles = dir.entryInfoList({ QStringLiteral("*.ess") }, QDir::Files);
+        for (const QFileInfo& info : essFiles)
+            essPaths.append(QDir::toNativeSeparators(info.absoluteFilePath()));
+    }
+
+    void processDirectory(const QDir& dir, QStringList& iniPaths, QStringList& essPaths)
     {
         if (!dir.exists())
             return;
 
-        saveDirPaths.append(dir.absolutePath());
+        // Find config files in the directory
+        findConfigurationFiles(dir, iniPaths);
 
+        // Find save files if there's a Saves subdirectory
         const QDir savesDir(dir.filePath(QStringLiteral("Saves")));
         if (savesDir.exists())
-            saveDirPaths.append(savesDir.absolutePath());
+            findSaveFiles(savesDir, essPaths);
     }
 
     std::optional<std::filesystem::path> findSaveCopyDestination(
@@ -81,57 +89,7 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
     connect(mIniImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
         &ImportPage::iniImporterFinished);
 
-    connect(mEssImporterInvoker->getProcess(), &QProcess::started, this, &ImportPage::essImporterStarted);
-
-    connect(mEssImporterInvoker->getProcess(), qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-        &ImportPage::essImporterFinished);
-
-    QStringList iniPaths;
-    mPendingSaveDirPaths.clear();
-
-    // Detect Morrowind configuration files and build list of save folders in data directories
-    for (const auto& path : mGameSettings.getDataDirs())
-    {
-        QDir dir(path.value);
-        dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        findConfigFiles(dir, iniPaths);
-        findSaveDirPaths(dir, mPendingSaveDirPaths);
-
-        // Check the parent directory
-        if (dir.cdUp())
-        {
-            findConfigFiles(dir, iniPaths);
-            findSaveDirPaths(dir, mPendingSaveDirPaths);
-        }
-    }
-
-    // Detect Morrowind configuration files and build list of save folders in install directories
-    for (const auto& installationPath : mCfgMgr.getInstallPaths())
-    {
-        QDir dir(installationPath);
-        dir.setPath(dir.canonicalPath()); // Resolve symlinks
-        findConfigFiles(dir, iniPaths);
-        findSaveDirPaths(dir, mPendingSaveDirPaths);
-    }
-    iniPaths.removeDuplicates();
-    mPendingSaveDirPaths.removeDuplicates();
-
-    iniImporterSettingsComboBox->clear();
-    if (!iniPaths.isEmpty())
-    {
-        iniImporterSettingsComboBox->addItems(iniPaths);
-        iniImporterButton->setEnabled(true);
-    }
-    else
-    {
-        iniImporterButton->setEnabled(false);
-    }
-
-    // Start the initial batch-load of ESS files
-    mEssPaths.clear();
-    mEssPathIterator.reset();
-    essImporterSettingsComboBox->clear();
-    loadMoreEssFiles();
+    populateFileLists();
     loadSettings();
 }
 
@@ -232,6 +190,9 @@ void Launcher::ImportPage::on_iniBrowseButton_clicked()
 
 void Launcher::ImportPage::on_essImporterButton_clicked()
 {
+    if (essImporterSettingsComboBox->currentText().isEmpty())
+        return;
+
     mMain->writeSettings();
 
     // Construct the arguments to run the ESS Importer
@@ -264,21 +225,17 @@ void Launcher::ImportPage::on_essBrowseButton_clicked()
 
     if (essImporterSettingsComboBox->findText(path) == -1)
     {
+        mEssPaths.append(path);
         essImporterSettingsComboBox->addItem(path);
         essImporterSettingsComboBox->setCurrentIndex(essImporterSettingsComboBox->findText(path));
         essImporterButton->setEnabled(true);
+        essCopyButton->setEnabled(true);
     }
-}
-
-void Launcher::ImportPage::on_essLoadMoreButton_clicked()
-{
-    loadMoreEssFiles();
 }
 
 void Launcher::ImportPage::on_essCopyButton_clicked()
 {
-    const QStringList essPaths(mEssPaths.begin(), mEssPaths.end());
-    const int fileCount = essPaths.size();
+    const int fileCount = mEssPaths.size();
     if (fileCount == 0)
         return;
 
@@ -315,7 +272,7 @@ void Launcher::ImportPage::on_essCopyButton_clicked()
 
     for (int i = 0; i < fileCount; ++i)
     {
-        const QString& essPath = essPaths.at(i);
+        const QString& essPath = mEssPaths.at(i);
         try
         {
             const std::filesystem::path source = Files::pathFromQString(essPath);
@@ -336,10 +293,11 @@ void Launcher::ImportPage::on_essCopyButton_clicked()
         qApp->processEvents();
     }
 
-    QString report = tr("<html><head/><body><p><b>Copied %1 of %2 loaded saves to %3. </b></p>")
-                         .arg(copied)
-                         .arg(fileCount)
-                         .arg(Files::pathToQString(outputPath).toHtmlEscaped());
+    QString report = "<html><head/><body>"
+        + tr("<p><b>Copied %1 of %2 found saves to %3. </b></p>")
+              .arg(copied)
+              .arg(fileCount)
+              .arg(QDir::toNativeSeparators(Files::pathToQString(outputPath)).toHtmlEscaped());
     if (skipped > 0)
         report += tr("<p>%1 saves were previously copied to the save folder. </p>").arg(skipped);
 
@@ -364,6 +322,7 @@ void Launcher::ImportPage::on_essCopyButton_clicked()
     msgBox.setIcon(failures.isEmpty() ? QMessageBox::Information : QMessageBox::Warning);
     msgBox.setText(report);
     msgBox.exec();
+
     essImporterGroup->setEnabled(true);
 }
 
@@ -422,77 +381,60 @@ void Launcher::ImportPage::resetIniImporterProgressBar()
     iniImporterProgressBar->reset();
 }
 
-void Launcher::ImportPage::essImporterStarted()
+void Launcher::ImportPage::populateFileLists()
 {
-    essImporterButton->setEnabled(false);
-}
-
-void Launcher::ImportPage::essImporterFinished(int exitCode, QProcess::ExitStatus exitStatus)
-{
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
+    // Detect Morrowind configuration files and saves in data directories
+    QStringList iniPaths;
+    mEssPaths.clear();
+    for (const auto& path : mGameSettings.getDataDirs())
     {
-        QMessageBox msgBox;
-        msgBox.setWindowTitle(tr("Importer finished"));
-        msgBox.setStandardButtons(QMessageBox::Ok);
-        msgBox.setIcon(QMessageBox::Warning);
-        msgBox.setText(tr("Failed to import save from ESS file."));
-        msgBox.exec();
+        QDir dir(path.value);
+        dir.setPath(dir.canonicalPath()); // Resolve symlinks
+        processDirectory(dir, iniPaths, mEssPaths);
+
+        // Find files in the parent directory
+        if (dir.cdUp())
+            processDirectory(dir, iniPaths, mEssPaths);
+    }
+
+    // Detect Morrowind configuration files and saves in install directories
+    for (const auto& installationPath : mCfgMgr.getInstallPaths())
+    {
+        QDir dir(installationPath);
+        dir.setPath(dir.canonicalPath()); // Resolve symlinks
+        processDirectory(dir, iniPaths, mEssPaths);
+    }
+
+    iniPaths.removeDuplicates();
+    mEssPaths.removeDuplicates();
+
+    iniImporterSettingsComboBox->clear();
+    if (!iniPaths.isEmpty())
+    {
+        iniImporterSettingsComboBox->addItems(iniPaths);
+        iniImporterButton->setEnabled(true);
     }
     else
     {
-        // ESS Importer may have changed settings, so refresh
-        mMain->reloadSettings();
+        iniImporterButton->setEnabled(false);
     }
 
-    essImporterButton->setEnabled(true);
-}
-
-bool Launcher::ImportPage::continueEssPathIter()
-{
-    while (true) // Continue until the iterator finds a path with an ESS file or runs out of paths
+    essImporterSettingsComboBox->clear();
+    if (!mEssPaths.isEmpty())
     {
-        if (mEssPathIterator && mEssPathIterator->hasNext())
-            return true;
-
-        if (mPendingSaveDirPaths.isEmpty())
-        {
-            mEssPathIterator.reset();
-            return false;
-        }
-
-        mEssPathIterator = std::make_unique<QDirIterator>(
-            mPendingSaveDirPaths.takeFirst(), QStringList{ QStringLiteral("*.ess") }, QDir::Files);
+        essImporterSettingsComboBox->addItems(mEssPaths);
+        essImporterButton->setEnabled(true);
+        essCopyButton->setEnabled(true);
+        essCopyProgressBar->setMaximum(mEssPaths.size());
+        essCopyProgressBar->setFormat(QStringLiteral("%v / %m"));
     }
-}
-
-void Launcher::ImportPage::loadMoreEssFiles()
-{
-    int batchSize = 0;
-    while (batchSize < sEssBatchSize && continueEssPathIter())
+    else
     {
-        const QString newPath = mEssPathIterator->next();
-        if (mEssPaths.contains(newPath))
-            continue;
-
-        mEssPaths.insert(newPath);
-        batchSize++;
+        essImporterButton->setEnabled(false);
+        essCopyButton->setEnabled(false);
+        essCopyProgressBar->setMaximum(1);
+        essCopyProgressBar->setFormat(QString());
     }
-
-    if (batchSize > 0)
-    {
-        QStringList essPathsList(mEssPaths.begin(), mEssPaths.end());
-        essPathsList.sort(Qt::CaseInsensitive);
-        essImporterSettingsComboBox->clear();
-        essImporterSettingsComboBox->addItems(essPathsList);
-    }
-
-    essImporterButton->setEnabled(essImporterSettingsComboBox->count() > 0);
-    essCopyButton->setEnabled(!mEssPaths.isEmpty());
-    essLoadMoreButton->setEnabled(continueEssPathIter());
-
-    const int essCount = static_cast<int>(mEssPaths.size());
-    essCopyProgressBar->setMaximum(essCount > 0 ? essCount : 1);
-    essCopyProgressBar->setFormat(essCount > 0 ? QStringLiteral("%v / %m") : QString());
 }
 
 void Launcher::ImportPage::saveSettings()

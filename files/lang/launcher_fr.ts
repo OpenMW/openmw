@@ -308,10 +308,6 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Load &amp;More Saves</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -489,10 +485,6 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Impossible d&apos;ouvrir ou de créer %1 en écriture &lt;/b&gt;&lt;/p&gt;&lt;p&gt;Veuillez vous assurer que vous avez les bons droits d&apos;accès puis réessayez.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Failed to import save from ESS file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Morrowind save file (*.ess)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -513,7 +505,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Copied %1 of %2 loaded saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
+        <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

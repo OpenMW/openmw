@@ -1,9 +1,6 @@
 #ifndef IMPORTSPAGE_HPP
 #define IMPORTSPAGE_HPP
 
-#include <memory>
-
-#include <QSet>
 #include <QStringList>
 
 #include <components/process/processinvoker.hpp>
@@ -11,8 +8,6 @@
 #include "ui_importpage.h"
 
 #include "maindialog.hpp"
-
-class QDirIterator;
 
 namespace Files
 {
@@ -52,7 +47,6 @@ namespace Launcher
 
         void on_essImporterButton_clicked();
         void on_essBrowseButton_clicked();
-        void on_essLoadMoreButton_clicked();
         void on_essCopyButton_clicked();
 
         void wizardStarted();
@@ -61,18 +55,8 @@ namespace Launcher
         void iniImporterStarted();
         void iniImporterFinished(int exitCode, QProcess::ExitStatus exitStatus);
 
-        void essImporterStarted();
-        void essImporterFinished(int exitCode, QProcess::ExitStatus exitStatus);
-
     private:
-        bool continueEssPathIter();
-        void loadMoreEssFiles();
-
-        static constexpr int sEssBatchSize = 1000;
-
-        QSet<QString> mEssPaths;
-        QStringList mPendingSaveDirPaths;
-        std::unique_ptr<QDirIterator> mEssPathIterator;
+        QStringList mEssPaths;
 
         Process::ProcessInvoker* mWizardInvoker;
         Process::ProcessInvoker* mIniImporterInvoker;
@@ -84,6 +68,8 @@ namespace Launcher
         Config::LauncherSettings& mLauncherSettings;
 
         MainDialog* mMain;
+
+        void populateFileLists();
     };
 }
 
