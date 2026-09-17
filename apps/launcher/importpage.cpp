@@ -167,7 +167,11 @@ void Launcher::ImportPage::on_iniImporterButton_clicked()
 
 void Launcher::ImportPage::on_iniBrowseButton_clicked()
 {
-    QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), QDir::currentPath(),
+    QString browsePath = iniImporterSettingsComboBox->currentText();
+    if (browsePath.isEmpty())
+        browsePath = QDir::currentPath();
+
+    QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), browsePath,
         QString(tr("Morrowind configuration file (*.ini)")));
 
     if (iniFile.isEmpty())
@@ -210,8 +214,12 @@ void Launcher::ImportPage::on_essImporterButton_clicked()
 
 void Launcher::ImportPage::on_essBrowseButton_clicked()
 {
+    QString browsePath = essImporterSettingsComboBox->currentText();
+    if (browsePath.isEmpty())
+        browsePath = QDir::currentPath();
+
     QString essFile = QFileDialog::getOpenFileName(
-        this, QObject::tr("Select save file"), QDir::currentPath(), QString(tr("Morrowind save file (*.ess)")));
+        this, QObject::tr("Select save file"), browsePath, QString(tr("Morrowind save file (*.ess)")));
 
     if (essFile.isEmpty())
         return;
@@ -386,9 +394,9 @@ void Launcher::ImportPage::populateFileLists()
     // Detect Morrowind configuration files and saves in data directories
     QStringList iniPaths;
     mEssPaths.clear();
-    for (const auto& path : mGameSettings.getDataDirs())
+    for (const auto& dataDirPath : mGameSettings.getDataDirs())
     {
-        QDir dir(path.value);
+        QDir dir(dataDirPath.value);
         dir.setPath(dir.canonicalPath()); // Resolve symlinks
         processDirectory(dir, iniPaths, mEssPaths);
 
