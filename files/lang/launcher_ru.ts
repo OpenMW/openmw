@@ -299,27 +299,27 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Morrowind Save Importer</source>
-        <translation type="unfinished"></translation>
+        <translation>Конвертер сохранений Morrowind</translation>
     </message>
     <message>
         <source>File to Import Save From:</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл для импортирования сохранения:</translation>
     </message>
     <message>
         <source>&amp;Copy Saves to OpenMW</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Копировать сохранения в OpenMW</translation>
     </message>
     <message>
         <source>Launch OpenMW directly into the selected save.</source>
-        <translation type="unfinished"></translation>
+        <translation>Запустить OpenMW с выбранным сохранением напрямую.</translation>
     </message>
     <message>
         <source>Import and &amp;Launch</source>
-        <translation type="unfinished"></translation>
+        <translation>Импортировать и &amp;запустить</translation>
     </message>
     <message>
         <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>Копировать обнаруженные сохранения в директорию сохранений. Они появятся в игре как &quot;неимпортированные сохранения&quot;.</translation>
     </message>
 </context>
 <context>
@@ -488,27 +488,27 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Morrowind save file (*.ess)</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл сохранения Morrowind (*.ess)</translation>
     </message>
     <message>
         <source>Save copy failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось копировать сохранение</translation>
     </message>
     <message>
         <source>Save copy finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Завершено копирование сохранения</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 saves could not be copied:&lt;/p&gt;&lt;p&gt;%2&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Не удалось копировать %1 сохранений:&lt;/p&gt;&lt;p&gt;%2&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;&lt;b&gt;Скопировано %1 из %2 найденных сохранений в %3. &lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 saves were previously copied to the save directory. &lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;%1 сохранений было ранее скопировано в директорию сохранений.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -740,7 +740,7 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Select save file</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите файл сохранения</translation>
     </message>
 </context>
 <context>

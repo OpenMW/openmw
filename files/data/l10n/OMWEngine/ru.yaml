@@ -14,6 +14,8 @@ PhysicsProfiler: "Профилировщик физики"
 
 AskLoadLastSave: "Последнее сохранение - ''{save}''. Загрузить?"
 BuildingNavigationMesh: "Построение навигационной сетки"
+ImportReadInProgress: "Чтение сохранения оригинального формата"
+ImportWriteInProgress: "Запись сохранения оригинального формата"
 InitializingData: "Загрузка..."
 LoadingExterior: "Загрузка области"
 LoadingFailed: "Не удалось загрузить сохраненную игру"
@@ -60,6 +62,7 @@ MissingContentFilesListCopy: |-
 OverwriteGameConfirmation: "Вы уверены, что хотите перезаписать это сохранение?"
 SelectCharacter: "Выберите персонажа..."
 TimePlayed: "Время в игре"
+UnimportedSaves: "Неимпортированные сохранения"
 
 
 # Settings menu
