@@ -310,15 +310,15 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy detected saves to OpenMW&apos;s save folder; appearing in-game as &quot;Unimported Saves&quot;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Launch OpenMW directly into the selected save.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Import and &amp;Launch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -503,11 +503,11 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 saves were previously copied to the save folder. &lt;/p&gt;</source>
+        <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
+        <source>&lt;p&gt;%1 saves were previously copied to the save directory. &lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
