@@ -14,7 +14,7 @@ PhysicsProfiler: "Profileur des performances de la physique"
 
 BuildingNavigationMesh: "Construction du mesh de navigation"
 ImportReadInProgress: "Lecture d'une sauvegarde au format obsolète"
-ImportWriteInProgress: "Écrire d'une sauvegarde au format obsolète"
+ImportConvertInProgress: "Écrire d'une sauvegarde au format obsolète"
 AskLoadLastSave: "La sauvegarde la plus récente est ''{save}''. Voulez-vous la charger ?"
 InitializingData: "Initialisation des données..."
 LoadingExterior: "Chargement de la zone de jeu"

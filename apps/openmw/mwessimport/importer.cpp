@@ -241,7 +241,7 @@ namespace MWESSImport
         }
 
         ESM::ESMWriter writer;
-        listener.setLabel("#{OMWEngine:ImportWriteInProgress}");
+        listener.setLabel("#{OMWEngine:ImportConvertInProgress}");
         listener.setProgressRange(converters.size() + 8);
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
