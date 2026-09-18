@@ -306,10 +306,6 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import &amp;and Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -319,6 +315,10 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Launch OpenMW directly into the selected save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import and &amp;Launch</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

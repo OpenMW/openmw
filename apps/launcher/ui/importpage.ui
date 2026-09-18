@@ -180,7 +180,7 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
                     <string>Launch OpenMW directly into the selected save.</string>
                   </property>
                   <property name="text">
-                    <string>Import &amp;and Launch</string>
+                    <string>Import and &amp;Launch</string>
                   </property>
                 </widget>
               </item>

@@ -298,10 +298,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import &amp;and Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -317,6 +313,10 @@
         <source>Fonts shipped with the original engine are blurry with UI scaling and support only a small amount of characters,
 so OpenMW provides another set of fonts to avoid these issues. These fonts use TrueType technology and are quite similar
 to default Morrowind fonts. Check this box if you still prefer original fonts over OpenMW ones or if you use custom bitmap fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import and &amp;Launch</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

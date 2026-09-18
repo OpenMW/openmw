@@ -307,10 +307,6 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import &amp;and Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -320,6 +316,10 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
     </message>
     <message>
         <source>Launch OpenMW directly into the selected save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import and &amp;Launch</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

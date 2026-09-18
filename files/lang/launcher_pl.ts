@@ -308,10 +308,6 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Import &amp;and Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Copy Saves to OpenMW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -321,6 +317,10 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
     </message>
     <message>
         <source>Launch OpenMW directly into the selected save.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import and &amp;Launch</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
