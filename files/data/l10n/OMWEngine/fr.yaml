@@ -13,6 +13,8 @@ PhysicsProfiler: "Profileur des performances de la physique"
 # Messages
 
 BuildingNavigationMesh: "Construction du mesh de navigation"
+ImportReadInProgress: "Lecture d'une sauvegarde au format obsolète"
+ImportWriteInProgress: "Écrire d'une sauvegarde au format obsolète"
 AskLoadLastSave: "La sauvegarde la plus récente est ''{save}''. Voulez-vous la charger ?"
 InitializingData: "Initialisation des données..."
 LoadingExterior: "Chargement de la zone de jeu"
@@ -60,6 +62,7 @@ MissingContentFilesListCopy: |-
 OverwriteGameConfirmation: "Écraser la sauvegarde précédente ?"
 SelectCharacter: "Sélection du personnage..."
 TimePlayed: "Temps de jeu"
+UnimportedSaves: "Sauvegardes non importées"
 
 
 # Settings menu
