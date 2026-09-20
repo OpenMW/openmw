@@ -299,27 +299,27 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Morrowind Save Importer</source>
-        <translation type="unfinished"></translation>
+        <translation>Импортиране на запазени игри от Morrowind</translation>
     </message>
     <message>
         <source>File to Import Save From:</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл за импортиране на запазени игри:</translation>
     </message>
     <message>
         <source>&amp;Copy Saves to OpenMW</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Копирай запазените игри в OpenMW</translation>
     </message>
     <message>
         <source>Launch OpenMW directly into the selected save.</source>
-        <translation type="unfinished"></translation>
+        <translation>Стартирай OpenMW директно с избраната запазена игра.</translation>
     </message>
     <message>
         <source>Import and &amp;Launch</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Импортирай и стартирай</translation>
     </message>
     <message>
         <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
-        <translation type="unfinished"></translation>
+        <translation>Копирайте откритите запазени игри в директорията за запазени игри на OpenMW. Те ще се появят в играта като &quot;неимпортирани запазени игри&quot;.</translation>
     </message>
 </context>
 <context>
@@ -488,27 +488,27 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
     </message>
     <message>
         <source>Morrowind save file (*.ess)</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл със запазена игра на Morrowind (*.ess)</translation>
     </message>
     <message>
         <source>Save copy failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Неуспешно копиране на запазените игри</translation>
     </message>
     <message>
         <source>Save copy finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Копирането на запазените игри завърши</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 saves could not be copied:&lt;/p&gt;&lt;p&gt;%2&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;%1 запазени игри не може да бъдат копирани:&lt;/p&gt;&lt;p&gt;%2&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Copied %1 of %2 found saves to %3. &lt;/b&gt;&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;&lt;b&gt;Копирани са %1 от %2 открити запазени игри в %3. &lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 saves were previously copied to the save directory. &lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;%1 запазени игри вече са били копирани в директорията за запазени игри. &lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -740,7 +740,7 @@ Logs and settings changed through the launcher and in-game will be saved here.</
     </message>
     <message>
         <source>Select save file</source>
-        <translation type="unfinished"></translation>
+        <translation>Избери файл със запазена игра</translation>
     </message>
 </context>
 <context>
