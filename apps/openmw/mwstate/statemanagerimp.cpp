@@ -493,6 +493,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         Loading::ScopedLoad load(&listener);
 
         ESM::ESMReader reader;
+        bool checkedContentFiles = false;
         if (Misc::StringUtils::ciEqual(Files::pathToUnicodeString(filepath.extension()), ".ess"))
         {
             Log(Debug::Info) << "Importing save file " << filepath.filename();
@@ -500,6 +501,20 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             ESM::ESMReader essReader;
             essReader.setEncoder(mEncoder);
             essReader.open(filepath);
+
+            ESM::SavedGame essProfile;
+            for (const auto& master : essReader.getHeader().mMaster)
+                essProfile.mContentFiles.push_back(master.name);
+
+            const auto& selectedContentFiles = MWBase::Environment::get().getWorld()->getContentFiles();
+            auto missingFiles = essProfile.getMissingContentFiles(selectedContentFiles);
+            if (!missingFiles.empty() && !confirmLoading(missingFiles))
+            {
+                cleanup(true);
+                MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
+                return;
+            }
+            checkedContentFiles = true;
 
             reader.open(MWESSImport::Importer::run(essReader, listener), filepath);
 
@@ -545,13 +560,17 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 {
                     ESM::SavedGame profile;
                     profile.load(reader);
-                    const auto& selectedContentFiles = MWBase::Environment::get().getWorld()->getContentFiles();
-                    auto missingFiles = profile.getMissingContentFiles(selectedContentFiles);
-                    if (!missingFiles.empty() && !confirmLoading(missingFiles))
+
+                    if (!checkedContentFiles)
                     {
-                        cleanup(true);
-                        MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
-                        return;
+                        const auto& selectedContentFiles = MWBase::Environment::get().getWorld()->getContentFiles();
+                        auto missingFiles = profile.getMissingContentFiles(selectedContentFiles);
+                        if (!missingFiles.empty() && !confirmLoading(missingFiles))
+                        {
+                            cleanup(true);
+                            MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_MainMenu);
+                            return;
+                        }
                     }
                     mTimePlayed = profile.mTimePlayed;
                     Log(Debug::Info) << "Loading saved game '" << profile.mDescription << "' for character '"
