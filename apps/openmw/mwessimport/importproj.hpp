@@ -1,5 +1,5 @@
-#ifndef OPENMW_MWESSIMPORT_IMPORTPROJ_H
-#define OPENMW_MWESSIMPORT_IMPORTPROJ_H
+#ifndef OPENMW_MWESSIMPORT_IMPORTPROJ_HPP
+#define OPENMW_MWESSIMPORT_IMPORTPROJ_HPP
 
 #include <components/esm/esmcommon.hpp>
 #include <components/esm/vector3.hpp>

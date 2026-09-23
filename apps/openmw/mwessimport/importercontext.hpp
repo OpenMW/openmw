@@ -14,7 +14,7 @@
 #include "importcntc.hpp"
 #include "importcrec.hpp"
 #include "importnpcc.hpp"
-#include "importsplm.h"
+#include "importsplm.hpp"
 
 namespace MWESSImport
 {

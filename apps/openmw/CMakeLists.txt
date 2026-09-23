@@ -76,10 +76,11 @@ add_openmw_dir (mwsound
     )
 
 add_openmw_dir (mwessimport
-    importer importplayer importnpcc importcrec importcellref importinventory
-    importklst importcntc importgame importinfo importdial importques importjour
-    importscri importscpt importproj importsplm converter convertacdt convertnpcc
-    convertinventory convertcrec convertcntc convertscri convertscpt convertplayer
+    importer importercontext importplayer importnpcc importcrec importcellref
+    importinventory importklst importcntc importgame importinfo importdial importques
+    importjour importscri importscpt importproj importsplm importacdt converter
+    convertacdt convertnpcc convertinventory convertcrec convertcntc convertscri
+    convertscpt convertplayer
     )
 
 add_openmw_dir (mwworld

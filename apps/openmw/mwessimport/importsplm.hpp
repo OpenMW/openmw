@@ -1,5 +1,5 @@
-#ifndef OPENMW_MWESSIMPORT_IMPORTSPLM_H
-#define OPENMW_MWESSIMPORT_IMPORTSPLM_H
+#ifndef OPENMW_MWESSIMPORT_IMPORTSPLM_HPP
+#define OPENMW_MWESSIMPORT_IMPORTSPLM_HPP
 
 #include <components/esm/esmcommon.hpp>
 #include <cstdint>

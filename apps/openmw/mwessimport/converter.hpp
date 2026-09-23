@@ -37,10 +37,10 @@
 #include "importinfo.hpp"
 #include "importjour.hpp"
 #include "importklst.hpp"
-#include "importproj.h"
+#include "importproj.hpp"
 #include "importques.hpp"
 #include "importscpt.hpp"
-#include "importsplm.h"
+#include "importsplm.hpp"
 
 #include "convertacdt.hpp"
 #include "convertnpcc.hpp"

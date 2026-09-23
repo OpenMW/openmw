@@ -1,4 +1,4 @@
-#include "importsplm.h"
+#include "importsplm.hpp"
 
 #include <components/esm3/esmreader.hpp>
 

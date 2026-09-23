@@ -4,12 +4,9 @@
 #include <cstdint>
 #include <string>
 
-#include "importscri.hpp"
+#include <components/esm/refid.hpp>
 
-namespace ESM
-{
-    class ESMReader;
-}
+#include "importscri.hpp"
 
 namespace MWESSImport
 {
