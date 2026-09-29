@@ -11,6 +11,8 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/player.hpp>
 
+#include <components/loadinglistener/loadinglistener.hpp>
+
 #include "importcntc.hpp"
 #include "importcrec.hpp"
 #include "importnpcc.hpp"
@@ -34,6 +36,7 @@ namespace MWESSImport
 
         // cells which should show an explored overlay on the global map
         std::set<std::pair<int, int>> mExploredCells;
+        int mNumCells;
 
         ESM::GlobalMap mGlobalMapState;
 
@@ -52,6 +55,8 @@ namespace MWESSImport
         std::map<ESM::RefId, ESM::NPC> mNpcs;
 
         std::vector<SPLM::ActiveSpell> mActiveSpells;
+
+        Loading::Listener* mLoadingListener = nullptr;
 
         Context()
             : mDay(0)
@@ -74,6 +79,8 @@ namespace MWESSImport
             mGlobalMapState.mBounds.mMaxX = 0;
             mGlobalMapState.mBounds.mMinY = 0;
             mGlobalMapState.mBounds.mMaxY = 0;
+
+            mNumCells = 0;
 
             mPlayerBase.blank();
         }

@@ -161,6 +161,7 @@ namespace MWESSImport
 
         const ESM::Header& header = esm.getHeader();
         context.mPlayerCellName = header.mGameData.mCurrentCell.toString();
+        context.mLoadingListener = &listener;
 
         const unsigned int recREFR = ESM::fourCC("REFR");
         const unsigned int recPCDT = ESM::fourCC("PCDT");
@@ -242,7 +243,7 @@ namespace MWESSImport
 
         ESM::ESMWriter writer;
         listener.setLabel("#{OMWEngine:ImportConvertInProgress}");
-        listener.setProgressRange(converters.size() + 8);
+        listener.setProgressRange(converters.size() + context.mNumCells + 8);
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 

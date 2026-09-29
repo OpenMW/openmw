@@ -282,6 +282,7 @@ namespace MWESSImport
             mExtCells[std::make_pair(cell.mData.mX, cell.mData.mY)] = std::move(newcell);
         else
             mIntCells[cell.mName] = std::move(newcell);
+        mContext->mNumCells++;
     }
 
     void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const
@@ -408,10 +409,16 @@ namespace MWESSImport
     void ConvertCell::write(ESM::ESMWriter& esm) const
     {
         for (const auto& cell : mIntCells)
+        {
             writeCell(cell.second, esm);
+            mContext->mLoadingListener->increaseProgress();
+        }
 
         for (const auto& cell : mExtCells)
+        {
             writeCell(cell.second, esm);
+            mContext->mLoadingListener->increaseProgress();
+        }
 
         for (const auto& marker : mMarkers)
         {
