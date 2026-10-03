@@ -33,6 +33,7 @@
 
 namespace
 {
+    constexpr size_t fileProgress = 1000;
 
     void writeScreenshot(const ESM::Header& fileHeader, ESM::SavedGame& out)
     {
@@ -154,7 +155,7 @@ namespace MWESSImport
 
     std::unique_ptr<std::istream> Importer::run(ESM::ESMReader& esm, Loading::Listener& listener)
     {
-        listener.setProgressRange(static_cast<size_t>(esm.getRecordCount()));
+        listener.setProgressRange(fileProgress);
         listener.setLabel("#{OMWEngine:ImportReadInProgress}");
 
         Context context;
@@ -238,7 +239,7 @@ namespace MWESSImport
 
                 esm.skipRecord();
             }
-            listener.increaseProgress();
+            listener.setProgress(fileProgress * esm.getFileOffset() / esm.getFileSize());
         }
 
         ESM::ESMWriter writer;
