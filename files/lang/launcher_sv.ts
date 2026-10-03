@@ -319,7 +319,8 @@ de ordinarie fonterna i Morrowind. Bocka denna ruta om du ändå föredrar ordin
         <translation>Importera och &amp;starta</translation>
     </message>
     <message>
-        <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
+        <source>Copy detected saves to OpenMW&apos;s save directory.
+Legacy saves are grouped in-game as &quot;Unimported Saves&quot;.</source>
         <translation>Kopiera hittade sparfiler till OpenMW:s sparfilskatalog; hittas i spelet som &quot;Ej importerade sparfiler&quot;.</translation>
     </message>
 </context>

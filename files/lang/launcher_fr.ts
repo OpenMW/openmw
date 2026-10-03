@@ -308,16 +308,17 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation>&amp;Copier les sauvegardes vers OpenMW</translation>
     </message>
     <message>
-        <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
-        <translation>Copier les sauvegardes détectées vers le dossier d&apos;OpenMW, elle apparaitront dans le jeu en tant que &quot;Sauvegardes non-importées&quot;.</translation>
-    </message>
-    <message>
         <source>Launch OpenMW directly into the selected save.</source>
         <translation>Lancer OpenMW avec la sauvegarde sélectionnée</translation>
     </message>
     <message>
         <source>Import and &amp;Launch</source>
         <translation>Importer et &amp;lancer</translation>
+    </message>
+    <message>
+        <source>Copy detected saves to OpenMW&apos;s save directory.
+Legacy saves are grouped in-game as &quot;Unimported Saves&quot;.</source>
+        <translation>Copier les sauvegardes détectées vers le dossier d&apos;OpenMW, elle apparaitront dans le jeu en tant que &quot;Sauvegardes non-importées&quot;.</translation>
     </message>
 </context>
 <context>

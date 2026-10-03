@@ -318,7 +318,8 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
         <translation>Импортировать и &amp;запустить</translation>
     </message>
     <message>
-        <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
+        <source>Copy detected saves to OpenMW&apos;s save directory.
+Legacy saves are grouped in-game as &quot;Unimported Saves&quot;.</source>
         <translation>Копировать обнаруженные сохранения в директорию сохранений. Они появятся в игре как &quot;неимпортированные сохранения&quot;.</translation>
     </message>
 </context>

@@ -320,7 +320,8 @@ do domyślnych czcionek Morrowind. Zaznacz to pole, jeśli nadal wolisz oryginal
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy detected saves to OpenMW&apos;s save directory; appearing in-game as &quot;Unimported Saves&quot;.</source>
+        <source>Copy detected saves to OpenMW&apos;s save directory.
+Legacy saves are grouped in-game as &quot;Unimported Saves&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

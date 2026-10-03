@@ -200,7 +200,8 @@ to default Morrowind fonts. Check this box if you still prefer original fonts ov
               <item row="3" column="0">
                 <widget class="QPushButton" name="essCopyButton">
                   <property name="toolTip">
-                    <string>Copy detected saves to OpenMW's save directory; appearing in-game as "Unimported Saves".</string>
+                    <string>Copy detected saves to OpenMW's save directory.
+Legacy saves are grouped in-game as "Unimported Saves".</string>
                   </property>
                   <property name="text">
                     <string>&amp;Copy Saves to OpenMW</string>
