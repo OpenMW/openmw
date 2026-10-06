@@ -3,7 +3,6 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_PointerManager.h>
-#include <MyGUI_RotatingSkin.h>
 
 namespace MWGui
 {
