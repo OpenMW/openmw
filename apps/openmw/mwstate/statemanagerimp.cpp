@@ -135,11 +135,10 @@ void MWState::StateManager::askLoadRecent()
         else
         {
             std::string saveName = Files::pathToUnicodeString(mLastSavegame.filename());
-            // Assume the last saved game belongs to the current character's slot list.
-            const Character* character = getCurrentCharacter();
-            if (character)
+            // The last savegame may belong to another character, e.g. an unimported save
+            for (const auto& character : mCharacterManager)
             {
-                for (const auto& slot : *character)
+                for (const auto& slot : character)
                 {
                     if (slot.mPath == mLastSavegame)
                     {
@@ -518,10 +517,6 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
             reader.open(MWESSImport::Importer::run(essReader, listener), filepath);
 
-            // We don't want new saves under the unimported path
-            if (character && character->getPath().filename() == Constants::UnimportedSavesDir)
-                character = nullptr;
-
             listener.setProgressRange(100);
             listener.setLabel("#{OMWEngine:LoadingInProgress}");
         }
@@ -546,6 +541,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
             reader.mActorIdConverter = &actorIdConverter;
 
         bool firstPersonCam = false;
+        std::string playerName;
 
         size_t total = reader.getFileSize();
         int currentPercent = 0;
@@ -573,6 +569,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                         }
                     }
                     mTimePlayed = profile.mTimePlayed;
+                    playerName = profile.mPlayerName;
                     Log(Debug::Info) << "Loading saved game '" << profile.mDescription << "' for character '"
                                      << profile.mPlayerName << "'";
                 }
@@ -666,11 +663,22 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 currentPercent = progressPercent;
             }
         }
-        mCharacterManager.setCurrentCharacter(character);
+
+        const bool isUnimportedDir
+            = Files::pathToUnicodeString(filepath.parent_path().filename()) == Constants::UnimportedSavesDir;
+
+        // Associate the imported save with the first matching character, or null
+        if (isUnimportedDir)
+            mCharacterManager.setCurrentCharacter(mCharacterManager.findCharacterByName(playerName));
+        else
+            mCharacterManager.setCurrentCharacter(character);
 
         mState = State_Running;
 
-        if (character)
+        // Keep the unimported saves directory for loading new saves until the import is resaved
+        if (isUnimportedDir)
+            Settings::saves().mCharacter.set(std::string(Constants::UnimportedSavesDir));
+        else if (character)
             Settings::saves().mCharacter.set(Files::pathToUnicodeString(character->getPath().filename()));
         mLastSavegame = filepath;
 
@@ -820,11 +828,11 @@ void MWState::StateManager::update(float duration)
     if (mAskLoadRecent)
     {
         int iButton = MWBase::Environment::get().getWindowManager()->readPressedButton();
-        MWState::Character* curCharacter = getCurrentCharacter();
-        if (iButton == 0 && curCharacter)
+        if (iButton == 0)
         {
             mAskLoadRecent = false;
-            // Load last saved game for current character
+            MWState::Character* curCharacter = getCurrentCharacter();
+            // Load last saved game for current character, if any
             // loadGame resets the game state along with mLastSavegame so we want to preserve it
             const std::filesystem::path filePath = std::move(mLastSavegame);
             loadGame(curCharacter, filePath);

@@ -1,5 +1,6 @@
 #include "charactermanager.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <sstream>
@@ -56,7 +57,7 @@ void MWState::CharacterManager::deleteSlot(const MWState::Slot* slot, const MWSt
     }
 }
 
-MWState::Character* MWState::CharacterManager::createCharacter(const std::string& name)
+std::filesystem::path MWState::CharacterManager::buildCharacterPath(const std::string& name) const
 {
     std::ostringstream stream;
 
@@ -70,17 +71,27 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
         else
             stream << '_';
     }
+    return mPath / stream.str();
+}
 
-    std::filesystem::path path = mPath / stream.str();
+MWState::Character* MWState::CharacterManager::findCharacterByName(const std::string& name)
+{
+    const std::filesystem::path path = buildCharacterPath(name);
+    auto it = std::ranges::find_if(mCharacters, [&](const Character& c) { return c.getPath() == path; });
+    return it != mCharacters.end() ? &*it : nullptr;
+}
+
+MWState::Character* MWState::CharacterManager::createCharacter(const std::string& name)
+{
+    const std::filesystem::path basePath = buildCharacterPath(name);
+    std::filesystem::path path = basePath;
 
     // Append an index if necessary to ensure a unique directory
     int i = 0;
     while (std::filesystem::exists(path))
     {
-        std::ostringstream test;
-        test << stream.str();
-        test << " - " << ++i;
-        path = mPath / test.str();
+        path = basePath;
+        path += " - " + std::to_string(++i);
     }
 
     return &mCharacters.emplace_front(path, mGame, mEncoder);

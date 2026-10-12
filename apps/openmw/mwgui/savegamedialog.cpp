@@ -149,7 +149,7 @@ namespace MWGui
         if (Settings::gui().mControllerMenus && mSaving)
         {
             // For controller mode, set a default save file name. The format is
-            // "Day 24 - Last Steed 7 p.m."
+            // "Day 24 - Last Seed 7 p.m."
             const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
             std::string_view month = timeManager.getMonthName();
             ESM::EpochTimeStamp currentDate = timeManager.getEpochTimeStamp();
@@ -190,13 +190,17 @@ namespace MWGui
         const std::string& directory = Settings::saves().mCharacter;
 
         size_t selectedIndex = MyGUI::ITEM_NONE;
+        size_t lastLoadedIndex = MyGUI::ITEM_NONE;
 
         for (MWBase::StateManager::CharacterIterator it = mgr->characterBegin(); it != mgr->characterEnd(); ++it)
         {
             if (it->begin() != it->end())
             {
                 std::stringstream title;
-                if (it->getPath().filename() == Constants::UnimportedSavesDir)
+                std::filesystem::path itDirectory = it->getPath().filename();
+
+                // ESS files are grouped in a special directory until imported
+                if (Files::pathToUnicodeString(itDirectory) == Constants::UnimportedSavesDir)
                     title << "#{OMWEngine:UnimportedSaves}";
                 else
                 {
@@ -229,20 +233,23 @@ namespace MWGui
                 const MyGUI::UString playerDesc = MyGUI::LanguageManager::getInstance().replaceTags(title.str());
                 mCharacterSelection->addItem(playerDesc, &*it);
 
-                if (mCurrentCharacter == &*it
-                    || (!mCurrentCharacter && !mSaving
-                        && Misc::StringUtils::ciEqual(directory, Files::pathToUnicodeString(it->getPath().filename()))))
-                {
-                    mCurrentCharacter = &*it;
+                if (mCurrentCharacter == &*it)
                     selectedIndex = mCharacterSelection->getItemCount() - 1;
-                }
+                if (!mSaving && Misc::StringUtils::ciEqual(directory, Files::pathToUnicodeString(itDirectory)))
+                    lastLoadedIndex = mCharacterSelection->getItemCount() - 1;
             }
         }
 
-        if (selectedIndex == MyGUI::ITEM_NONE && !mSaving && mCharacterSelection->getItemCount() != 0)
+        if (!mSaving)
         {
-            selectedIndex = 0;
-            mCurrentCharacter = *mCharacterSelection->getItemDataAt<const MWState::Character*>(0);
+            // Prioritize the last-loaded directory when loading
+            if (lastLoadedIndex != MyGUI::ITEM_NONE)
+                selectedIndex = lastLoadedIndex;
+            else if (selectedIndex == MyGUI::ITEM_NONE && mCharacterSelection->getItemCount() != 0)
+                selectedIndex = 0;
+
+            if (selectedIndex != MyGUI::ITEM_NONE)
+                mCurrentCharacter = *mCharacterSelection->getItemDataAt<const MWState::Character*>(selectedIndex);
         }
         mCharacterSelection->setIndexSelected(selectedIndex);
         if (selectedIndex == MyGUI::ITEM_NONE)
@@ -442,7 +449,8 @@ namespace MWGui
         const std::string& slotPlayerName = mCurrentSlot->mProfile.mPlayerName;
         const ESM::SavedGame& profileSavedGame
             = (*mCharacterSelection->getItemDataAt<const MWState::Character*>(profileIndex))->getSignature();
-        if (slotPlayerName != profileSavedGame.mPlayerName)
+        if (slotPlayerName != profileSavedGame.mPlayerName
+            || Files::pathToUnicodeString(mCurrentCharacter->getPath().filename()) == Constants::UnimportedSavesDir)
             text << slotPlayerName << "\n";
 
         text << "#{OMWEngine:Level} " << mCurrentSlot->mProfile.mPlayerLevel << "\n";

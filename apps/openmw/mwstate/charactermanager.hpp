@@ -29,6 +29,9 @@ namespace MWState
 
         std::list<Character>::iterator findCharacter(const MWState::Character* character);
 
+        std::filesystem::path buildCharacterPath(const std::string& name) const;
+        ///< Converts a character name into a save directory filesystem path
+
     public:
         CharacterManager(
             std::filesystem::path saves, const std::vector<std::string>& contentFiles, ToUTF8::Utf8Encoder* encoder);
@@ -37,6 +40,10 @@ namespace MWState
         ///< @note May return null
 
         void deleteSlot(const MWState::Slot* slot, const Character*& character);
+
+        Character* findCharacterByName(const std::string& name);
+        ///< Return the character saved in the directory belonging to \a name
+        /// \note May return null
 
         Character* createCharacter(const std::string& name);
         ///< Create new character within saved game management
