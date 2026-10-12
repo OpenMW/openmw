@@ -944,7 +944,7 @@ namespace MWGui
 
                 if (mTexture != nullptr)
                 {
-                    mRenderItem = node->addToRenderItem(mTexture, false, false);
+                    mRenderItem = node->addToRenderItem(mTexture, false);
                     mRenderItem->addDrawItem(this, mCountVertex);
                 }
             }
