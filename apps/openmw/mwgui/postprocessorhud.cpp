@@ -36,9 +36,9 @@ namespace MWGui
 {
     namespace
     {
-        std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, size_t selected)
+        const std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, size_t selected)
         {
-            return *list.getItemDataAt<std::shared_ptr<Fx::Technique>>(selected);
+            return *list.getItemDataAt<const std::shared_ptr<Fx::Technique>>(selected);
         }
     }
 
