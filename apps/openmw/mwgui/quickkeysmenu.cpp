@@ -20,6 +20,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
+#include "../mwbase/soundmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -457,6 +458,10 @@ namespace MWGui
         }
         else if (key->type == ESM::QuickKeys::Type::HandToHand)
         {
+            MWWorld::ConstContainerStoreIterator weapon = store.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
+            if (weapon != store.end())
+                MWBase::Environment::get().getSoundManager()->playSound3D(
+                    player, weapon->getClass().getDownSoundId(*weapon), 1.f, 1.f);
             store.unequipSlot(MWWorld::InventoryStore::Slot_CarriedRight);
             MWBase::Environment::get().getWorld()->getPlayer().setDrawState(MWMechanics::DrawState::Weapon);
         }
