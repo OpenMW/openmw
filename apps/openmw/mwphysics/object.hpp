@@ -2,13 +2,14 @@
 #define OPENMW_MWPHYSICS_OBJECT_H
 
 #include "ptrholder.hpp"
+
+#include <functional>
 #include <memory>
+#include <mutex>
+#include <optional>
 
 #include <LinearMath/btTransform.h>
-#include <osg/Node>
-
-#include <map>
-#include <mutex>
+#include <osg/Matrixf>
 
 namespace Resource
 {
@@ -26,6 +27,10 @@ namespace MWPhysics
         // Note that this isn't 3, colliding with a player doesn't count as colliding with an actor
         ScriptedCollisionType_Player = 2
     };
+
+    /// Returns the transform, relative to the object's base node, of the node made from the NIF record with the given
+    /// index, or nothing if the object has no such node.
+    using AnimatedNodeTransform = std::function<std::optional<osg::Matrixf>(const MWWorld::Ptr& ptr, int recordIndex)>;
 
     class Object final : public PtrHolder
     {
@@ -46,14 +51,13 @@ namespace MWPhysics
         bool isAnimated() const;
         /// @brief update object shape
         /// @return true if shape changed
-        bool animateCollisionShapes();
+        bool animateCollisionShapes(const AnimatedNodeTransform& getNodeTransform);
         bool collidedWith(ScriptedCollisionType type) const;
         void addCollision(ScriptedCollisionType type);
         void resetCollisions();
 
     private:
         std::shared_ptr<Resource::BulletShapeInstance> mShapeInstance;
-        std::map<int, osg::NodePath> mRecordIndexToNodePath;
         bool mSolid;
         btVector3 mScale;
         osg::Vec3f mPosition;

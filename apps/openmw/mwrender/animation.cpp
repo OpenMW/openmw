@@ -17,6 +17,8 @@
 
 #include <components/debug/debuglog.hpp>
 
+#include <components/nifosg/particle.hpp>
+
 #include <components/resource/animblendrulesmanager.hpp>
 #include <components/resource/keyframemanager.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -2007,6 +2009,22 @@ namespace MWRender
     void Animation::removeFromScene()
     {
         removeFromSceneImpl();
+    }
+
+    std::optional<osg::Matrixf> Animation::getRecordNodeTransform(int recordIndex)
+    {
+        auto nodePathFound = mRecordIndexToNodePath.find(recordIndex);
+        if (nodePathFound == mRecordIndexToNodePath.end())
+        {
+            NifOsg::FindGroupByRecordIndex visitor(recordIndex);
+            mInsert->accept(visitor);
+            if (!visitor.mFound)
+                return std::nullopt;
+            osg::NodePath nodePath = visitor.mFoundPath;
+            nodePath.erase(nodePath.begin());
+            nodePathFound = mRecordIndexToNodePath.emplace(recordIndex, nodePath).first;
+        }
+        return osg::computeLocalToWorld(nodePathFound->second);
     }
 
     void Animation::removeFromSceneImpl()
