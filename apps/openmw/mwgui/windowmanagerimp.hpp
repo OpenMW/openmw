@@ -7,6 +7,7 @@
    and retrieving information from the Gui.
 **/
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -131,7 +132,7 @@ namespace MWGui
             Resource::ResourceSystem* resourceSystem, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
             const std::filesystem::path& logpath, bool consoleOnlyScripts, Translation::Storage& translationDataStorage,
             ToUTF8::FromType encoding, bool exportFonts, const std::string& versionDescription,
-            Files::ConfigurationManager& cfgMgr);
+            Files::ConfigurationManager& cfgMgr, std::function<void(bool render)> stepFrame);
         virtual ~WindowManager();
 
         /// Set the ESMStore to use for retrieving of GUI-related strings.
@@ -427,6 +428,8 @@ namespace MWGui
 
         std::unique_ptr<MyGUIPlatform::Platform> mGuiPlatform;
         osgViewer::Viewer* mViewer;
+        /// Runs one frame outside Engine::go(), for loops that block it; renders only if render is true
+        std::function<void(bool render)> mStepFrame;
 
         std::unique_ptr<Gui::FontLoader> mFontLoader;
         std::unique_ptr<StatsWatcher> mStatsWatcher;
