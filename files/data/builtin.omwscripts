@@ -24,6 +24,7 @@ PLAYER: scripts/omw/input/gamepadcontrols.lua
 NPC,CREATURE: scripts/omw/ai.lua
 GLOBAL: scripts/omw/mechanics/globalcontroller.lua
 CREATURE, NPC, PLAYER: scripts/omw/mechanics/actorcontroller.lua
+NPC, PLAYER: scripts/omw/mechanics/drowning.lua
 NPC,CREATURE,PLAYER: scripts/omw/combat/interface_local.lua
 GLOBAL: scripts/omw/combat/interface_global.lua
 CREATURE, NPC, PLAYER: scripts/omw/spellcasting/interface_local.lua
