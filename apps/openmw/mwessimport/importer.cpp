@@ -234,7 +234,7 @@ namespace MWESSImport
                 if (unknownRecords.insert(n.toInt()).second)
                 {
                     Log(Debug::Error) << "Error: unknown record " << n.toString() << " (0x" << std::hex
-                                      << esm.getFileOffset() << ")";
+                                      << esm.getFileOffset() << std::dec << ")";
                 }
 
                 esm.skipRecord();
