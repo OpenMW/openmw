@@ -565,14 +565,16 @@ namespace MWWorld
 
     void World::setGlobalInt(GlobalVariableName name, int value)
     {
-        mTimeManager->updateGlobalInt(name, value);
-        mGlobalVariables[name].setInteger(value);
+        ESM::Variant& variable = mGlobalVariables[name];
+        variable.setInteger(value);
+        mTimeManager->variableWritten(variable);
     }
 
     void World::setGlobalFloat(GlobalVariableName name, float value)
     {
-        mTimeManager->updateGlobalFloat(name, value);
-        mGlobalVariables[name].setFloat(value);
+        ESM::Variant& variable = mGlobalVariables[name];
+        variable.setFloat(value);
+        mTimeManager->variableWritten(variable);
     }
 
     int World::getGlobalInt(GlobalVariableName name) const
@@ -837,7 +839,7 @@ namespace MWWorld
         }
 
         mWeatherManager->advanceTime(hours, incremental);
-        mTimeManager->advanceTime(hours, mGlobalVariables);
+        mTimeManager->advanceTime(hours);
 
         if (!incremental)
         {

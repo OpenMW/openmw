@@ -1,14 +1,14 @@
 #ifndef GAME_MWWORLD_DATETIMEMANAGER_H
 #define GAME_MWWORLD_DATETIMEMANAGER_H
 
+#include <array>
 #include <set>
 #include <string>
 #include <string_view>
 
-#include "globalvariablename.hpp"
-
 namespace ESM
 {
+    class Variant;
     struct EpochTimeStamp;
 }
 
@@ -55,11 +55,28 @@ namespace MWWorld
 
     private:
         friend class World;
-        void setup(Globals& globalVariables);
-        void updateGlobalInt(GlobalVariableName name, int value);
-        void updateGlobalFloat(GlobalVariableName name, float value);
-        void advanceTime(double hours, Globals& globalVariables);
 
+        // Parts of the time that the variables show.
+        enum TimePart
+        {
+            Hour,
+            DaysPassed,
+            Day,
+            Month,
+            Year,
+            TimeScale,
+            TimePartCount
+        };
+
+        // Binds the time variables and takes the time from them.
+        void setup(Globals& globalVariables);
+
+        void advanceTime(double hours);
+        // Applies a script write to a time variable. The date is kept within the calendar.
+        void variableWritten(const ESM::Variant& variable);
+
+        // Writes the time to the time variables.
+        void updateVariables();
         void setHour(double hour);
         void setDay(int day);
         void setMonth(int month);
@@ -70,6 +87,9 @@ namespace MWWorld
         int mYear = 0;
         float mGameHour = 0.f;
         float mGameTimeScale = 0.f;
+        // Point into Globals; setup binds them again whenever the globals are filled.
+        std::array<ESM::Variant*, TimePartCount> mVariables{};
+
         float mSimulationTimeScale = 1.0;
         double mRenderingSimulationTime = 0.0;
         double mSimulationTime = 0.0;

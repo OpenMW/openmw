@@ -1,12 +1,13 @@
 #include "datetimemanager.hpp"
 
+#include <algorithm>
+
 #include <components/l10n/manager.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/soundmanager.hpp"
 #include "../mwbase/statemanager.hpp"
 #include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
 
 #include "duration.hpp"
 #include "globals.hpp"
@@ -52,12 +53,19 @@ namespace MWWorld
 {
     void DateTimeManager::setup(Globals& globalVariables)
     {
-        mGameHour = globalVariables[Globals::sGameHour].getFloat();
-        mDaysPassed = globalVariables[Globals::sDaysPassed].getInteger();
-        mDay = globalVariables[Globals::sDay].getInteger();
-        mMonth = globalVariables[Globals::sMonth].getInteger();
-        mYear = globalVariables[Globals::sYear].getInteger();
-        mGameTimeScale = globalVariables[Globals::sTimeScale].getFloat();
+        // Variables in the order of TimePart.
+        constexpr std::array<GlobalVariableName, TimePartCount> names{ Globals::sGameHour, Globals::sDaysPassed,
+            Globals::sDay, Globals::sMonth, Globals::sYear, Globals::sTimeScale };
+        for (std::size_t part = 0; part < mVariables.size(); ++part)
+            mVariables[part] = &globalVariables[names[part]];
+
+        mGameHour = mVariables[Hour]->getFloat();
+        mDaysPassed = mVariables[DaysPassed]->getInteger();
+        mDay = mVariables[Day]->getInteger();
+        mMonth = mVariables[Month]->getInteger();
+        mYear = mVariables[Year]->getInteger();
+        mGameTimeScale = mVariables[TimeScale]->getFloat();
+
         setSimulationTimeScale(1.0);
         mPaused = false;
         mPausedTags.clear();
@@ -112,7 +120,8 @@ namespace MWWorld
 
     void DateTimeManager::setGameTimeScale(float scale)
     {
-        MWBase::Environment::get().getWorld()->setGlobalFloat(MWWorld::Globals::sTimeScale, scale);
+        mGameTimeScale = scale;
+        updateVariables();
     }
 
     ESM::EpochTimeStamp DateTimeManager::getEpochTimeStamp() const
@@ -143,7 +152,7 @@ namespace MWWorld
             mYear += years;
     }
 
-    void DateTimeManager::advanceTime(double hours, Globals& globalVariables)
+    void DateTimeManager::advanceTime(double hours)
     {
         hours += mGameHour;
         setHour(hours);
@@ -152,11 +161,17 @@ namespace MWWorld
         if (days > 0)
             mDaysPassed += days;
 
-        globalVariables[Globals::sGameHour].setFloat(mGameHour);
-        globalVariables[Globals::sDaysPassed].setInteger(mDaysPassed);
-        globalVariables[Globals::sDay].setInteger(mDay);
-        globalVariables[Globals::sMonth].setInteger(mMonth);
-        globalVariables[Globals::sYear].setInteger(mYear);
+        updateVariables();
+    }
+
+    void DateTimeManager::updateVariables()
+    {
+        mVariables[Hour]->setFloat(mGameHour);
+        mVariables[DaysPassed]->setInteger(mDaysPassed);
+        mVariables[Day]->setInteger(mDay);
+        mVariables[Month]->setInteger(mMonth);
+        mVariables[Year]->setInteger(mYear);
+        mVariables[TimeScale]->setFloat(mGameTimeScale);
     }
 
     static std::vector<std::string> getMonthNames()
@@ -193,60 +208,37 @@ namespace MWWorld
             { hour24, (hour24 + 11) % 12 + 1, minutes % 60, L10n::toUnicode(period) });
     }
 
-    void DateTimeManager::updateGlobalFloat(GlobalVariableName name, float value)
+    void DateTimeManager::variableWritten(const ESM::Variant& variable)
     {
-        if (name == Globals::sGameHour)
-        {
-            setHour(value);
-        }
-        else if (name == Globals::sDay)
-        {
-            setDay(static_cast<int>(value));
-        }
-        else if (name == Globals::sMonth)
-        {
-            setMonth(static_cast<int>(value));
-        }
-        else if (name == Globals::sYear)
-        {
-            mYear = static_cast<int>(value);
-        }
-        else if (name == Globals::sTimeScale)
-        {
-            mGameTimeScale = value;
-        }
-        else if (name == Globals::sDaysPassed)
-        {
-            mDaysPassed = static_cast<int>(value);
-        }
-    }
+        const auto written = std::ranges::find(mVariables, &variable);
+        if (written == mVariables.end())
+            return;
 
-    void DateTimeManager::updateGlobalInt(GlobalVariableName name, int value)
-    {
-        if (name == Globals::sGameHour)
+        switch (static_cast<TimePart>(written - mVariables.begin()))
         {
-            setHour(static_cast<float>(value));
+            case Hour:
+                setHour(variable.getFloat());
+                break;
+            case DaysPassed:
+                mDaysPassed = variable.getInteger();
+                break;
+            case Day:
+                setDay(variable.getInteger());
+                break;
+            case Month:
+                setMonth(variable.getInteger());
+                break;
+            case Year:
+                mYear = variable.getInteger();
+                break;
+            case TimeScale:
+                mGameTimeScale = variable.getFloat();
+                break;
+            case TimePartCount:
+                break;
         }
-        else if (name == Globals::sDay)
-        {
-            setDay(value);
-        }
-        else if (name == Globals::sMonth)
-        {
-            setMonth(value);
-        }
-        else if (name == Globals::sYear)
-        {
-            mYear = value;
-        }
-        else if (name == Globals::sTimeScale)
-        {
-            mGameTimeScale = static_cast<float>(value);
-        }
-        else if (name == Globals::sDaysPassed)
-        {
-            mDaysPassed = value;
-        }
+
+        updateVariables();
     }
 
     void DateTimeManager::setSimulationTimeScale(float scale)
