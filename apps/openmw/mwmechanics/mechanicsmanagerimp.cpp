@@ -1135,7 +1135,8 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::commitCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-        const ESM::RefId& factionId, int arg, bool victimAware, bool lethalHit)
+        const ESM::RefId& factionId, int arg, bool victimAware, bool lethalHit,
+        const MWMechanics::DamageSourceType sourceType)
     {
         // NOTE: victim may be empty
 
@@ -1146,7 +1147,11 @@ namespace MWMechanics
         // Find all the actors within the alarm radius
         std::vector<MWWorld::Ptr> neighbors;
 
-        osg::Vec3f from(player.getRefData().getPosition().asVec3());
+        const bool isMagicalAssault
+            = (!victim.isEmpty() && type == OT_Assault && sourceType == MWMechanics::DamageSourceType::Magical);
+        const MWWorld::Ptr& alarmRadiusCenterChar = isMagicalAssault ? victim : player;
+
+        osg::Vec3f from(alarmRadiusCenterChar.getRefData().getPosition().asVec3());
         const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
         float radius = esmStore.get<ESM::GameSetting>().find("fAlarmRadius")->mValue.getFloat();
 
@@ -1169,8 +1174,8 @@ namespace MWMechanics
 
             // victimAware is kept for pickpocketing and theft treatment
             if ((neighbor == victim && victimAware)
-                || (MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
-                    && awarenessCheck(player, neighbor)))
+                || (MWBase::Environment::get().getWorld()->getLOS(alarmRadiusCenterChar, neighbor)
+                    && awarenessCheck(alarmRadiusCenterChar, neighbor)))
             {
                 // NPC will complain about theft even if he will do nothing about it
                 if (type == OT_Theft || type == OT_Pickpocket)
@@ -1181,7 +1186,7 @@ namespace MWMechanics
         }
 
         if (crimeSeen)
-            reportCrime(player, victim, type, factionId, arg, lethalHit);
+            reportCrime(player, victim, type, factionId, arg, lethalHit, isMagicalAssault);
         else if (type == OT_Assault && !victim.isEmpty())
         {
             bool reported = false;
@@ -1191,7 +1196,7 @@ namespace MWMechanics
                 && !victim.getClass().getCreatureStats(victim).getAiSequence().hasPackage(AiPackageTypeId::Pursue)
                 && !victim.getClass().getCreatureStats(victim).getKnockedDown() && !lethalHit)
             {
-                reported = reportCrime(player, victim, type, ESM::RefId(), arg);
+                reported = reportCrime(player, victim, type, ESM::RefId(), arg, lethalHit, isMagicalAssault);
             }
 
             // TODO: combat should be started with an "unaware" flag, which makes the victim flee?
@@ -1257,7 +1262,7 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-        const ESM::RefId& factionId, int arg, bool lethalHit)
+        const ESM::RefId& factionId, int arg, bool lethalHit, bool isMagicalAssault)
     {
         const MWWorld::Store<ESM::GameSetting>& store
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
@@ -1306,7 +1311,8 @@ namespace MWMechanics
 
         const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
 
-        osg::Vec3f from(player.getRefData().getPosition().asVec3());
+        const MWWorld::Ptr& alarmRadiusCenterChar = isMagicalAssault ? victim : player;
+        osg::Vec3f from(alarmRadiusCenterChar.getRefData().getPosition().asVec3());
         float radius = esmStore.get<ESM::GameSetting>().find("fAlarmRadius")->mValue.getFloat();
 
         mActors.getObjectsInRange(from, radius, neighbors);
@@ -1538,7 +1544,8 @@ namespace MWMechanics
         return reported;
     }
 
-    bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker, bool lethalHit)
+    bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker, bool lethalHit,
+        const MWMechanics::DamageSourceType sourceType)
     {
         const MWWorld::Ptr& player = getPlayer();
         if (target == player || !attacker.getClass().isActor())
@@ -1549,7 +1556,8 @@ namespace MWMechanics
         const bool inCombat = seq.isInCombat(attacker);
 
         if (canCommitCrimeAgainst(target, attacker))
-            commitCrime(attacker, target, MWBase::MechanicsManager::OT_Assault, ESM::RefId(), 0, false, lethalHit);
+            commitCrime(
+                attacker, target, MWBase::MechanicsManager::OT_Assault, ESM::RefId(), 0, false, lethalHit, sourceType);
 
         if (!attacker.isEmpty()
             && (attacker.getClass().getCreatureStats(attacker).getAiSequence().isInCombat(target) || attacker == player)
