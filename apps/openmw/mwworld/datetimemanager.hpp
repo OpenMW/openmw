@@ -18,6 +18,13 @@ namespace MWWorld
     class TimeStamp;
     class World;
 
+    // Splits game time in hours into whole days and the hour of the day.
+    TimeStamp toTimeStamp(double gameHours);
+
+    // Game time after a script writes GameHour: an hour of 24 or more moves it forward by whole days, a negative hour
+    // becomes 0.
+    double writeHour(double gameHours, float hour);
+
     class DateTimeManager
     {
     public:
@@ -28,7 +35,7 @@ namespace MWWorld
         std::string formatTimeOfDay(float hour) const;
         TimeStamp getTimeStamp() const;
         ESM::EpochTimeStamp getEpochTimeStamp() const;
-        double getGameTime() const { return (static_cast<double>(mDaysPassed) * 24 + mGameHour) * 3600.0; }
+        double getGameTime() const { return mGameHours * 3600.0; }
         float getGameTimeScale() const { return mGameTimeScale; }
         void setGameTimeScale(float scale); // game time to simulation time ratio
 
@@ -72,20 +79,22 @@ namespace MWWorld
         void setup(Globals& globalVariables);
 
         void advanceTime(double hours);
-        // Applies a script write to a time variable. The date is kept within the calendar.
+        // Applies a script write to a time variable. GameHour moves the game time (see writeHour), DaysPassed moves it
+        // by whole days, and the date is kept within the calendar.
         void variableWritten(const ESM::Variant& variable);
 
         // Writes the time to the time variables.
         void updateVariables();
-        void setHour(double hour);
+        // Moves the game time; day rollovers move the date forward.
+        void setGameHours(double gameHours);
         void setDay(int day);
         void setMonth(int month);
 
-        int mDaysPassed = 0;
+        // Game time in hours since the start of the game.
+        double mGameHours = 0;
         int mDay = 0;
         int mMonth = 0;
         int mYear = 0;
-        float mGameHour = 0.f;
         float mGameTimeScale = 0.f;
         // Point into Globals; setup binds them again whenever the globals are filled.
         std::array<ESM::Variant*, TimePartCount> mVariables{};

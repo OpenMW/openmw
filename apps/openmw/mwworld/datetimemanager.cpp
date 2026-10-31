@@ -1,6 +1,8 @@
 #include "datetimemanager.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 #include <components/l10n/manager.hpp>
 
@@ -15,6 +17,9 @@
 
 namespace
 {
+    // The largest game time whose days fit TimeStamp.
+    constexpr double maxGameHours = std::numeric_limits<int>::max() * 24.0;
+
     static int getDaysPerMonth(int month)
     {
         switch (month)
@@ -51,6 +56,19 @@ namespace
 
 namespace MWWorld
 {
+    TimeStamp toTimeStamp(double gameHours)
+    {
+        const double days = std::floor(gameHours / 24);
+        // The hour must stay below 24 after it is rounded to float.
+        return TimeStamp(static_cast<float>(std::min(gameHours - days * 24, maxFloatHour)), static_cast<int>(days));
+    }
+
+    double writeHour(double gameHours, float hour)
+    {
+        // Unlike std::max, this keeps NaN, which setGameHours then rejects.
+        return std::floor(gameHours / 24) * 24 + (hour < 0 ? 0.f : hour);
+    }
+
     void DateTimeManager::setup(Globals& globalVariables)
     {
         // Variables in the order of TimePart.
@@ -59,28 +77,29 @@ namespace MWWorld
         for (std::size_t part = 0; part < mVariables.size(); ++part)
             mVariables[part] = &globalVariables[names[part]];
 
-        mGameHour = mVariables[Hour]->getFloat();
-        mDaysPassed = mVariables[DaysPassed]->getInteger();
+        mGameHours = mVariables[DaysPassed]->getInteger() * 24.0;
         mDay = mVariables[Day]->getInteger();
         mMonth = mVariables[Month]->getInteger();
         mYear = mVariables[Year]->getInteger();
         mGameTimeScale = mVariables[TimeScale]->getFloat();
+        // GameHour in the variables may be 24 or more.
+        setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
+        updateVariables();
 
         setSimulationTimeScale(1.0);
         mPaused = false;
         mPausedTags.clear();
     }
 
-    void DateTimeManager::setHour(double hour)
+    void DateTimeManager::setGameHours(double gameHours)
     {
-        if (hour < 0)
-            hour = 0;
+        // A value that is not a number, or too large for TimeStamp, would stay in the game time for good.
+        if (!std::isfinite(gameHours) || std::abs(gameHours) > maxGameHours)
+            return;
 
-        const Duration duration = Duration::fromHours(hour);
-
-        mGameHour = duration.getHours();
-
-        if (const int days = duration.getDays(); days > 0)
+        const int days = toTimeStamp(gameHours).getDay() - getTimeStamp().getDay();
+        mGameHours = gameHours;
+        if (days > 0)
             setDay(days + mDay);
     }
 
@@ -115,7 +134,7 @@ namespace MWWorld
 
     TimeStamp DateTimeManager::getTimeStamp() const
     {
-        return TimeStamp(mGameHour, mDaysPassed);
+        return toTimeStamp(mGameHours);
     }
 
     void DateTimeManager::setGameTimeScale(float scale)
@@ -127,7 +146,7 @@ namespace MWWorld
     ESM::EpochTimeStamp DateTimeManager::getEpochTimeStamp() const
     {
         ESM::EpochTimeStamp timeStamp;
-        timeStamp.mGameHour = mGameHour;
+        timeStamp.mGameHour = getTimeStamp().getHour();
         timeStamp.mDay = mDay;
         timeStamp.mMonth = mMonth;
         timeStamp.mYear = mYear;
@@ -154,20 +173,15 @@ namespace MWWorld
 
     void DateTimeManager::advanceTime(double hours)
     {
-        hours += mGameHour;
-        setHour(hours);
-
-        int days = static_cast<int>(hours / 24);
-        if (days > 0)
-            mDaysPassed += days;
-
+        // A negative time scale stops at the start of the day, like a write of a negative hour.
+        setGameHours(std::max(mGameHours + hours, std::floor(mGameHours / 24) * 24));
         updateVariables();
     }
 
     void DateTimeManager::updateVariables()
     {
-        mVariables[Hour]->setFloat(mGameHour);
-        mVariables[DaysPassed]->setInteger(mDaysPassed);
+        mVariables[Hour]->setFloat(getTimeStamp().getHour());
+        mVariables[DaysPassed]->setInteger(getTimeStamp().getDay());
         mVariables[Day]->setInteger(mDay);
         mVariables[Month]->setInteger(mMonth);
         mVariables[Year]->setInteger(mYear);
@@ -217,10 +231,10 @@ namespace MWWorld
         switch (static_cast<TimePart>(written - mVariables.begin()))
         {
             case Hour:
-                setHour(variable.getFloat());
+                setGameHours(writeHour(mGameHours, variable.getFloat()));
                 break;
             case DaysPassed:
-                mDaysPassed = variable.getInteger();
+                mGameHours += (variable.getInteger() - getTimeStamp().getDay()) * 24.0;
                 break;
             case Day:
                 setDay(variable.getInteger());
