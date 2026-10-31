@@ -8,6 +8,8 @@
 
 namespace ESM
 {
+    class ESMReader;
+    class ESMWriter;
     class Variant;
     struct EpochTimeStamp;
 }
@@ -75,8 +77,13 @@ namespace MWWorld
             TimePartCount
         };
 
-        // Binds the time variables and takes the time from them.
+        // Binds the time variables and takes the time from them: from the content for a new game, or from a save
+        // without the TIME record.
         void setup(Globals& globalVariables);
+        // Keeps the time from the TIME record, or calls setup if the save has none.
+        void saveLoaded(Globals& globalVariables);
+        void write(ESM::ESMWriter& writer) const;
+        void readRecord(ESM::ESMReader& reader);
 
         void advanceTime(double hours);
         // Applies a script write to a time variable. GameHour moves the game time (see writeHour), DaysPassed moves it
@@ -98,6 +105,8 @@ namespace MWWorld
         float mGameTimeScale = 0.f;
         // Point into Globals; setup binds them again whenever the globals are filled.
         std::array<ESM::Variant*, TimePartCount> mVariables{};
+        // Set by readRecord, so that saveLoaded keeps the time from the save.
+        bool mRecordLoaded = false;
 
         float mSimulationTimeScale = 1.0;
         double mRenderingSimulationTime = 0.0;

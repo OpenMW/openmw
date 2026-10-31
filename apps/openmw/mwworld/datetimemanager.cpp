@@ -3,7 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 
+#include <components/esm/defs.hpp>
+#include <components/esm3/esmreader.hpp>
+#include <components/esm3/esmwriter.hpp>
 #include <components/l10n/manager.hpp>
 
 #include "../mwbase/environment.hpp"
@@ -84,6 +88,7 @@ namespace MWWorld
         mGameTimeScale = mVariables[TimeScale]->getFloat();
         // GameHour in the variables may be 24 or more.
         setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
+        mRecordLoaded = false;
         updateVariables();
 
         setSimulationTimeScale(1.0);
@@ -253,6 +258,35 @@ namespace MWWorld
         }
 
         updateVariables();
+    }
+
+    void DateTimeManager::saveLoaded(Globals& globalVariables)
+    {
+        if (std::exchange(mRecordLoaded, false))
+            updateVariables();
+        else
+            setup(globalVariables);
+    }
+
+    void DateTimeManager::write(ESM::ESMWriter& writer) const
+    {
+        writer.startRecord(ESM::REC_TIME);
+        writer.writeHNT("GTIM", mGameHours);
+        writer.startSubRecord("DATE");
+        writer.writeT(mDay);
+        writer.writeT(mMonth);
+        writer.writeT(mYear);
+        writer.endRecord("DATE");
+        writer.writeHNT("TSCL", mGameTimeScale);
+        writer.endRecord(ESM::REC_TIME);
+    }
+
+    void DateTimeManager::readRecord(ESM::ESMReader& reader)
+    {
+        reader.getHNT(mGameHours, "GTIM");
+        reader.getHNT("DATE", mDay, mMonth, mYear);
+        reader.getHNT(mGameTimeScale, "TSCL");
+        mRecordLoaded = true;
     }
 
     void DateTimeManager::setSimulationTimeScale(float scale)

@@ -576,6 +576,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 case ESM::REC_DOOR:
                 case ESM::REC_PROB:
                 case ESM::REC_INGR:
+                case ESM::REC_TIME:
                     MWBase::Environment::get().getWorld()->readRecord(reader, n.toInt());
                     break;
 

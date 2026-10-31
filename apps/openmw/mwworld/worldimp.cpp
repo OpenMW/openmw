@@ -423,6 +423,7 @@ namespace MWWorld
             + mGlobalVariables.countSavedGameRecords() + mProjectileManager->countSavedGameRecords()
             + 1 // player record
             + 1 // weather record
+            + 1 // time record
             + 1 // levitation/teleport enabled state
             + 1 // camera
             + 1; // random state.
@@ -450,6 +451,7 @@ namespace MWWorld
         mWorldModel.write(writer, progress); // the player's cell needs to be loaded before the player
         mPlayer->write(writer, progress);
         mGlobalVariables.write(writer, progress);
+        mTimeManager->write(writer);
         mWeatherManager->write(writer, progress);
         mProjectileManager->write(writer, progress);
 
@@ -499,6 +501,9 @@ namespace MWWorld
                     mIdsRebuilt = true;
                 }
                 mWorldModel.readRecord(reader, type);
+                break;
+            case ESM::REC_TIME:
+                mTimeManager->readRecord(reader);
                 break;
             default:
                 if (!mStore.readRecord(reader, type) && !mGlobalVariables.readRecord(reader, type)
@@ -2251,7 +2256,7 @@ namespace MWWorld
     {
         mStore.rebuildIdsIndex();
         mStore.validateDynamic();
-        mTimeManager->setup(mGlobalVariables);
+        mTimeManager->saveLoaded(mGlobalVariables);
         mProjectileManager->saveLoaded(reader);
     }
 
