@@ -38,6 +38,8 @@ namespace MWWorld
         TimeStamp getTimeStamp() const;
         ESM::EpochTimeStamp getEpochTimeStamp() const;
         double getGameTime() const { return mGameHours * 3600.0; }
+        // What DaysPassed shows: the days of the game time, shifted by script writes to DaysPassed.
+        int getDaysPassed() const;
         float getGameTimeScale() const { return mGameTimeScale; }
         void setGameTimeScale(float scale); // game time to simulation time ratio
 
@@ -86,8 +88,8 @@ namespace MWWorld
         void readRecord(ESM::ESMReader& reader);
 
         void advanceTime(double hours);
-        // Applies a script write to a time variable. GameHour moves the game time (see writeHour), DaysPassed moves it
-        // by whole days, and the date is kept within the calendar.
+        // Applies a script write to a time variable. GameHour moves the game time (see writeHour), DaysPassed only
+        // changes what DaysPassed shows, and the date is kept within the calendar.
         void variableWritten(const ESM::Variant& variable);
 
         // Writes the time to the time variables.
@@ -99,6 +101,8 @@ namespace MWWorld
 
         // Game time in hours since the start of the game.
         double mGameHours = 0;
+        // DaysPassed minus the days of the game time; scripts change it by writing to DaysPassed.
+        int mDaysPassedShift = 0;
         int mDay = 0;
         int mMonth = 0;
         int mYear = 0;

@@ -252,7 +252,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         profile.mInGameTime = world.getTimeManager()->getEpochTimeStamp();
         profile.mTimePlayed = mTimePlayed;
         profile.mDescription = description;
-        profile.mCurrentDay = world.getTimeManager()->getTimeStamp().getDay();
+        profile.mCurrentDay = world.getTimeManager()->getDaysPassed();
         profile.mCurrentHealth = stats.getHealth().getCurrent();
         profile.mMaximumHealth = stats.getHealth().getModified();
 

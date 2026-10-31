@@ -82,6 +82,7 @@ namespace MWWorld
             mVariables[part] = &globalVariables[names[part]];
 
         mGameHours = mVariables[DaysPassed]->getInteger() * 24.0;
+        mDaysPassedShift = 0;
         mDay = mVariables[Day]->getInteger();
         mMonth = mVariables[Month]->getInteger();
         mYear = mVariables[Year]->getInteger();
@@ -142,6 +143,11 @@ namespace MWWorld
         return toTimeStamp(mGameHours);
     }
 
+    int DateTimeManager::getDaysPassed() const
+    {
+        return getTimeStamp().getDay() + mDaysPassedShift;
+    }
+
     void DateTimeManager::setGameTimeScale(float scale)
     {
         mGameTimeScale = scale;
@@ -186,7 +192,7 @@ namespace MWWorld
     void DateTimeManager::updateVariables()
     {
         mVariables[Hour]->setFloat(getTimeStamp().getHour());
-        mVariables[DaysPassed]->setInteger(getTimeStamp().getDay());
+        mVariables[DaysPassed]->setInteger(getDaysPassed());
         mVariables[Day]->setInteger(mDay);
         mVariables[Month]->setInteger(mMonth);
         mVariables[Year]->setInteger(mYear);
@@ -239,7 +245,7 @@ namespace MWWorld
                 setGameHours(writeHour(mGameHours, variable.getFloat()));
                 break;
             case DaysPassed:
-                mGameHours += (variable.getInteger() - getTimeStamp().getDay()) * 24.0;
+                mDaysPassedShift = variable.getInteger() - getTimeStamp().getDay();
                 break;
             case Day:
                 setDay(variable.getInteger());
@@ -272,6 +278,7 @@ namespace MWWorld
     {
         writer.startRecord(ESM::REC_TIME);
         writer.writeHNT("GTIM", mGameHours);
+        writer.writeHNT("DPSH", mDaysPassedShift);
         writer.startSubRecord("DATE");
         writer.writeT(mDay);
         writer.writeT(mMonth);
@@ -284,6 +291,7 @@ namespace MWWorld
     void DateTimeManager::readRecord(ESM::ESMReader& reader)
     {
         reader.getHNT(mGameHours, "GTIM");
+        reader.getHNT(mDaysPassedShift, "DPSH");
         reader.getHNT("DATE", mDay, mMonth, mYear);
         reader.getHNT(mGameTimeScale, "TSCL");
         mRecordLoaded = true;
