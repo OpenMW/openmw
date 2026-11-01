@@ -155,7 +155,7 @@ namespace MWGui
             std::string timeOfDay = timeManager.formatTimeOfDay(timeManager.getTimeStamp().getHour());
 
             std::string autoFilename = std::format(
-                "#{{Calendar:day}} {} - {} {} {}", timeManager.getDaysPassed(), currentDate.mDay, month, timeOfDay);
+                "#{{Calendar:day}} {} - {} {} {}", timeManager.getDayCounter(), currentDate.mDay, month, timeOfDay);
 
             mSaveNameEdit->setCaptionWithReplacing(autoFilename);
         }

@@ -81,8 +81,8 @@ namespace MWWorld
         for (std::size_t part = 0; part < mVariables.size(); ++part)
             mVariables[part] = &globalVariables[names[part]];
 
-        mGameHours = mVariables[DaysPassed]->getInteger() * 24.0;
-        mDaysPassedShift = 0;
+        mGameHours = mVariables[DayCounter]->getInteger() * 24.0;
+        mDayCounterShift = 0;
         mDay = mVariables[Day]->getInteger();
         mMonth = mVariables[Month]->getInteger();
         mYear = mVariables[Year]->getInteger();
@@ -143,9 +143,9 @@ namespace MWWorld
         return toTimeStamp(mGameHours);
     }
 
-    int DateTimeManager::getDaysPassed() const
+    int DateTimeManager::getDayCounter() const
     {
-        return getTimeStamp().getDay() + mDaysPassedShift;
+        return getTimeStamp().getDay() + mDayCounterShift;
     }
 
     void DateTimeManager::setGameTimeScale(float scale)
@@ -192,7 +192,7 @@ namespace MWWorld
     void DateTimeManager::updateVariables()
     {
         mVariables[Hour]->setFloat(getTimeStamp().getHour());
-        mVariables[DaysPassed]->setInteger(getDaysPassed());
+        mVariables[DayCounter]->setInteger(getDayCounter());
         mVariables[Day]->setInteger(mDay);
         mVariables[Month]->setInteger(mMonth);
         mVariables[Year]->setInteger(mYear);
@@ -244,8 +244,8 @@ namespace MWWorld
             case Hour:
                 setGameHours(writeHour(mGameHours, variable.getFloat()));
                 break;
-            case DaysPassed:
-                mDaysPassedShift = variable.getInteger() - getTimeStamp().getDay();
+            case DayCounter:
+                mDayCounterShift = variable.getInteger() - getTimeStamp().getDay();
                 break;
             case Day:
                 setDay(variable.getInteger());
@@ -278,7 +278,7 @@ namespace MWWorld
     {
         writer.startRecord(ESM::REC_TIME);
         writer.writeHNT("GTIM", mGameHours);
-        writer.writeHNT("DPSH", mDaysPassedShift);
+        writer.writeHNT("DCSH", mDayCounterShift);
         writer.startSubRecord("DATE");
         writer.writeT(mDay);
         writer.writeT(mMonth);
@@ -291,7 +291,7 @@ namespace MWWorld
     void DateTimeManager::readRecord(ESM::ESMReader& reader)
     {
         reader.getHNT(mGameHours, "GTIM");
-        reader.getHNT(mDaysPassedShift, "DPSH");
+        reader.getHNT(mDayCounterShift, "DCSH");
         reader.getHNT("DATE", mDay, mMonth, mYear);
         reader.getHNT(mGameTimeScale, "TSCL");
         mRecordLoaded = true;
