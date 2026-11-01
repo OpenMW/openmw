@@ -236,7 +236,8 @@ namespace MWGui
 
         // Register own widgets with MyGUI
         MyGUI::FactoryManager::getInstance().registerFactory<MyGUI::SubSkin>("BasisSkin", "RotatingSkin");
-        MyGUI::FactoryManager::getInstance().registerFactory<MyGUI::SubSkinStateInfo>("BasisSkin/State", "RotatingSkin");
+        MyGUI::FactoryManager::getInstance().registerFactory<MyGUI::SubSkinStateInfo>(
+            "BasisSkin/State", "RotatingSkin");
         MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWSkill>("Widget");
         MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWAttribute>("Widget");
         MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWSpell>("Widget");
