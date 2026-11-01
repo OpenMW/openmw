@@ -67,8 +67,8 @@ if(NOT OPENMW_USE_SYSTEM_MYGUI)
 
     include(FetchContent)
     FetchContent_Declare(mygui
-        URL https://github.com/MyGUI/mygui/archive/refs/tags/v3.5.3.zip
-        URL_HASH SHA512=188bd5cdfbcea6aa8f4933e9bdb90d5b313af0d7eab1e977c4b1ba53184d92308c42f5cf3faefce33a7b050af380d01184316706f6e62c73cefcad0cd91113b7
+        URL https://github.com/MyGUI/mygui/archive/refs/tags/v3.5.4.zip
+        URL_HASH SHA512=0054d7113dab13510d3cac71955d363dabc2ad3a53047278b8b70980cae3bab36559445f6c87aeb44c5f49a1460e624871dc2d5311f35f4aa413d8a508471fc5
         SOURCE_DIR fetched/mygui
         SYSTEM EXCLUDE_FROM_ALL
     )
