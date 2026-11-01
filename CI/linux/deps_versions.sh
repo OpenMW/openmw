@@ -1,2 +1,2 @@
 QT_VER='6.10.3'
-VCPKG_TAG='2026-11-05'
+VCPKG_TAG='mygui-3.5.4'

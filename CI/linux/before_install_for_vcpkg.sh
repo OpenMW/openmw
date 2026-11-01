@@ -16,7 +16,7 @@ VCPKG_TRIPLET='x64-linux-dynamic'
 VCPKG_PATH=vcpkg-${VCPKG_TRIPLET}-${VCPKG_TAG}
 MANIFEST=$VCPKG_PATH-manifest.txt
 if [[ ! -f $MANIFEST ]]; then
-    curl "https://gitlab.com/OpenMW/openmw-deps/-/raw/main/linux/${MANIFEST}?ref_type=heads" -o ${MANIFEST}
+    curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-mygui-3.5.4/linux/${MANIFEST}?ref_type=heads" -o ${MANIFEST}
 fi
 
 { read -r URL && read -r HASH FILE; } < $MANIFEST
