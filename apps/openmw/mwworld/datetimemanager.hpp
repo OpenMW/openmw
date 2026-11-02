@@ -2,6 +2,7 @@
 #define GAME_MWWORLD_DATETIMEMANAGER_H
 
 #include <array>
+#include <cstdint>
 #include <set>
 #include <string>
 #include <string_view>
@@ -102,10 +103,10 @@ namespace MWWorld
         // Game time in hours since the start of the game.
         double mGameHours = 0;
         // The day counter minus the days of the game time; scripts change it by writing to DaysPassed.
-        int mDayCounterShift = 0;
-        int mDay = 0;
-        int mMonth = 0;
-        int mYear = 0;
+        int32_t mDayCounterShift = 0;
+        int32_t mDay = 0;
+        int32_t mMonth = 0;
+        int32_t mYear = 0;
         float mGameTimeScale = 0.f;
         // Point into Globals; setup binds them again whenever the globals are filled.
         std::array<ESM::Variant*, TimePartCount> mVariables{};

@@ -22,7 +22,7 @@
 namespace
 {
     // The largest game time whose days fit TimeStamp.
-    constexpr double maxGameHours = std::numeric_limits<int>::max() * 24.0;
+    constexpr double maxGameHours = std::numeric_limits<int32_t>::max() * 24.0;
 
     static int getDaysPerMonth(int month)
     {
