@@ -29,6 +29,7 @@ declare -rA GROUPED_DEPS=(
   [openmw-deps]="
     libboost-program-options-dev
     libboost-system-dev libboost-iostreams-dev
+    libfreetype6-dev
 
     libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
     libsdl2-dev libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools libopenal-dev
