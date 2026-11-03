@@ -130,13 +130,31 @@ return {
 
     --- An equivalent of `os.date` for game time.
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
-    -- The date is counted from the current date of the game, so a past `time` shows a different date after a script changes the date.
+    -- The date is counted from the current date of the game, so a past `time` shows a different date after a script changes the date. To keep a date, store `epochTime()` and use `formatEpochTime`.
     -- It is a slow function. Please try not to use it in every frame.
     -- @function [parent=#calendar] formatGameTime
     -- @param #string format format of date (optional)
     -- @param #number time game time to format (default value is current time)
     -- @return #string a formatted string representation of `time`.
     formatGameTime = formatGameTime,
+
+    --- An equivalent of `os.time` for epoch time: game time counted from the first day of the calendar, so it gives the date.
+    -- Unlike game time, it moves when a script writes the date.
+    -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
+    -- The table needs `year`, `month` and `day`; `hour`, `min` and `sec` are optional. Values out of range carry over, as in `os.time`.
+    -- @function [parent=#calendar] epochTime
+    -- @param #table date a table which describes a date (optional, default value is current time).
+    -- @return #number epoch time in seconds.
+    epochTime = epochTime,
+
+    --- An equivalent of `os.date` for epoch time (see `epochTime`).
+    -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
+    -- It is a slow function. Please try not to use it in every frame.
+    -- @function [parent=#calendar] formatEpochTime
+    -- @param #string format format of date (optional)
+    -- @param #number time epoch time to format (default value is current time)
+    -- @return #string a formatted string representation of `time`.
+    formatEpochTime = formatEpochTime,
 
     --- The number of months in a year
     -- @field [parent=#calendar] #number monthCount
