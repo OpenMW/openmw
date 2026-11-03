@@ -640,9 +640,6 @@ namespace Gui
             const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
                 + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
             float advance = data[i].mWidth + data[i].mKerningRight;
-            // Yes MyGUI, we really do want an advance of 0 sometimes, thank you.
-            if (advance == 0.f && data[i].mWidth != 0.f)
-                advance = std::numeric_limits<float>::min();
             const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
                 + MyGUI::utility::toString((fontSize - data[i].mAscent));
             const MyGUI::IntSize size(static_cast<int>(data[i].mWidth), static_cast<int>(data[i].mHeight));
