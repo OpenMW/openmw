@@ -39,12 +39,7 @@ local function gameTime(t)
     if not t then
         return core.getGameTime()
     else
-        local days = (t.year or 0) * daysInYear + (t.day or 0)
-        for i = 1, (t.month or 1)-1 do
-            days = days + monthsDuration[i]
-        end
-        return days * time.day + (t.hour or 0) * time.hour +
-               (t.min or 0) * time.minute + (t.sec or 0) * time.second
+        return epochTime(t) - getEpochDays() * time.day
     end
 end
 
@@ -123,6 +118,8 @@ end
 return {
     --- An equivalent of `os.time` for game time.
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html)
+    -- The table needs `year`, `month` and `day`; `hour`, `min` and `sec` are optional. Values out of range carry over, as in `os.time`.
+    -- Like `formatGameTime`, it goes by the current date of the game: after a script changes the date, the same table gives another time.
     -- @function [parent=#calendar] gameTime
     -- @param #table table a table which describes a date (optional).
     -- @return #number a timestamp.
