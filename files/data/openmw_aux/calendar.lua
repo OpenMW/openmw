@@ -14,6 +14,27 @@ local monthsDuration = conf.monthsDuration
 local daysInYear = 0
 for _, d in ipairs(monthsDuration) do daysInYear = daysInYear + d end
 
+-- The weekday of the first day of the calendar (up to whole weeks), counted back from startingWeekDay in calendarconfig.
+local weekdayShift = conf.startingWeekDay - (conf.startingYear * daysInYear + conf.startingYearDay - 1)
+
+local function epochTime(t)
+    if not t then
+        return epochTime(core.getDate()) + core.getGameTime() % time.day
+    end
+    local month = t.month - 1
+    local days = (t.year + math.floor(month / #monthsDuration)) * daysInYear + t.day - 1
+    for i = 1, month % #monthsDuration do
+        days = days + monthsDuration[i]
+    end
+    return days * time.day + (t.hour or 0) * time.hour +
+           (t.min or 0) * time.minute + (t.sec or 0) * time.second
+end
+
+-- Days from the first day of the calendar to game time 0. It changes when a script writes the date.
+local function getEpochDays()
+    return epochTime(core.getDate()) / time.day - math.floor(core.getGameTime() / time.day)
+end
+
 local function gameTime(t)
     if not t then
         return core.getGameTime()
@@ -36,14 +57,14 @@ local function defaultDateFormat(t)
     })
 end
 
-local function formatGameTime(formatStr, timestamp)
-    timestamp = timestamp or core.getGameTime()
+local function formatEpochTime(formatStr, timestamp)
+    timestamp = timestamp or epochTime()
 
     local t = {}
-    local day = math.floor(timestamp / time.day) + conf.startingYearDay - 1
-    t.year = math.floor(day / daysInYear) + conf.startingYear
+    local day = math.floor(timestamp / time.day)
+    t.year = math.floor(day / daysInYear)
     t.yday = day % daysInYear + 1
-    t.wday = (day + conf.startingWeekDay - conf.startingYearDay) % conf.daysInWeek + 1
+    t.wday = (day + weekdayShift - 1) % conf.daysInWeek + 1
     timestamp = timestamp % time.day
     t.hour = math.floor(timestamp / time.hour)
     timestamp = timestamp % time.hour
@@ -92,6 +113,13 @@ local function formatGameTime(formatStr, timestamp)
     return res
 end
 
+local function formatGameTime(formatStr, timestamp)
+    if timestamp then
+        timestamp = timestamp + getEpochDays() * time.day
+    end
+    return formatEpochTime(formatStr, timestamp)
+end
+
 return {
     --- An equivalent of `os.time` for game time.
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html)
@@ -102,10 +130,11 @@ return {
 
     --- An equivalent of `os.date` for game time.
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
+    -- The date is counted from the current date of the game, so a past `time` shows a different date after a script changes the date.
     -- It is a slow function. Please try not to use it in every frame.
     -- @function [parent=#calendar] formatGameTime
     -- @param #string format format of date (optional)
-    -- @param #number time time to format (default value is current time)
+    -- @param #number time game time to format (default value is current time)
     -- @return #string a formatted string representation of `time`.
     formatGameTime = formatGameTime,
 

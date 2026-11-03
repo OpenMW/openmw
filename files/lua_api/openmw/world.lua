@@ -160,6 +160,11 @@
 -- @return #number
 
 ---
+-- The current date of the game world (see `openmw_aux.calendar` to format it).
+-- @function [parent=#world] getDate
+-- @return #table a table with `year`, `month` (from 1) and `day` (from 1)
+
+---
 -- The scale of game time relative to simulation time.
 -- @function [parent=#world] getGameTimeScale
 -- @return #number
