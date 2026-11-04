@@ -481,29 +481,36 @@ Ubuntu_GCC_tests_coverage:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
-.Ubuntu_GCC_FetchContent_Static_Deps:
-  extends: Ubuntu_GCC
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - "**/CMakeLists.txt"
-        - "cmake/**/*"
-        - "CI/**/*"
-        - ".gitlab-ci.yml"
+Fedora_GCC_FetchContent_Static_Deps:
+  extends: .Ubuntu
+  image: fedora:latest
   cache:
-    key: Ubuntu_GCC_FetchContent_Static_Deps.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
+    key: Fedora_GCC_FetchContent_Static_Deps.v1.$CI_COMMIT_REF_PROTECTED
     paths:
-      - apt-cache/
       - ccache/
       - build/extern/fetched/
   before_script:
-    - CI/install_debian_deps.sh gcc openmw-deps openmw-deps-static
+    - dnf install -y -q --setopt=install_weak_deps=False
+        binutils gcc gcc-c++ make cmake ccache unzip git pkgconf-pkg-config mold ca-certificates
+        boost-devel freetype-devel SDL2-devel openal-soft-devel
+        libavcodec-free-devel libavformat-free-devel libavutil-free-devel
+        libswscale-free-devel libswresample-free-devel
+        qt6-qtbase-devel qt6-qttools-devel qt6-qtsvg qt6-qtsvg-devel
+        unshield-devel tinyxml-devel lz4-devel
+        libpng-devel libjpeg-turbo-devel luajit-devel
+        sqlite-devel libicu-devel yaml-cpp-devel
+        collada-dom-devel mesa-libGL-devel libX11-devel
+        libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
   variables:
     CI_OPENMW_USE_STATIC_DEPS: 1
     CC: gcc
     CXX: g++
     CXXFLAGS: -O0
+    CCACHE_SIZE: 3G
   timeout: 3h
+  artifacts:
+    paths:
+      - "**/CMakeCache.txt"
 
 Ubuntu_Clang:
   extends: .Ubuntu
