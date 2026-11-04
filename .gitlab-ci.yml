@@ -504,7 +504,7 @@ Fedora_GCC_FetchContent_Static_Deps:
         unshield-devel tinyxml-devel lz4-devel
         libpng-devel libjpeg-turbo-devel luajit-devel
         sqlite-devel libicu-devel yaml-cpp-devel
-        collada-dom-devel mesa-libGL-devel libX11-devel
+        collada-dom-devel libGL-devel libX11-devel
         libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
   variables:
     CI_OPENMW_USE_STATIC_DEPS: 1
