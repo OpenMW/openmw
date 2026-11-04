@@ -513,6 +513,7 @@ Fedora_GCC_FetchContent_Static_Deps:
     CXX: g++
     CXXFLAGS: -O0
     CCACHE_SIZE: 3G
+    OPENMW_CXX_FLAGS: ""
   timeout: 3h
   artifacts:
     paths:
