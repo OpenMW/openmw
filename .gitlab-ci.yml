@@ -74,12 +74,7 @@ Ubuntu_GCC_preprocess:
     - ccache -z -M "${CCACHE_SIZE}"
     - CI/before_script.linux.sh -C
     - cd build
-    - |
-      if [[ "${PIPE_BUILD_TO_LOG}" ]]; then
-        cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
-      else
-        cmake --build . -- -j $(nproc)
-      fi
+    - cmake --build . -- -j $(nproc)
     - df -h
     - du -sh .
     - find . | grep '\.o$' | xargs rm -f
@@ -487,7 +482,10 @@ Ubuntu_GCC_tests_coverage:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 Fedora_GCC_FetchContent_Static_Deps:
-  extends: .Ubuntu
+  tags: [saas-linux-medium-amd64]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+  stage: build
   image: fedora:latest
   cache:
     key: Fedora_GCC_FetchContent_Static_Deps.v1.$CI_COMMIT_REF_PROTECTED
@@ -506,13 +504,24 @@ Fedora_GCC_FetchContent_Static_Deps:
         sqlite-devel libicu-devel yaml-cpp-devel
         collada-dom-devel libGL-devel libX11-devel
         libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
+  script:
+    - export CCACHE_BASEDIR="`pwd`"
+    - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
+    - ccache -z -M "${CCACHE_SIZE}"
+    - CI/before_script.linux.sh -C
+    - cd build
+    - cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
+    - find . | grep '\.o$' | xargs rm -f
+    - cmake --install .
+    - ccache -svv
+    - find * -type f | grep -v -e 'CMakeCache\.txt$' -e 'build\.log' | xargs rm -f
   variables:
     CI_OPENMW_USE_STATIC_DEPS: 1
-    PIPE_BUILD_TO_LOG: 1
     CC: gcc
     CXX: g++
     CXXFLAGS: -O0
     CCACHE_SIZE: 3G
+    CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
     OPENMW_CXX_FLAGS: ""
   timeout: 3h
   artifacts:
