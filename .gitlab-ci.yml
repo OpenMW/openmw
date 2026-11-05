@@ -494,7 +494,7 @@ Fedora_GCC_FetchContent_Static_Deps:
       - build/extern/fetched/
   before_script:
     - dnf install -y -q --setopt=install_weak_deps=False
-        binutils gcc gcc-c++ make cmake ccache unzip git pkgconf-pkg-config mold ca-certificates
+        binutils gcc gcc-c++ ninja-build cmake ccache unzip git pkgconf-pkg-config mold ca-certificates
         boost-devel freetype-devel SDL2-devel openal-soft-devel
         libavcodec-free-devel libavformat-free-devel libavutil-free-devel
         libswscale-free-devel libswresample-free-devel
@@ -523,6 +523,7 @@ Fedora_GCC_FetchContent_Static_Deps:
     CCACHE_SIZE: 3G
     CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
     OPENMW_CXX_FLAGS: ""
+    USE_NINJA: 1
   timeout: 3h
   artifacts:
     paths:

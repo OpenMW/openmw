@@ -113,6 +113,12 @@ if [[ -n $USE_CCACHE ]]; then
     )
 fi
 
+if [[ $USE_NINJA ]]; then
+    CMAKE_CONF_OPTS+=(
+        -G Ninja
+    )
+fi
+
 if [[ $CI_CLANG_TIDY ]]; then
     CMAKE_CONF_OPTS+=(
         -DCMAKE_CXX_CLANG_TIDY=${CMAKE_CXX_CLANG_TIDY}
