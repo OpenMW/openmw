@@ -521,6 +521,12 @@ namespace MWLua
             api["records"] = MutableStore<MWWorld::Weather>{ store };
             return LuaUtil::makeReadOnly(api);
         }
+
+        // Caches calendar.yaml for core._calendar.
+        void setCalendar(const Context& context, const sol::table& calendar)
+        {
+            context.setCachedPackage(calendar, "openmw_core_calendar");
+        }
     }
 
     sol::table initContentPackage(const Context& context)
@@ -560,6 +566,7 @@ namespace MWLua
                 { "Touch", ESM::RT_Touch },
                 { "Target", ESM::RT_Target },
             }));
+        api["_setCalendar"] = [context](const sol::table& calendar) { setCalendar(context, calendar); };
         return LuaUtil::makeReadOnly(api);
     }
 }

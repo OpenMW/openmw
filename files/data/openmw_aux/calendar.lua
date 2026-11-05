@@ -7,15 +7,15 @@
 
 local core = require('openmw.core')
 local time = require('openmw_aux.time')
-local conf = require('openmw_aux.calendarconfig')
 local l10n = core.l10n('Calendar')
 
-local monthsDuration = conf.monthsDuration
+-- calendar.yaml
+local calendarData = core._calendar
+local monthsDuration = calendarData.months
+local daysInWeek = calendarData.daysInWeek
+local firstWeekday = calendarData.firstWeekday
 local daysInYear = 0
 for _, d in ipairs(monthsDuration) do daysInYear = daysInYear + d end
-
--- The weekday of the first day of the calendar (up to whole weeks), counted back from startingWeekDay in calendarconfig.
-local weekdayShift = conf.startingWeekDay - (conf.startingYear * daysInYear + conf.startingYearDay - 1)
 
 local function epochTime(t)
     if not t then
@@ -62,7 +62,7 @@ local function formatEpochTime(formatStr, timestamp)
     local day = math.floor(timestamp / time.day)
     t.year = math.floor(day / daysInYear)
     t.yday = day % daysInYear + 1
-    t.wday = (day + weekdayShift - 1) % conf.daysInWeek + 1
+    t.wday = (day + firstWeekday - 1) % daysInWeek + 1
     timestamp = timestamp % time.day
     t.hour = math.floor(timestamp / time.hour)
     timestamp = timestamp % time.hour
@@ -166,7 +166,7 @@ return {
 
     --- The number of days in a week
     -- @field [parent=#calendar] #number daysInWeek
-    daysInWeek = conf.daysInWeek,
+    daysInWeek = daysInWeek,
 
     --- The number of days in a month
     -- @function [parent=#calendar] daysInMonth
@@ -197,7 +197,7 @@ return {
     -- @param dayIndex
     -- @return #string
     weekdayName = function(d)
-        return l10n('weekday' .. ((d-1) % conf.daysInWeek + 1))
+        return l10n('weekday' .. ((d-1) % daysInWeek + 1))
     end,
 }
 

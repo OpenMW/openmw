@@ -43,3 +43,6 @@ CUSTOM: scripts/omw/console/local.lua
 
 # Music system
 NPC,CREATURE: scripts/omw/music/actor.lua
+
+# Calendar
+LOAD: scripts/omw/calendardata.lua

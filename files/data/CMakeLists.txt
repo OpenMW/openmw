@@ -55,6 +55,9 @@ set(BUILTIN_DATA_FILES
     # Default animation blending config
     animations/animation-config.yaml
 
+    # Default calendar
+    calendar.yaml
+
     # Month names and date formatting
     l10n/Calendar/de.yaml
     l10n/Calendar/en.yaml
@@ -119,13 +122,13 @@ set(BUILTIN_DATA_FILES
     openmw_aux/util.lua
     openmw_aux/time.lua
     openmw_aux/calendar.lua
-    openmw_aux/calendarconfig.lua
     openmw_aux/ui.lua
 
     builtin.omwscripts
 
     scripts/omw/activationhandlers.lua
     scripts/omw/ai.lua
+    scripts/omw/calendardata.lua
     scripts/omw/camera/camera.lua
     scripts/omw/camera/head_bobbing.lua
     scripts/omw/camera/third_person.lua
