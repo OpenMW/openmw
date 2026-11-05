@@ -23,6 +23,23 @@ namespace
 {
     // The largest game time whose days fit TimeStamp.
     constexpr double maxGameHours = std::numeric_limits<int32_t>::max() * 24.0;
+
+    const ESM::Variant& getStartValue(const MWWorld::TimeVariable& variable)
+    {
+        return variable.mValue != nullptr ? *variable.mValue : variable.mDefault;
+    }
+
+    void updateVariable(const MWWorld::TimeVariable& variable, int value)
+    {
+        if (variable.mValue != nullptr)
+            variable.mValue->setInteger(value);
+    }
+
+    void updateVariable(const MWWorld::TimeVariable& variable, float value)
+    {
+        if (variable.mValue != nullptr)
+            variable.mValue->setFloat(value);
+    }
 }
 
 namespace MWWorld
@@ -52,30 +69,28 @@ namespace MWWorld
         if (mDaysPerMonth.empty())
             throw std::runtime_error("calendar.yaml has not been read, see the errors of scripts/omw/calendardata.lua");
 
-        // Variables in the order of TimePart.
-        constexpr std::array<GlobalVariableName, TimePartCount> names{ Globals::sGameHour, Globals::sDaysPassed,
-            Globals::sDay, Globals::sMonth, Globals::sYear, Globals::sTimeScale };
-        for (std::size_t part = 0; part < mVariables.size(); ++part)
-            mVariables[part] = &globalVariables[names[part]];
+        for (TimeVariable& variable : mVariables)
+            variable.mValue = variable.mName.empty() ? nullptr : globalVariables.search(variable.mName);
 
-        mGameHours = mVariables[DayCounter]->getInteger() * 24.0;
+        mGameHours = getStartValue(mVariables[DayCounter]).getInteger() * 24.0;
         mDayCounterShift = 0;
-        mDay = mVariables[Day]->getInteger();
-        mMonth = mVariables[Month]->getInteger();
-        mYear = mVariables[Year]->getInteger();
-        mGameTimeScale = mVariables[TimeScale]->getFloat();
+        mDay = getStartValue(mVariables[Day]).getInteger();
+        mMonth = getStartValue(mVariables[Month]).getInteger();
+        mYear = getStartValue(mVariables[Year]).getInteger();
+        mGameTimeScale = getStartValue(mVariables[TimeScale]).getFloat();
         // GameHour in the variables may be 24 or more.
-        setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
+        setGameHours(writeHour(mGameHours, getStartValue(mVariables[Hour]).getFloat()));
         mRecordLoaded = false;
         updateVariables();
     }
 
-    void DateTimeManager::setCalendar(std::vector<int> daysPerMonth)
+    void DateTimeManager::setCalendar(std::vector<int> daysPerMonth, std::array<TimeVariable, TimePartCount> variables)
     {
         if (daysPerMonth.empty() || std::ranges::any_of(daysPerMonth, [](int days) { return days < 1; }))
             throw std::runtime_error("calendar.yaml must have at least one month, and every month at least one day");
 
         mDaysPerMonth = std::move(daysPerMonth);
+        mVariables = std::move(variables);
     }
 
     void DateTimeManager::setGameHours(double gameHours)
@@ -180,12 +195,12 @@ namespace MWWorld
 
     void DateTimeManager::updateVariables()
     {
-        mVariables[Hour]->setFloat(getTimeStamp().getHour());
-        mVariables[DayCounter]->setInteger(getDayCounter());
-        mVariables[Day]->setInteger(mDay);
-        mVariables[Month]->setInteger(mMonth);
-        mVariables[Year]->setInteger(mYear);
-        mVariables[TimeScale]->setFloat(mGameTimeScale);
+        updateVariable(mVariables[Hour], getTimeStamp().getHour());
+        updateVariable(mVariables[DayCounter], getDayCounter());
+        updateVariable(mVariables[Day], mDay);
+        updateVariable(mVariables[Month], mMonth);
+        updateVariable(mVariables[Year], mYear);
+        updateVariable(mVariables[TimeScale], mGameTimeScale);
     }
 
     std::string_view DateTimeManager::getMonthName(int month) const
@@ -216,7 +231,7 @@ namespace MWWorld
 
     void DateTimeManager::variableWritten(const ESM::Variant& variable)
     {
-        const auto written = std::ranges::find(mVariables, &variable);
+        const auto written = std::ranges::find(mVariables, &variable, &TimeVariable::mValue);
         if (written == mVariables.end())
             return;
 

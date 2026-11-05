@@ -8,11 +8,12 @@
 #include <string_view>
 #include <vector>
 
+#include <components/esm3/variant.hpp>
+
 namespace ESM
 {
     class ESMReader;
     class ESMWriter;
-    class Variant;
     struct EpochTimeStamp;
 }
 
@@ -20,6 +21,17 @@ namespace MWWorld
 {
     class Globals;
     class TimeStamp;
+
+    // Global variable that shows a part of the time.
+    struct TimeVariable
+    {
+        // Empty if no variable shows this part of the time.
+        std::string mName;
+        // Start value of this part of the time if mName is empty or the content does not declare that variable.
+        ESM::Variant mDefault;
+        // Points into Globals, nullptr if mDefault is used; setup binds it again whenever the globals are filled.
+        ESM::Variant* mValue = nullptr;
+    };
 
     // Splits game time in hours into whole days and the hour of the day.
     TimeStamp toTimeStamp(double gameHours);
@@ -65,10 +77,6 @@ namespace MWWorld
         // Updates mPaused; should be called once a frame.
         void updateIsPaused();
 
-        // Takes the month lengths from calendar.yaml.
-        // scripts/omw/calendardata.lua calls it once when the content is loaded, before any setup.
-        void setCalendar(std::vector<int> daysPerMonth);
-
         // Parts of the time that the variables show.
         enum TimePart
         {
@@ -81,10 +89,18 @@ namespace MWWorld
             TimePartCount
         };
 
+        // Keys of the time variables in calendar.yaml, in the order of TimePart.
+        static constexpr std::array<std::string_view, TimePartCount> sTimePartKeys{ "hour", "dayCounter", "day",
+            "month", "year", "timeScale" };
+
+        // Takes the month lengths and the time variables, in the order of TimePart, from calendar.yaml.
+        // scripts/omw/calendardata.lua calls it once when the content is loaded, before any setup.
+        void setCalendar(std::vector<int> daysPerMonth, std::array<TimeVariable, TimePartCount> variables);
+
         // Resets what the global scripts may have changed: the simulation time scale and the pauses.
         void clear();
         // Binds the time variables and takes the time from them: from the content for a new game, or from a save
-        // without the TIME record.
+        // without the TIME record. A part of the time that no variable shows starts from its default.
         void setup(Globals& globalVariables);
         // Keeps the time from the TIME record, or calls setup if the save has none.
         void saveLoaded(Globals& globalVariables);
@@ -113,8 +129,7 @@ namespace MWWorld
         int32_t mMonth = 0;
         int32_t mYear = 0;
         float mGameTimeScale = 0.f;
-        // Point into Globals; setup binds them again whenever the globals are filled.
-        std::array<ESM::Variant*, TimePartCount> mVariables{};
+        std::array<TimeVariable, TimePartCount> mVariables;
         // Set by readRecord, so that saveLoaded keeps the time from the save.
         bool mRecordLoaded = false;
 

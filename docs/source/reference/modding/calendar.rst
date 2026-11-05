@@ -18,3 +18,22 @@ Fields
 
 ``firstWeekday``
     The weekday, counting from 1, of the first day of the year in which ``Year`` is 0. The weekday follows from the date, so a script that changes the date changes the weekday too.
+
+``variables``
+    The parts of the time and the global variables that show them: ``hour``, ``dayCounter``, ``day``, ``month``, ``year`` and ``timeScale``. Each part needs a ``default`` and may have a ``name``:
+
+    ::
+
+        variables:
+          hour: { name: GameHour, default: 0 }
+          dayCounter: { name: DaysPassed, default: 1 }
+          day: { name: Day, default: 1 }
+          month: { name: Month, default: 1 }
+          year: { name: Year, default: 1 }
+          timeScale: { name: TimeScale, default: 30 }
+
+    The engine keeps the time itself and writes it to the named variables. A script that writes the hour moves the game time; one that writes the day counter or the date only changes what they show.
+
+    ``default`` is the value a new game starts from if the part has no ``name`` or the content does not declare the variable. Values are as mwscript sees them, so ``month`` counts from 0.
+
+    A part without a ``name`` is not shown in any variable, so a game that has no time variables leaves all the names out.

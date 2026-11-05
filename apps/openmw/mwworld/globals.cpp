@@ -51,6 +51,16 @@ namespace MWWorld
         return find(name.getValue())->second.mValue;
     }
 
+    ESM::Variant* Globals::search(GlobalVariableName name)
+    {
+        const Collection::iterator iter = mVariables.find(name.getValue());
+
+        if (iter == mVariables.end())
+            return nullptr;
+
+        return &iter->second.mValue;
+    }
+
     char Globals::getType(GlobalVariableName name) const
     {
         Collection::const_iterator iter = mVariables.find(name.getValue());
