@@ -4,6 +4,7 @@
 #include <limits>
 #include <memory>
 #include <sstream>
+#include <vector>
 
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -75,6 +76,9 @@ namespace MWWorld
             EXPECT_TRUE(std::isnan(writeHour(24 + 5, std::numeric_limits<float>::quiet_NaN())));
         }
 
+        // As calendar.yaml in data-mw has them
+        const std::vector<int> daysPerMonth{ 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
         class MWWorldDateTimeManagerTest : public testing::Test
         {
         protected:
@@ -92,6 +96,7 @@ namespace MWWorld
                 addGlobal(Globals::sYear, ESM::Variant(427));
                 addGlobal(Globals::sTimeScale, ESM::Variant(30.f));
                 mGlobals.fill(mStore);
+                mManager.setCalendar(daysPerMonth);
                 mManager.setup(mGlobals);
             }
 
@@ -195,6 +200,7 @@ namespace MWWorld
             Globals globals;
             globals.fill(mStore);
             DateTimeManager loaded;
+            loaded.setCalendar(daysPerMonth);
             loaded.setup(globals);
 
             ESM::ESMReader reader;

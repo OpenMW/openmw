@@ -34,6 +34,8 @@
 #include "weatherbindings.hpp"
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/world.hpp"
+#include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/weather.hpp"
 
@@ -522,9 +524,15 @@ namespace MWLua
             return LuaUtil::makeReadOnly(api);
         }
 
-        // Caches calendar.yaml for core._calendar.
+        // Gives calendar.yaml to the engine and caches it for core._calendar.
         void setCalendar(const Context& context, const sol::table& calendar)
         {
+            const sol::table months = LuaUtil::cast<sol::table>(calendar.get<sol::object>("months"));
+            std::vector<int> daysPerMonth;
+            for (std::size_t month = 1; month <= months.size(); ++month)
+                daysPerMonth.push_back(LuaUtil::cast<int>(months.get<sol::object>(month)));
+
+            MWBase::Environment::get().getWorld()->getTimeManager()->setCalendar(std::move(daysPerMonth));
             context.setCachedPackage(calendar, "openmw_core_calendar");
         }
     }

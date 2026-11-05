@@ -6,6 +6,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ESM
 {
@@ -64,6 +65,10 @@ namespace MWWorld
         // Updates mPaused; should be called once a frame.
         void updateIsPaused();
 
+        // Takes the month lengths from calendar.yaml.
+        // scripts/omw/calendardata.lua calls it once when the content is loaded, before any setup.
+        void setCalendar(std::vector<int> daysPerMonth);
+
         // Parts of the time that the variables show.
         enum TimePart
         {
@@ -98,6 +103,7 @@ namespace MWWorld
         void setGameHours(double gameHours);
         void setDay(int day);
         void setMonth(int month);
+        int getDaysPerMonth(int month) const;
 
         // Game time in hours since the start of the game.
         double mGameHours = 0;
@@ -111,6 +117,10 @@ namespace MWWorld
         std::array<ESM::Variant*, TimePartCount> mVariables{};
         // Set by readRecord, so that saveLoaded keeps the time from the save.
         bool mRecordLoaded = false;
+
+        std::vector<int> mDaysPerMonth;
+        // Filled on first use, not in setCalendar: the names may come from GMSTs that later LOAD scripts change.
+        mutable std::vector<std::string> mMonthNames;
 
         float mSimulationTimeScale = 1.0;
         double mRenderingSimulationTime = 0.0;
