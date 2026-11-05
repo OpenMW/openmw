@@ -17,6 +17,51 @@ local firstWeekday = calendarData.firstWeekday
 local daysInYear = 0
 for _, d in ipairs(monthsDuration) do daysInYear = daysInYear + d end
 
+-- eraStarts[i] is the first year of era i as the Year global variable counts it. Year counts in the current era, so
+-- that era starts at its own first year; the others follow from the lengths of the eras in between.
+local eras = calendarData.eras or {}
+local eraStarts = {}
+
+if #eras > 0 then
+    local current
+    for i, era in ipairs(eras) do
+        if era.name == calendarData.currentEra then current = i end
+    end
+    eraStarts[current] = eras[current].years[1]
+    for i = current + 1, #eras do
+        eraStarts[i] = eraStarts[i - 1] + math.abs(eras[i - 1].years[2] - eras[i - 1].years[1]) + 1
+    end
+    for i = current - 1, 1, -1 do
+        eraStarts[i] = eraStarts[i + 1] - math.abs(eras[i].years[2] - eras[i].years[1]) - 1
+    end
+end
+
+-- A copy, so that a script that changes calendar.eras does not change core._calendar, which all scripts share.
+local erasCopy = {}
+for i, era in ipairs(eras) do
+    erasCopy[i] = { name = era.name, years = { era.years[1], era.years[2] } }
+end
+
+local function getEra(year)
+    local era = 1
+    for i = 2, #eras do
+        if eraStarts[i] <= year then era = i end
+    end
+    return era
+end
+
+local function getEraYear(era, year)
+    local first, last = eras[era].years[1], eras[era].years[2]
+    if first <= last then
+        return first + (year - eraStarts[era])
+    elseif first == math.huge then
+        -- No first year to count from: count back from the last one, the year before the next era.
+        return last + (eraStarts[era + 1] - 1 - year)
+    else
+        return first - (year - eraStarts[era])
+    end
+end
+
 local function epochTime(t)
     if not t then
         return epochTime(core.getDate()) + core.getGameTime() % time.day
@@ -46,13 +91,24 @@ local function gameTime(t)
     end
 end
 
+local function eraName(era)
+    return era and l10n('era' .. era) or ''
+end
+
 local function defaultDateFormat(t)
     return l10n('dateFormat', {
         day = t.day,
         month = l10n('month' .. t.month),
         monthInGenitive = l10n('monthInGenitive' .. t.month),
         year = t.year,
+        era = eraName(t.era),
+        eraYear = t.eraYear,
     })
+end
+
+local function eraYearFormat(t)
+    if not t.era then return t.eraYear end
+    return l10n('eraYearFormat', { era = eraName(t.era), year = t.eraYear })
 end
 
 local function formatEpochTime(formatStr, timestamp)
@@ -63,6 +119,12 @@ local function formatEpochTime(formatStr, timestamp)
     t.year = math.floor(day / daysInYear)
     t.yday = day % daysInYear + 1
     t.wday = (day + firstWeekday - 1) % daysInWeek + 1
+    t.eraYear = t.year
+    if #eras > 0 then
+        local era = getEra(t.year)
+        t.era = eras[era].name
+        t.eraYear = getEraYear(era, t.year)
+    end
     timestamp = timestamp % time.day
     t.hour = math.floor(timestamp / time.hour)
     timestamp = timestamp % time.hour
@@ -86,6 +148,9 @@ local function formatEpochTime(formatStr, timestamp)
         end
         if tag == '%d' then return string.format('%02d', t.day) end
         if tag == '%e' then return string.format('%2d', t.day) end
+        if tag == '%EC' then return eraName(t.era) end
+        if tag == '%Ey' then return t.eraYear end
+        if tag == '%EY' then return eraYearFormat(t) end
         if tag == '%H' then return string.format('%02d', t.hour) end
         if tag == '%I' then return string.format('%02d', (t.hour - 1) % 12 + 1) end
         if tag == '%M' then return string.format('%02d', t.min) end
@@ -107,7 +172,7 @@ local function formatEpochTime(formatStr, timestamp)
         error('Unknown tag "'..tag..'"')
     end
 
-    local res, _ = string.gsub(formatStr or '%c', '%%.', replFn)
+    local res, _ = string.gsub(formatStr or '%c', '%%E?.', replFn)
     return res
 end
 
@@ -131,6 +196,7 @@ return {
     --- An equivalent of `os.date` for game time.
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
     -- The date is counted from the current date of the game, so a past `time` shows a different date after a script changes the date. To keep a date, store `epochTime()` and use `formatEpochTime`.
+    -- Era tags are named as in `strftime`: `%EC` is the era name, `%Ey` the year in the era and `%EY` both; `*t` also has `era` (see `eraName`) and `eraYear`. Show the player `eraYear` or `%EY`: `year` counts as the Year global variable does.
     -- It is a slow function. Please try not to use it in every frame.
     -- @function [parent=#calendar] formatGameTime
     -- @param #string format format of date (optional)
@@ -149,6 +215,7 @@ return {
 
     --- An equivalent of `os.date` for epoch time (see `epochTime`).
     -- See [https://www.lua.org/pil/22.1.html](https://www.lua.org/pil/22.1.html).
+    -- Supports the era tags of `formatGameTime`.
     -- It is a slow function. Please try not to use it in every frame.
     -- @function [parent=#calendar] formatEpochTime
     -- @param #string format format of date (optional)
@@ -199,5 +266,19 @@ return {
     weekdayName = function(d)
         return l10n('weekday' .. ((d-1) % daysInWeek + 1))
     end,
+
+    --- The name of an era to show to the player
+    -- @function [parent=#calendar] eraName
+    -- @param #string era the name of the era in calendar.yaml, as in `era` of `formatGameTime('*t')`
+    -- @return #string
+    eraName = eraName,
+
+    --- Eras of the calendar in order, empty if it has none. Each era is a table with `name` (see `eraName`) and `years`, its first and last years by the era's own numbering; `math.huge` marks an open end, and an era whose first year is larger than the last one counts down.
+    -- @field [parent=#calendar] #list<#table> eras
+    eras = erasCopy,
+
+    --- The name of the era in which the Year global variable counts (nil if the calendar has no eras)
+    -- @field [parent=#calendar] #string currentEra
+    currentEra = calendarData.currentEra,
 }
 

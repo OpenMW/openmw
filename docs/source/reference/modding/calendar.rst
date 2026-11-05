@@ -16,6 +16,24 @@ Fields
 ``daysInWeek``
     The number of days in a week.
 
+``eras``
+    Optional eras in order, each with a ``name`` and its first and last ``years`` by the era's own numbering. ``.inf`` marks an open end, and an era whose first year is larger than the last one counts down, like BC:
+
+    ::
+
+        eras:
+          - { name: ME, years: [.inf, 1] }
+          - { name: 1E, years: [0, 2920] }
+          - { name: 2E, years: [1, 896] }
+          - { name: 3E, years: [0, 433] }
+          - { name: 4E, years: [1, .inf] }
+        currentEra: 3E
+
+    The names shown to the player are ``era<name>`` in the ``Calendar`` localization, and ``eraYearFormat`` puts an era and a year together.
+
+``currentEra``
+    The era in which the ``Year`` global variable counts: ``Year`` 427 is 3E 427. It must count up; the other eras are placed around it by their lengths. Required if there are eras.
+
 ``firstWeekday``
     The weekday, counting from 1, of the first day of the year in which ``Year`` is 0. The weekday follows from the date, so a script that changes the date changes the weekday too.
 

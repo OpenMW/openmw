@@ -1,9 +1,21 @@
 # Calendar of the game world, see https://openmw.readthedocs.io/en/latest/reference/modding/calendar.html
-# Month and weekday names are in l10n/Calendar.
+# Month, weekday and era names are in l10n/Calendar.
 
 months: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 daysInWeek: 7
+
+# Eras of the Elder Scrolls as numbered on UESP (pages Lore:Merethic Era to Lore:Fourth Era). The start of the Merethic
+# Era is not dated: its earliest dated event is ME 2500.
+eras:
+  - { name: ME, years: [.inf, 1] }
+  - { name: 1E, years: [0, 2920] }
+  - { name: 2E, years: [1, 896] }
+  - { name: 3E, years: [0, 433] }
+  - { name: 4E, years: [1, .inf] }
+
+# The Year global variable counts in the Third Era: Year 427 is 3E 427.
+currentEra: 3E
 
 # 1 Morning Star 3E 0 is a Tirdas, which makes 16 Last Seed 3E 427, the start of the game, a Fredas, as calculated from
 # TES2 and TES4 (see #7546).
