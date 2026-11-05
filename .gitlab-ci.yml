@@ -481,14 +481,14 @@ Ubuntu_GCC_tests_coverage:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
-Fedora_GCC_FetchContent_Static_Deps:
+Fedora_GCC_Ninja_FetchContent_Static_Deps:
   tags: [saas-linux-medium-amd64]
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: build
   image: fedora:latest
   cache:
-    key: Fedora_GCC_FetchContent_Static_Deps.v1.$CI_COMMIT_REF_PROTECTED
+    key: Fedora_GCC_Ninja_FetchContent_Static_Deps.v1.$CI_COMMIT_REF_PROTECTED
     paths:
       - ccache/
       - build/extern/fetched/
