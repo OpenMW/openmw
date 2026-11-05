@@ -1,15 +1,18 @@
 # source: https://en.uesp.net/wiki/Lore:Calendar
 
+# Spelled as the sMonth* GMSTs of Morrowind.esm: gmst.yaml replaces only month1 to month12 with them, and Lua dates use
+# monthInGenitive*, which must match the wait window and the journal.
+
 month1: "Morning Star"
 month2: "Sun's Dawn"
 month3: "First Seed"
 month4: "Rain's Hand"
 month5: "Second Seed"
-month6: "Midyear"
+month6: "Mid Year"
 month7: "Sun's Height"
 month8: "Last Seed"
-month9: "Hearthfire"
-month10: "Frostfall"
+month9: "Heartfire"
+month10: "Frost Fall"
 month11: "Sun's Dusk"
 month12: "Evening Star"
 
@@ -20,11 +23,11 @@ monthInGenitive2: "Sun's Dawn"
 monthInGenitive3: "First Seed"
 monthInGenitive4: "Rain's Hand"
 monthInGenitive5: "Second Seed"
-monthInGenitive6: "Midyear"
+monthInGenitive6: "Mid Year"
 monthInGenitive7: "Sun's Height"
 monthInGenitive8: "Last Seed"
-monthInGenitive9: "Hearthfire"
-monthInGenitive10: "Frostfall"
+monthInGenitive9: "Heartfire"
+monthInGenitive10: "Frost Fall"
 monthInGenitive11: "Sun's Dusk"
 monthInGenitive12: "Evening Star"
 
