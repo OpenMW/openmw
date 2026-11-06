@@ -251,7 +251,8 @@ void CSVWorld::Table::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
-CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document)
+CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
+    CSMWorld::IdTableProxyModel* proxyModel)
     : DragRecordTable(document)
     , mCreateAction(nullptr)
     , mCloneAction(nullptr)
@@ -266,7 +267,12 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     bool isInfoTable = id.getType() == CSMWorld::UniversalId::Type_TopicInfos
         || id.getType() == CSMWorld::UniversalId::Type_JournalInfos;
     bool isLtexTable = (id.getType() == CSMWorld::UniversalId::Type_LandTextures);
-    if (isInfoTable)
+    if (proxyModel)
+    {
+        mProxyModel = proxyModel;
+        mProxyModel->setParent(this);
+    }
+    else if (isInfoTable)
     {
         mProxyModel = new CSMWorld::InfoTableProxyModel(id.getType(), this);
         connect(this, &CSVWorld::DragRecordTable::moveRecordsFromSameTable, this, &CSVWorld::Table::moveRecords);

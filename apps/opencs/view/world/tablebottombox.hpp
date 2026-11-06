@@ -89,6 +89,9 @@ namespace CSVWorld
         ///< Request owner of this box to focus the just created \a id. The owner may
         /// ignore this request.
 
+        void statusChanged(const QString& status);
+        ///< Emitted when the status text is updated, also while the status bar is hidden.
+
     private slots:
 
         void requestDone();

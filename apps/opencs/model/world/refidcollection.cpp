@@ -1,6 +1,8 @@
 #include "refidcollection.hpp"
 
 #include <algorithm>
+#include <initializer_list>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string_view>
@@ -42,6 +44,16 @@ CSMWorld::RefIdColumn::RefIdColumn(int columnId, Display displayType, int flag, 
 bool CSMWorld::RefIdColumn::isEditable() const
 {
     return mEditable;
+}
+
+std::vector<CSMWorld::UniversalId::Type> CSMWorld::RefIdColumn::getRecordTypes() const
+{
+    return mRecordTypes;
+}
+
+void CSMWorld::RefIdColumn::addRecordType(UniversalId::Type type)
+{
+    mRecordTypes.push_back(type);
 }
 
 bool CSMWorld::RefIdColumn::isUserEditable() const
@@ -486,39 +498,67 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemType, Display_Boolean);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemChanceNone, Display_UnsignedInteger8);
 
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Activator, new NameRefIdAdapter<ESM::Activator>(UniversalId::Type_Activator, nameColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Potion, new PotionRefIdAdapter(potionColumns, autoCalc)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Apparatus,
-        new ApparatusRefIdAdapter(inventoryColumns, apparatusType, toolsColumns.mQuality)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Armor, new ArmorRefIdAdapter(enchantableColumns, armorType, health, armor, partRef)));
-    mAdapters.insert(
-        std::make_pair(UniversalId::Type_Book, new BookRefIdAdapter(enchantableColumns, bookType, skill, text)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Clothing, new ClothingRefIdAdapter(enchantableColumns, clothingType, partRef)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Container,
-        new ContainerRefIdAdapter(nameColumns, weightCapacity, organic, respawn, content)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Creature, new CreatureRefIdAdapter(creatureColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Door, new DoorRefIdAdapter(nameColumns, openSound, closeSound)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Ingredient, new IngredientRefIdAdapter(ingredientColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_CreatureLevelledList,
+    // Each adapter also marks the columns it uses with its record type
+    std::map<const RefIdColumn*, std::vector<UniversalId::Type>> columnTypes;
+    const auto addAdapter = [&](UniversalId::Type type, RefIdAdapter* adapter, const auto& columns,
+                                std::initializer_list<const RefIdColumn*> extraColumns = {}) {
+        mAdapters.emplace(type, adapter);
+
+        std::vector<const RefIdColumn*> used(extraColumns);
+        columns.getColumns(used);
+        for (const RefIdColumn* column : used)
+        {
+            if (column == nullptr)
+                continue;
+
+            std::vector<UniversalId::Type>& types = columnTypes[column];
+            if (types.empty() || types.back() != type)
+                types.push_back(type);
+        }
+    };
+
+    addAdapter(UniversalId::Type_Activator,
+        new NameRefIdAdapter<ESM::Activator>(UniversalId::Type_Activator, nameColumns), nameColumns);
+    addAdapter(UniversalId::Type_Potion, new PotionRefIdAdapter(potionColumns, autoCalc), potionColumns, { autoCalc });
+    addAdapter(UniversalId::Type_Apparatus,
+        new ApparatusRefIdAdapter(inventoryColumns, apparatusType, toolsColumns.mQuality), inventoryColumns,
+        { apparatusType, toolsColumns.mQuality });
+    addAdapter(UniversalId::Type_Armor, new ArmorRefIdAdapter(enchantableColumns, armorType, health, armor, partRef),
+        enchantableColumns, { armorType, health, armor, partRef });
+    addAdapter(UniversalId::Type_Book, new BookRefIdAdapter(enchantableColumns, bookType, skill, text),
+        enchantableColumns, { bookType, skill, text });
+    addAdapter(UniversalId::Type_Clothing, new ClothingRefIdAdapter(enchantableColumns, clothingType, partRef),
+        enchantableColumns, { clothingType, partRef });
+    addAdapter(UniversalId::Type_Container,
+        new ContainerRefIdAdapter(nameColumns, weightCapacity, organic, respawn, content), nameColumns,
+        { weightCapacity, organic, respawn, content });
+    addAdapter(UniversalId::Type_Creature, new CreatureRefIdAdapter(creatureColumns), creatureColumns);
+    addAdapter(UniversalId::Type_Door, new DoorRefIdAdapter(nameColumns, openSound, closeSound), nameColumns,
+        { openSound, closeSound });
+    addAdapter(UniversalId::Type_Ingredient, new IngredientRefIdAdapter(ingredientColumns), ingredientColumns);
+    addAdapter(UniversalId::Type_CreatureLevelledList,
         new LevelledListRefIdAdapter<ESM::CreatureLevList>(
-            UniversalId::Type_CreatureLevelledList, creatureLevListColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_ItemLevelledList,
-        new LevelledListRefIdAdapter<ESM::ItemLevList>(UniversalId::Type_ItemLevelledList, itemLevListColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Light, new LightRefIdAdapter(lightColumns)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Lockpick, new ToolRefIdAdapter<ESM::Lockpick>(UniversalId::Type_Lockpick, toolsColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Miscellaneous, new MiscRefIdAdapter(inventoryColumns, key)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Npc, new NpcRefIdAdapter(npcColumns)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Probe, new ToolRefIdAdapter<ESM::Probe>(UniversalId::Type_Probe, toolsColumns)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Repair, new ToolRefIdAdapter<ESM::Repair>(UniversalId::Type_Repair, toolsColumns)));
-    mAdapters.insert(std::make_pair(
-        UniversalId::Type_Static, new ModelRefIdAdapter<ESM::Static>(UniversalId::Type_Static, modelColumns)));
-    mAdapters.insert(std::make_pair(UniversalId::Type_Weapon, new WeaponRefIdAdapter(weaponColumns)));
+            UniversalId::Type_CreatureLevelledList, creatureLevListColumns),
+        creatureLevListColumns);
+    addAdapter(UniversalId::Type_ItemLevelledList,
+        new LevelledListRefIdAdapter<ESM::ItemLevList>(UniversalId::Type_ItemLevelledList, itemLevListColumns),
+        itemLevListColumns);
+    addAdapter(UniversalId::Type_Light, new LightRefIdAdapter(lightColumns), lightColumns);
+    addAdapter(UniversalId::Type_Lockpick,
+        new ToolRefIdAdapter<ESM::Lockpick>(UniversalId::Type_Lockpick, toolsColumns), toolsColumns);
+    addAdapter(UniversalId::Type_Miscellaneous, new MiscRefIdAdapter(inventoryColumns, key), inventoryColumns, { key });
+    addAdapter(UniversalId::Type_Npc, new NpcRefIdAdapter(npcColumns), npcColumns);
+    addAdapter(
+        UniversalId::Type_Probe, new ToolRefIdAdapter<ESM::Probe>(UniversalId::Type_Probe, toolsColumns), toolsColumns);
+    addAdapter(UniversalId::Type_Repair, new ToolRefIdAdapter<ESM::Repair>(UniversalId::Type_Repair, toolsColumns),
+        toolsColumns);
+    addAdapter(UniversalId::Type_Static, new ModelRefIdAdapter<ESM::Static>(UniversalId::Type_Static, modelColumns),
+        modelColumns);
+    addAdapter(UniversalId::Type_Weapon, new WeaponRefIdAdapter(weaponColumns), weaponColumns);
+
+    for (RefIdColumn& column : mColumns)
+        for (UniversalId::Type type : columnTypes[&column])
+            column.addRecordType(type);
 }
 
 CSMWorld::RefIdCollection::~RefIdCollection()

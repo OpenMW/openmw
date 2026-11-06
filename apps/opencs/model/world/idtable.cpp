@@ -86,6 +86,14 @@ QVariant CSMWorld::IdTable::headerData(int section, Qt::Orientation orientation,
     if (role == ColumnBase::Role_ColumnId)
         return getColumnId(section);
 
+    if (role == ColumnBase::Role_RecordTypes)
+    {
+        QVariantList types;
+        for (UniversalId::Type type : mIdCollection->getColumn(section).getRecordTypes())
+            types.append(static_cast<int>(type));
+        return types;
+    }
+
     return QVariant();
 }
 

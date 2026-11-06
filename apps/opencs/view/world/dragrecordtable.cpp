@@ -48,6 +48,22 @@ void CSVWorld::DragRecordTable::setEditLock(bool locked)
     mEditLock = locked;
 }
 
+void CSVWorld::DragRecordTable::setColumnAvailable(int column, bool available)
+{
+    if (available)
+        mUnavailableColumns.erase(column);
+    else
+    {
+        mUnavailableColumns.insert(column);
+        setColumnHidden(column, true);
+    }
+}
+
+bool CSVWorld::DragRecordTable::isColumnAvailable(int column) const
+{
+    return !mUnavailableColumns.contains(column);
+}
+
 void CSVWorld::DragRecordTable::dragEnterEvent(QDragEnterEvent* event)
 {
     event->acceptProposedAction();

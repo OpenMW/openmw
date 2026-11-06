@@ -51,6 +51,9 @@ namespace CSVWorld
         auto* menu = new QMenu(this);
         for (int i = 0; i < table.model()->columnCount(); ++i)
         {
+            if (!table.isColumnAvailable(i))
+                continue;
+
             const auto& name = table.model()->headerData(i, Qt::Horizontal, Qt::DisplayRole);
             QAction* action{ new QAction(name.toString(), this) };
             action->setCheckable(true);
