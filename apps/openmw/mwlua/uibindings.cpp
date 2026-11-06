@@ -174,7 +174,7 @@ namespace MWLua
 
         api["create"]
             = [luaManager = context.mLuaManager, menu](const sol::table& layout, sol::optional<sol::table> options) {
-                  auto element = LuaUi::Element::make(layout, menu, options);
+                  auto element = LuaUi::Element::make(layout, menu, options, luaManager->uiResourceManager());
                   luaManager->addAction([element] { element->create(); }, "Create UI");
                   return element;
               };
@@ -371,19 +371,27 @@ namespace MWLua
                     std::string(cursor->mPath), static_cast<int>(cursor->mSize.x), static_cast<int>(cursor->mSize.y),
                     static_cast<int>(cursor->mHotspot.x), static_cast<int>(cursor->mHotspot.y),
                     -cursor->mRotation * 180.0 / std::numbers::pi);
+                auto updateCursors = [](LuaUi::Element* element) {
+                    if (element->mRoot)
+                        element->mRoot->updateCursors();
+                };
+                LuaUi::Element::forEach(true, updateCursors);
+                LuaUi::Element::forEach(false, updateCursors);
+                LuaUi::WidgetExtension::refreshCursor();
             });
             return cursor;
         };
 
         api["setCursor"]
             = [luaManager = context.mLuaManager](sol::optional<std::shared_ptr<LuaUi::CursorResource>> cursor) {
-            luaManager->addAction([cursor = std::move(cursor)] {
+                  luaManager->addAction([cursor = std::move(cursor)] {
                       MWBase::Environment::get().getWindowManager()->setLuaCursorOverride(
                           cursor ? (*cursor)->resourceName() : "");
-            });
-        };
-        api["getCursor"] = [luaManager = context.mLuaManager, windowManager]() {
-            return luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
+                  });
+              };
+        api["getCursor"] = [luaManager = context.mLuaManager, windowManager, menu]() {
+            auto cursor = luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
+            return cursor && (!menu || cursor->mPersistent) ? cursor : nullptr;
         };
 
         api["screenSize"] = []() {
