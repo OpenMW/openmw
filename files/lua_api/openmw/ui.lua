@@ -388,7 +388,13 @@
 
 ---
 -- Register a hardware cursor backed by a texture in the virtual filesystem. Use the result as a widget's `props.cursor`, or pass it to @{#(ui).setCursor} to override all widget cursors.
--- Repeated calls with the same options will return the same CursorResource if it already has been registered.
+-- Registering the same name again replaces the cursor in the current Lua context (MENU or PLAYER), including for existing widgets and overrides.
+-- Cursor resources compare equal when their names and Lua contexts match.
+-- MENU cursors are also available to PLAYER layouts by name, unless overridden by a PLAYER registration.
+-- MENU cursors persist when starting a new game or loading a saved game; PLAYER cursors are cleared.
+-- A full Lua reload clears both contexts and reruns the MENU scripts to register their cursors again.
+-- OpenMW registers `arrow`, `hresize`, `vresize`, `dresize`, `dresize2`, and `drop_ground` in the MENU context.
+-- A widget's string `props.pointer` can refer to a registered cursor by name, with MENU registrations as a fallback in PLAYER layouts.
 -- @function [parent=#ui] cursor
 -- @param #CursorResourceOptions options
 -- @return #CursorResource
