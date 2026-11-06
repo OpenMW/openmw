@@ -155,9 +155,6 @@ namespace SDLUtil
     void SDLCursorManager::_createCursorFromResource(std::string_view name, double rotDegrees, osg::Image* image,
         int hotspotX, int hotspotY, int cursorWidth, int cursorHeight)
     {
-        if (mCursorMap.find(name) != mCursorMap.end())
-            return;
-
         try
         {
             auto surface = decompress(image, rotDegrees, cursorWidth, cursorHeight);
@@ -167,7 +164,17 @@ namespace SDLUtil
             if (curs == nullptr)
                 throw std::runtime_error(std::string("Failed to create cursor: ") + SDL_GetError());
 
-            mCursorMap.emplace(name, curs);
+            // refresh selected cursor after creation and replacement
+            auto [it, inserted] = mCursorMap.try_emplace(std::string(name), curs);
+            SDL_Cursor* previous = nullptr;
+            if (!inserted)
+            {
+                previous = it->second;
+                it->second = curs;
+            }
+            _setGUICursor(mCurrentCursor);
+            if (previous)
+                SDL_FreeCursor(previous);
         }
         catch (std::exception& e)
         {
