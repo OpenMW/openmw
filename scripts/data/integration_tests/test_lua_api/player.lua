@@ -7,6 +7,54 @@ local types = require('openmw.types')
 local nearby = require('openmw.nearby')
 local camera = require('openmw.camera')
 local matchers = require('matchers')
+local ui = require('openmw.ui')
+
+testing.registerLocalTest('PLAYER layouts use MENU cursors', function()
+    local previousMode = ui.getCursorMode()
+    local previousPosition = ui.getCursorPosition()
+    local element = ui.create {
+        type = ui.TYPE.Widget,
+        layer = 'Debug',
+        props = { size = util.vector2(100, 100), pointer = 'hresize' },
+        content = ui.content {
+            { type = ui.TYPE.Widget, props = { size = util.vector2(100, 100) } },
+        },
+    }
+    ui.setCursor(nil)
+    ui.setCursorMode(ui.CursorMode.FREE)
+    ui.setCursorPosition(util.vector2(20, 20))
+    coroutine.yield()
+
+    local menuCursor = ui.getCursor()
+    testing.expectEqual(menuCursor.name, 'hresize')
+    testing.expectEqual(menuCursor.hotspot, util.vector2(16, 14))
+
+    local playerCursor = ui.cursor {
+        name = 'hresize',
+        path = 'textures/omw_mouse_emulation_cursor.dds',
+        size = util.vector2(32, 32),
+        hotspot = util.vector2(1, 1),
+    }
+    coroutine.yield()
+    -- Existing layouts switch to the PLAYER override without an explicit update.
+    testing.expectEqual(ui.getCursor(), playerCursor)
+    testing.expectNotEqual(playerCursor, menuCursor)
+
+    -- A MENU resource obtained by PLAYER can also be used directly
+    element.layout.props.cursor = menuCursor
+    element:update()
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), menuCursor)
+    ui.setCursor(menuCursor)
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), menuCursor)
+
+    element:destroy()
+    ui.setCursor(nil)
+    ui.setCursorPosition(previousPosition)
+    ui.setCursorMode(previousMode)
+    coroutine.yield()
+end)
 
 types.Player.setControlSwitch(self, types.Player.CONTROL_SWITCH.Controls, false)
 types.Player.setControlSwitch(self, types.Player.CONTROL_SWITCH.Fighting, false)
