@@ -4,6 +4,7 @@
 #include <QCloseEvent>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QOpenGLWidget>
 #include <QPointer>
 #include <QScreen>
 #include <QScrollArea>
@@ -559,6 +560,11 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, int tot
     int height = std::max(windows["default-height"].toInt(), 300);
 
     resize(width, height);
+
+    // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
+    // the window and makes it blink when the first 3D view (e.g. a preview) is added to it.
+    QOpenGLWidget* openGLPlaceholder = new QOpenGLWidget(this);
+    openGLPlaceholder->hide();
 
     mSubViewWindow.setDockOptions(QMainWindow::AllowNestedDocks);
 
