@@ -69,7 +69,7 @@ namespace LuaUi
             {
                 do
                     data.mName = "lua_cursor_" + std::to_string(++mNextCursorId);
-                while (mCursors.contains(data.resourceName()));
+                while (findCursor(data.mName, data.mPersistent));
             }
             auto cursor = std::make_shared<CursorResource>(std::move(data));
             mCursors.insert_or_assign(cursor->resourceName(), cursor);
@@ -101,6 +101,16 @@ namespace LuaUi
             if (auto it = mCursors.find(std::string(name)); it != mCursors.end())
                 return it->second;
             return nullptr;
+        }
+
+        std::shared_ptr<CursorResource> findCursor(std::string_view name, bool menu) const
+        {
+            if (!menu)
+            {
+                if (auto cursor = findCursor(CursorResource::resourceName(name, false)))
+                    return cursor;
+            }
+            return findCursor(CursorResource::resourceName(name, true));
         }
 
         void clear()
