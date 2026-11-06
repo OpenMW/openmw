@@ -61,6 +61,21 @@ testing.registerMenuTest('named cursors', function()
     coroutine.yield()
     testing.expectEqual(ui.getCursor(), anonymous)
 
+    -- MyGUI must also remember the new cursor when focus movess to a widget with the previous cursor.
+    local otherElement = ui.create {
+        type = ui.TYPE.Widget,
+        layer = 'Debug',
+        props = {
+            position = util.vector2(150, 0),
+            size = util.vector2(100, 100),
+            pointer = original.name,
+        },
+    }
+    ui.setCursorPosition(util.vector2(170, 20))
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), replacement)
+
+    otherElement:destroy()
     element:destroy()
     ui.setCursorPosition(previousPosition)
     ui.setCursorMode(previousMode)

@@ -9,7 +9,6 @@
 #include <ranges>
 
 #include <MyGUI_InputManager.h>
-#include <MyGUI_PointerManager.h>
 
 namespace
 {
@@ -394,9 +393,13 @@ namespace LuaUi
 
     void WidgetExtension::refreshCursor()
     {
-        MyGUI::Widget* focused = MyGUI::InputManager::getInstance().getMouseFocusWidget();
-        if (WidgetExtension* extension = dynamic_cast<WidgetExtension*>(focused))
-            MyGUI::PointerManager::getInstance().setPointer(extension->mCursor);
+        auto& inputManager = MyGUI::InputManager::getInstance();
+        MyGUI::Widget* focused = inputManager.getMouseFocusWidget();
+        if (dynamic_cast<WidgetExtension*>(focused))
+        {
+            // setPointer alone does not update MyGUI's cached cursor name or notify the hardware cursor
+            inputManager.eventChangeMouseFocus(focused);
+        }
     }
 
     void WidgetExtension::updateChildrenCoord()
