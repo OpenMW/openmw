@@ -69,7 +69,7 @@ namespace LuaUi
             {
                 do
                     data.mName = "lua_cursor_" + std::to_string(++mNextCursorId);
-                while (findCursor(data.mName, data.mPersistent));
+                while (findCursor(data.mName, false));
             }
             auto cursor = std::make_shared<CursorResource>(std::move(data));
             mCursors.insert_or_assign(cursor->resourceName(), cursor);
