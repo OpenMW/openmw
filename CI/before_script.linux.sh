@@ -5,31 +5,69 @@ set -xeo pipefail
 BUILD_DIR_SUFFIX=""
 USE_CCACHE=""
 GENERATOR=""
+OPENMW_BUILD_BULLET=""
+OPENMW_BUILD_OSG=""
+OPENMW_BUILD_MYGUI=""
+OPENMW_BUILD_RECASTNAVIGATION=""
+OPENMW_BUILD_SQLITE3=""
 
-while getopts CB:G: ARG
-do
-    case $ARG in
-        C )
-            USE_CCACHE=true ;;
-        G )
-            GENERATOR="$OPTARG"
-            ;;
-        B )
-            BUILD_DIR_SUFFIX="$OPTARG"
-            ;;
-        * )
-            cat <<EOF
-Usage: $0 [-CBG]
+usage() {
+    cat <<EOF
+Usage: $0 [options]
 Options:
-        -C
-                Use ccache.
-        -B <your string here>
-                Suffix for build directory
-        -G <your string here>
-                What generator to use, e.g. Ninja
+    -C, --ccache
+            Use ccache.
+    -B, --build-dir-suffix <string>
+            Suffix for build directory.
+    -G, --generator <string>
+            What generator to use, e.g. Ninja.
+        --build-bullet
+            Build Bullet from source.
+        --build-osg
+            Build OSG from source.
+        --build-recastnavigation
+            Build recastnavigation from source.
+        --build-mygui
+            Build MyGUI from source.
+        --build-sqlite3
+            Build sqlite3 from source.
+    -h, --help
+            Show this help.
 EOF
-            exit 1
-            ;;
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -C|--ccache)
+            USE_CCACHE=true; shift ;;
+        -B|--build-dir-suffix)
+            [[ $# -ge 2 ]] || { echo "$1 requires an argument" >&2; usage >&2; exit 1; }
+            BUILD_DIR_SUFFIX="$2"; shift 2 ;;
+        --build-dir-suffix=*)
+            BUILD_DIR_SUFFIX="${1#*=}"; shift ;;
+        -G|--generator)
+            [[ $# -ge 2 ]] || { echo "$1 requires an argument" >&2; usage >&2; exit 1; }
+            GENERATOR="$2"; shift 2 ;;
+        --generator=*)
+            GENERATOR="${1#*=}"; shift ;;
+        --build-bullet)
+            OPENMW_BUILD_BULLET=true; shift ;;
+        --build-osg)
+            OPENMW_BUILD_OSG=true; shift ;;
+        --build-mygui)
+            OPENMW_BUILD_MYGUI=true; shift ;;
+        --build-recastnavigation)
+            OPENMW_BUILD_RECASTNAVIGATION=true; shift ;;
+        --build-sqlite3)
+            OPENMW_BUILD_SQLITE3=true; shift ;;
+        -h|--help)
+            usage; exit 0 ;;
+        --)
+            shift; break ;;
+        -*)
+            echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
+        *)
+            break ;;
     esac
 done
 
@@ -82,13 +120,33 @@ else
     )
 fi
 
-if [[ $CI_OPENMW_USE_STATIC_DEPS ]]; then
+if [[ $OPENMW_BUILD_SQLITE3 ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_SQLITE3=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_RECASTNAVIGATION ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_MYGUI ]]; then
     CMAKE_CONF_OPTS+=(
         -DOPENMW_USE_SYSTEM_MYGUI=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_OSG ]]; then
+    CMAKE_CONF_OPTS+=(
         -DOPENMW_USE_SYSTEM_OSG=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_BULLET ]]; then
+    CMAKE_CONF_OPTS+=(
         -DOPENMW_USE_SYSTEM_BULLET=OFF
-        -DOPENMW_USE_SYSTEM_SQLITE3=OFF
-        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     )
 fi

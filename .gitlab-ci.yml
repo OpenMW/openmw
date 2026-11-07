@@ -508,15 +508,13 @@ Fedora_GCC_Ninja_FetchContent_Static_Deps:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C -G Ninja
+    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation --build-sqlite3
     - cd build
     - cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
     - find . | grep '\.o$' | xargs rm -f
     - cmake --install .
     - ccache -svv
-    - find * -type f | grep -v -e 'CMakeCache\.txt$' -e 'build\.log' | xargs rm -f
   variables:
-    CI_OPENMW_USE_STATIC_DEPS: 1
     CC: gcc
     CXX: g++
     CXXFLAGS: -O0
@@ -527,6 +525,7 @@ Fedora_GCC_Ninja_FetchContent_Static_Deps:
   artifacts:
     paths:
       - "build/build.log"
+      - "**/*.ninja_log"
       - "**/CMakeCache.txt"
 
 Ubuntu_Clang:
