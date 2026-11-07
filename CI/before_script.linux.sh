@@ -9,7 +9,6 @@ OPENMW_BUILD_BULLET=""
 OPENMW_BUILD_OSG=""
 OPENMW_BUILD_MYGUI=""
 OPENMW_BUILD_RECASTNAVIGATION=""
-OPENMW_BUILD_SQLITE3=""
 
 usage() {
     cat <<EOF
@@ -29,8 +28,6 @@ Options:
             Build recastnavigation from source.
         --build-mygui
             Build MyGUI from source.
-        --build-sqlite3
-            Build sqlite3 from source.
     -h, --help
             Show this help.
 EOF
@@ -58,8 +55,6 @@ while [[ $# -gt 0 ]]; do
             OPENMW_BUILD_MYGUI=true; shift ;;
         --build-recastnavigation)
             OPENMW_BUILD_RECASTNAVIGATION=true; shift ;;
-        --build-sqlite3)
-            OPENMW_BUILD_SQLITE3=true; shift ;;
         -h|--help)
             usage; exit 0 ;;
         --)
@@ -117,12 +112,6 @@ else
         -DBUILD_SHARED_LIBS="${BUILD_SHARED_LIBS:-OFF}"
         -DUSE_SYSTEM_TINYXML=ON
         -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=ON
-    )
-fi
-
-if [[ $OPENMW_BUILD_SQLITE3 ]]; then
-    CMAKE_CONF_OPTS+=(
-        -DOPENMW_USE_SYSTEM_SQLITE3=OFF
     )
 fi
 

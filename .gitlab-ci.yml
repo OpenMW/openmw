@@ -481,14 +481,14 @@ Ubuntu_GCC_tests_coverage:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
-Fedora_GCC_Ninja_FetchContent_Static_Deps:
+Fedora_GCC_Ninja:
   tags: [saas-linux-medium-amd64]
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: build
   image: fedora:latest
   cache:
-    key: Fedora_GCC_Ninja_FetchContent_Static_Deps.v1.$CI_COMMIT_REF_PROTECTED
+    key: Fedora_GCC_Ninja.v1.$CI_COMMIT_REF_PROTECTED
     paths:
       - ccache/
       - build/extern/fetched/
@@ -508,7 +508,7 @@ Fedora_GCC_Ninja_FetchContent_Static_Deps:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation --build-sqlite3
+    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation
     - cd build
     - cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
     - find . | grep '\.o$' | xargs rm -f
