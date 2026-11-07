@@ -4,46 +4,33 @@ set -xeo pipefail
 
 BUILD_DIR_SUFFIX=""
 USE_CCACHE=""
+GENERATOR=""
 
-while [ $# -gt 0 ]; do
-    ARGSTR=$1
-    shift
-
-    if [ "${ARGSTR:0:1}" != "-" ]; then
-        echo "Unknown argument $ARGSTR"
-        echo "Try '$0 -h'"
-        exit 1
-    fi
-
-    for (( i=1; i<${#ARGSTR}; i++ )); do
-        ARG=${ARGSTR:$i:1}
-        case $ARG in
-            B )
-                BUILD_DIR_SUFFIX=$1
-                shift ;;
-            C )
-                USE_CCACHE=true ;;
-
-            h )
-                cat <<EOF
-Usage: $0 [-Ch]
+while getopts CB:G: ARG
+do
+    case $ARG in
+        C )
+            USE_CCACHE=true ;;
+        G )
+            GENERATOR="$OPTARG"
+            ;;
+        B )
+            BUILD_DIR_SUFFIX="$OPTARG"
+            ;;
+        * )
+            cat <<EOF
+Usage: $0 [-CBG]
 Options:
-    -B <your string here>
-        Suffix for build directory
-    -C
-        Use ccache.
-    -h
-        Show this message.
+        -C
+                Use ccache.
+        -B <your string here>
+                Suffix for build directory
+        -G <your string here>
+                What generator to use, e.g. Ninja
 EOF
-                exit 0
-                ;;
-
-            * )
-                echo "Unknown argument $ARG."
-                echo "Try '$0 -h'"
-                exit 1 ;;
-        esac
-    done
+            exit 1
+            ;;
+    esac
 done
 
 # setup our basic cmake build options
@@ -113,12 +100,6 @@ if [[ -n $USE_CCACHE ]]; then
     )
 fi
 
-if [[ $USE_NINJA ]]; then
-    CMAKE_CONF_OPTS+=(
-        -G Ninja
-    )
-fi
-
 if [[ $CI_CLANG_TIDY ]]; then
     CMAKE_CONF_OPTS+=(
         -DCMAKE_CXX_CLANG_TIDY=${CMAKE_CXX_CLANG_TIDY}
@@ -154,6 +135,12 @@ fi
 if [[ "${CUSTOM_CPACK_LABEL}" ]]; then
     CMAKE_CONF_OPTS+=(
         -DCUSTOM_CPACK_LABEL="${CUSTOM_CPACK_LABEL}"
+    )
+fi
+
+if [[ "${GENERATOR}" ]]; then
+    CMAKE_CONF_OPTS+=(
+        -G "${GENERATOR}"
     )
 fi
 
