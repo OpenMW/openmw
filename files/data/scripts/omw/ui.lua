@@ -10,6 +10,8 @@ local WINDOW = ui._getAllWindowIds()
 local replacedWindows = {}
 local hiddenWindows = {}
 local modeStack = {}
+local hiddenFor = nil   -- mode hiddenWindows was last computed for
+local lastWindows = {}  -- mode -> last options.windows, re-applied when the mode is re-entered
 
 local modePause = {}
 for _, mode in pairs(MODE) do
@@ -60,6 +62,8 @@ end
 local function setMode(mode, options)
     local function impl()
         updateHidden(mode, options)
+        hiddenFor = mode
+        lastWindows[mode] = options and options.windows or nil
         ui._setUiModeStack({mode}, options and options.target)
     end
     if mode then
@@ -74,6 +78,8 @@ end
 local function addMode(mode, options)
     local function impl()
         updateHidden(mode, options)
+        hiddenFor = mode
+        lastWindows[mode] = options and options.windows or nil
         ui._setUiModeStack(modeStack, options and options.target)
     end
     modeStack[#modeStack + 1] = mode
@@ -99,10 +105,21 @@ local function removeMode(mode)
 end
 
 local oldMode = nil
-local function onUiModeChanged(changedByLua, arg)
+-- `changedByLua` is passed from engine as 1st parameter - leave it for compatibility
+local function onUiModeChanged(_, arg)
     local newStack = ui._getUiModeStack()
     for i = 1, math.max(#modeStack, #newStack) do
         modeStack[i] = newStack[i]
+    end
+    -- forget whitelists of modes that are no longer active
+    local active = {}
+    for _, m in pairs(modeStack) do
+        active[m] = true
+    end
+    for m in pairs(lastWindows) do
+        if not active[m] then
+            lastWindows[m] = nil
+        end
     end
     for w, state in pairs(replacedWindows) do
         if state.visible then
@@ -112,8 +129,10 @@ local function onUiModeChanged(changedByLua, arg)
     end
     local mode = newStack[#newStack]
     if mode then
-        if not changedByLua then
-            updateHidden(mode)
+        if hiddenFor ~= mode then
+            hiddenFor = mode
+            local remembered = lastWindows[mode]
+            updateHidden(mode, remembered and { windows = remembered } or nil)
         end
         for _, w in pairs(ui._getAllowedWindows(mode)) do
             local state = replacedWindows[w]
