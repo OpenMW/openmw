@@ -508,7 +508,7 @@ Fedora_GCC_Ninja_FetchContent_Static_Deps:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C
+    - CI/before_script.linux.sh -C -G Ninja
     - cd build
     - cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
     - find . | grep '\.o$' | xargs rm -f
@@ -523,7 +523,6 @@ Fedora_GCC_Ninja_FetchContent_Static_Deps:
     CCACHE_SIZE: 3G
     CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
     OPENMW_CXX_FLAGS: ""
-    USE_NINJA: 1
   timeout: 3h
   artifacts:
     paths:
