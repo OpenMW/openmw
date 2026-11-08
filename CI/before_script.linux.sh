@@ -33,38 +33,52 @@ Options:
 EOF
 }
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        -C|--ccache)
-            USE_CCACHE=true; shift ;;
-        -B|--build-dir-suffix)
-            [[ $# -ge 2 ]] || { echo "$1 requires an argument" >&2; usage >&2; exit 1; }
-            BUILD_DIR_SUFFIX="$2"; shift 2 ;;
-        --build-dir-suffix=*)
-            BUILD_DIR_SUFFIX="${1#*=}"; shift ;;
-        -G|--generator)
-            [[ $# -ge 2 ]] || { echo "$1 requires an argument" >&2; usage >&2; exit 1; }
-            GENERATOR="$2"; shift 2 ;;
-        --generator=*)
-            GENERATOR="${1#*=}"; shift ;;
-        --build-bullet)
-            OPENMW_BUILD_BULLET=true; shift ;;
-        --build-osg)
-            OPENMW_BUILD_OSG=true; shift ;;
-        --build-mygui)
-            OPENMW_BUILD_MYGUI=true; shift ;;
-        --build-recastnavigation)
-            OPENMW_BUILD_RECASTNAVIGATION=true; shift ;;
-        -h|--help)
-            usage; exit 0 ;;
-        --)
-            shift; break ;;
-        -*)
-            echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
-        *)
-            break ;;
+exit_with_error() { echo "$*" >&2; usage >&2; exit 1; }
+
+while getopts ':CB:G:h-:' opt; do
+    if [[ $opt == - ]]; then
+        long=${OPTARG%%=*}
+        if [[ $OPTARG == *=* ]]; then
+            OPTARG=${OPTARG#*=}; has_val=1
+        else
+            OPTARG=; has_val=0
+        fi
+
+        case $long in
+            ccache)                 opt=C ;;
+            build-dir-suffix)       opt=B ;;
+            generator)              opt=G ;;
+            help)                   opt=h ;;
+            build-bullet|build-osg|build-mygui|build-recastnavigation)
+                                    opt=$long ;;
+            *) exit_with_error "Unknown option: --$long" ;;
+        esac
+
+        if [[ $opt == [BG] ]]; then
+            if (( has_val == 0 )); then
+                (( OPTIND <= $# )) || exit_with_error "--$long requires an argument"
+                OPTARG=${!OPTIND}
+                OPTIND=$((OPTIND + 1))
+            fi
+        elif (( has_val )); then
+            exit_with_error "--$long does not take an argument"
+        fi
+    fi
+
+    case $opt in
+        C)  USE_CCACHE=true ;;
+        B)  BUILD_DIR_SUFFIX=$OPTARG ;;
+        G)  GENERATOR=$OPTARG ;;
+        build-bullet)           OPENMW_BUILD_BULLET=true ;;
+        build-osg)              OPENMW_BUILD_OSG=true ;;
+        build-mygui)            OPENMW_BUILD_MYGUI=true ;;
+        build-recastnavigation) OPENMW_BUILD_RECASTNAVIGATION=true ;;
+        h)  usage; exit 0 ;;
+        :)  exit_with_error "-$OPTARG requires an argument" ;;   # silent-mode missing arg
+        \?) exit_with_error "Unknown option: -$OPTARG" ;;
     esac
 done
+shift $((OPTIND - 1))
 
 # setup our basic cmake build options
 declare -a CMAKE_CONF_OPTS=(
