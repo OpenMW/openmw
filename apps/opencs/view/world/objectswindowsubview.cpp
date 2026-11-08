@@ -438,7 +438,8 @@ bool CSVWorld::ObjectsWindowSubView::event(QEvent* event)
 bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 {
     // A record creator opens and closes by itself
-    if ((event->type() == QEvent::Show || event->type() == QEvent::Hide)
+    if ((event->type() == QEvent::Show || event->type() == QEvent::Hide || event->type() == QEvent::ShowToParent
+            || event->type() == QEvent::HideToParent)
         && dynamic_cast<TableBottomBox*>(object) != nullptr)
     {
         updateBottomRow();
