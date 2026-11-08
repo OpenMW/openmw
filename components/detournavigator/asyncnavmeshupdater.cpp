@@ -404,8 +404,11 @@ namespace DetourNavigator
             listener->setLabel("#{OMWEngine:BuildingNavigationMesh}");
             listener->setProgressRange(maxProgress);
         }
-        while (!mDone.wait_for(lock, std::chrono::milliseconds(20), isDone))
+        while (true)
         {
+            mDone.wait_for(lock, std::chrono::milliseconds(20));
+            if (isDone())
+                break;
             if (listener == nullptr)
                 continue;
             if (maxProgress < jobsLeft)
