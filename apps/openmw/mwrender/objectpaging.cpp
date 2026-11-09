@@ -1,5 +1,6 @@
 #include "objectpaging.hpp"
 
+#include <algorithm>
 #include <limits>
 #include <unordered_map>
 #include <vector>
@@ -472,8 +473,14 @@ namespace MWRender
             ESM::RefNum mRefNum;
             osg::Vec3f mPosition;
             osg::Vec3f mRotation;
-            float mScale;
+            osg::Vec3f mScale;
         };
+
+        // The largest of a reference's scales, for its bound and LOD distances
+        float getMaxScale(const PagedCellRef& ref)
+        {
+            return std::max({ ref.mScale.x(), ref.mScale.y(), ref.mScale.z() });
+        }
 
         PagedCellRef makePagedCellRef(const ESM::CellRef& value)
         {
@@ -482,7 +489,7 @@ namespace MWRender
                 .mRefNum = value.mRefNum,
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
-                .mScale = value.mScale,
+                .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
             };
         }
 
@@ -493,7 +500,7 @@ namespace MWRender
                 .mRefNum = value.mId,
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
-                .mScale = value.mScale,
+                .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
             };
         }
 
@@ -597,7 +604,11 @@ namespace MWRender
                                     continue;
                             }
                         }
-                        refs.insert_or_assign(ref4->mId, makePagedCellRef(*ref4));
+                        PagedCellRef pagedRef = makePagedCellRef(*ref4);
+                        if (type == ESM::REC_TREE4)
+                            pagedRef.mScale = osg::componentMultiply(pagedRef.mScale,
+                                MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj)));
+                        refs.insert_or_assign(ref4->mId, pagedRef);
                     }
                 }
             }
@@ -749,7 +760,8 @@ namespace MWRender
                     continue;
             }
 
-            const float radius2 = cnode->getBound().radius2() * ref.mScale * ref.mScale;
+            const float scale = getMaxScale(ref);
+            const float radius2 = cnode->getBound().radius2() * scale * scale;
             if (radius2 < dSqr * minSize * minSize && !activeGrid)
             {
                 std::lock_guard<std::mutex> lock(mSizeCacheMutex);
@@ -760,7 +772,7 @@ namespace MWRender
             const auto emplaced = nodes.emplace(std::move(cnode), InstanceList());
             if (emplaced.second)
             {
-                analyzeVisitor.mDistances = lodDistances / ref.mScale;
+                analyzeVisitor.mDistances = lodDistances / scale;
                 const osg::Node* const nodePtr = emplaced.first->first.get();
                 // const-trickery required because there is no const version of NodeVisitor
                 const_cast<osg::Node*>(nodePtr)->accept(analyzeVisitor);
@@ -798,9 +810,10 @@ namespace MWRender
             for (const PagedCellRef* refPtr : pair.second.mInstances)
             {
                 const PagedCellRef& ref = *refPtr;
+                const float scale = getMaxScale(ref);
 
                 if (!activeGrid && minSizeMerged != minSize
-                    && cnode->getBound().radius2() * ref.mScale * ref.mScale
+                    && cnode->getBound().radius2() * scale * scale
                         < (viewPoint - ref.mPosition).length2() * minSizeMerged * minSizeMerged)
                     continue;
 
@@ -808,7 +821,7 @@ namespace MWRender
                 const osg::Quat nodeAttitude = osg::Quat(ref.mRotation.z(), osg::Vec3f(0, 0, -1))
                     * osg::Quat(ref.mRotation.y(), osg::Vec3f(0, -1, 0))
                     * osg::Quat(ref.mRotation.x(), osg::Vec3f(-1, 0, 0));
-                const osg::Vec3f nodeScale(ref.mScale, ref.mScale, ref.mScale);
+                const osg::Vec3f& nodeScale = ref.mScale;
 
                 osg::ref_ptr<osg::Group> trans;
                 if (merge)
@@ -839,7 +852,7 @@ namespace MWRender
                 // BufferObjects of the original geometry. (ensured by needvbo() in optimizer.cpp)
                 copyop.setCopyFlags(merge ? osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES
                                           : osg::CopyOp::DEEP_COPY_NODES);
-                copyop.mDistances = lodDistances / ref.mScale;
+                copyop.mDistances = lodDistances / scale;
                 copyop.copy(cnode, trans);
 
                 if (activeGrid)

@@ -49,13 +49,16 @@ namespace MWClass
         return info;
     }
 
+    osg::Vec3f ESM4Impl::getTreeModelScale(const ESM4::Tree& tree)
+    {
+        if (!isSpeedTree(tree.mModel.getNormalized()))
+            return osg::Vec3f(1.f, 1.f, 1.f);
+        return osg::Vec3f(tree.mBillboardWidth, tree.mBillboardWidth, tree.mBillboardHeight);
+    }
+
     void ESM4Tree::adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const
     {
-        if (!rendering || !isSpeedTree(getModel(ptr)))
-            return;
-        const ESM4::Tree& tree = *ptr.get<ESM4::Tree>()->mBase;
-        scale.x() *= tree.mBillboardWidth;
-        scale.y() *= tree.mBillboardWidth;
-        scale.z() *= tree.mBillboardHeight;
+        if (rendering)
+            scale = osg::componentMultiply(scale, ESM4Impl::getTreeModelScale(*ptr.get<ESM4::Tree>()->mBase));
     }
 }

@@ -29,6 +29,9 @@ namespace MWClass
             MWPhysics::PhysicsSystem& physics);
         MWGui::ToolTipInfo getToolTipInfo(std::string_view name, int count);
 
+        // A SpeedTree model is drawn as a unit-sized billboard that the tree's billboard size scales
+        osg::Vec3f getTreeModelScale(const ESM4::Tree& tree);
+
         // We don't handle ESM4 player stats yet, so for resolving levelled object we use an arbitrary number.
         constexpr int sDefaultLevel = 5;
 
@@ -137,7 +140,6 @@ namespace MWClass
         }
 
     public:
-        // A SpeedTree model is drawn as a unit-sized billboard that the record's billboard size scales
         void adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const override;
     };
 
