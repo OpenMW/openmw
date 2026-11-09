@@ -149,6 +149,14 @@ namespace MWClass
             }
             return MWWorld::Class::getCorrectedModel(ptr);
         }
+
+    public:
+        // A SpeedTree model is drawn as a unit-sized billboard that the record's billboard size scales
+        void adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const override;
+
+        // The billboard has no collision
+        void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
+            MWPhysics::PhysicsSystem& physics) const override;
     };
 
     // For records with `mFullName` that should be shown as a tooltip.
