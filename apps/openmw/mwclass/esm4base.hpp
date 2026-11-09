@@ -136,27 +136,9 @@ namespace MWClass
         {
         }
 
-        VFS::Path::Normalized getCorrectedModel(const MWWorld::ConstPtr& ptr) const override
-        {
-            VFS::Path::NormalizedView model = getModel(ptr);
-            if (model.empty())
-                return {};
-            static constexpr VFS::Path::ExtensionView spt("spt");
-            if (model.extension() == spt)
-            {
-                static constexpr VFS::Path::NormalizedView prefix("trees");
-                return prefix / VFS::Path::Normalized(model);
-            }
-            return MWWorld::Class::getCorrectedModel(ptr);
-        }
-
     public:
         // A SpeedTree model is drawn as a unit-sized billboard that the record's billboard size scales
         void adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const override;
-
-        // The billboard has no collision
-        void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-            MWPhysics::PhysicsSystem& physics) const override;
     };
 
     // For records with `mFullName` that should be shown as a tooltip.

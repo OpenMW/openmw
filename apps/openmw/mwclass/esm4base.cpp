@@ -58,11 +58,4 @@ namespace MWClass
         scale.y() *= tree.mBillboardWidth;
         scale.z() *= tree.mBillboardHeight;
     }
-
-    void ESM4Tree::insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const
-    {
-        if (!isSpeedTree(getModel(ptr)))
-            ESM4Impl::insertObjectPhysics(ptr, model, rotation, physics);
-    }
 }

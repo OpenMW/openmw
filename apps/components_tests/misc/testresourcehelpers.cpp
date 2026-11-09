@@ -16,6 +16,16 @@ namespace Misc::ResourceHelpers
         constexpr VFS::Path::ExtensionView mp3("mp3");
         constexpr VFS::Path::ExtensionView b("b");
 
+        TEST(MiscResourceHelpersCorrectMeshPath, shouldPrefixWithMeshes)
+        {
+            EXPECT_EQ(correctMeshPath(VFS::Path::NormalizedView("foo/bar.nif")), "meshes/foo/bar.nif");
+        }
+
+        TEST(MiscResourceHelpersCorrectMeshPath, shouldPrefixSpeedTreeModelsWithTrees)
+        {
+            EXPECT_EQ(correctMeshPath(VFS::Path::NormalizedView("foo.spt")), "trees/foo.spt");
+        }
+
         TEST(MiscResourceHelpersCorrectSoundPath, shouldKeepWavExtensionIfExistsInVfs)
         {
             constexpr VFS::Path::NormalizedView path("sound/foo.wav");
