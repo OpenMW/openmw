@@ -521,6 +521,7 @@ Fedora_GCC_Ninja:
     CCACHE_SIZE: 3G
     CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
     OPENMW_CXX_FLAGS: ""
+    CMAKE_POLICY_VERSION_MINIMUM: 3.5
   timeout: 3h
   artifacts:
     paths:
