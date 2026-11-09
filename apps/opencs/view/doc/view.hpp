@@ -56,7 +56,6 @@ namespace CSVDoc
         QMainWindow mSubViewWindow;
         GlobalDebugProfileMenu* mGlobalDebugProfileMenu;
         QScrollArea* mScroll;
-        bool mScrollbarOnly;
 
     private:
         void closeEvent(QCloseEvent* event) override;
@@ -97,8 +96,9 @@ namespace CSVDoc
         /// User preference function
         void resizeViewHeight(int height);
 
-        void updateScrollbar();
-        void updateWidth(bool isGrowLimit, int minSubViewWidth);
+        void scheduleWidthUpdate(bool grow, SubView* scrollTo = nullptr);
+        void scheduleScrollbarUpdate(SubView* scrollTo);
+        void updateWidth(bool grow);
         void createScrollArea();
 
     public:
@@ -262,8 +262,6 @@ namespace CSVDoc
         void stop();
 
         void closeRequest(SubView* subView);
-
-        void moveScrollBarToEnd(int min, int max);
 
         void merge();
 
