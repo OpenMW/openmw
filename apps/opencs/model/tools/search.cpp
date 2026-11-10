@@ -157,11 +157,11 @@ QString CSMTools::Search::formatDescription(const QString& description, int pos,
     QString before = flatten(mPaddingBefore >= pos ? text.mid(0, pos) : text.mid(pos - mPaddingBefore, mPaddingBefore));
     QString after = flatten(text.mid(pos + length, mPaddingAfter));
 
-    // compensate for Windows nonsense
-    text.remove('\r');
-
     // join
     text = before + "<b>" + highlight + "</b>" + after;
+
+    // compensate for Windows nonsense
+    text.remove('\r');
 
     // improve layout for single line display
     text.replace("\n", "&lt;CR>");

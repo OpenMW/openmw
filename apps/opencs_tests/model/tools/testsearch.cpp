@@ -164,6 +164,18 @@ namespace CSMTools
             EXPECT_EQ(index.data().toString(), original);
         }
 
+        TEST_P(SearchTest, strips_carriage_returns_without_shifting_description)
+        {
+            mModel.setData(scriptIndex(), QString("set SearchTarget to 1\r\nset SearchTarget to 2"));
+            const auto messages = searchRow(makeSearch());
+            ASSERT_EQ(messages.size(), 2);
+            for (const auto& message : messages)
+            {
+                EXPECT_EQ(message.mMessage.find('\r'), std::string::npos);
+                EXPECT_NE(message.mMessage.find("<b>SearchTarget</b>"), std::string::npos);
+            }
+        }
+
         TEST_P(SearchTest, rejects_stale_script_match)
         {
             const auto search = makeSearch();
