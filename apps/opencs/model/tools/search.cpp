@@ -239,7 +239,8 @@ bool CSMTools::Search::isSearchable(CSMWorld::ColumnBase::Display display) const
     {
         case Type_Text:
         case Type_TextRegEx:
-            return CSMWorld::ColumnBase::isText(display) || CSMWorld::ColumnBase::isScript(display);
+            return CSMWorld::ColumnBase::isText(display) || CSMWorld::ColumnBase::isScript(display)
+                || display == CSMWorld::ColumnBase::Display_Var;
 
         case Type_Id:
         case Type_IdRegEx:
@@ -277,6 +278,11 @@ void CSMTools::Search::configure(const CSMWorld::IdTableBase* model)
 void CSMTools::Search::searchCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
     const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) const
 {
+    // Skip cells of varying type, which do not contain a text value
+    if (index.data(CSMWorld::ColumnBase::Role_Display).toInt() == CSMWorld::ColumnBase::Display_Var
+        && model->data(index).typeId() != QMetaType::QString)
+        return;
+
     bool writable = model->flags(index) & Qt::ItemIsEditable;
     if (index.parent().isValid())
         writable = writable && (model->flags(index.parent()) & Qt::ItemIsEditable);

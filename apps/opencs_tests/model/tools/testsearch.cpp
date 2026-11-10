@@ -2,12 +2,15 @@
 #include <apps/opencs/model/tools/reportmodel.hpp>
 #include <apps/opencs/model/tools/search.hpp>
 #include <apps/opencs/model/world/columnimp.hpp>
+#include <apps/opencs/model/world/idtable.hpp>
 #include <apps/opencs/model/world/idtree.hpp>
 #include <apps/opencs/model/world/nestedcoladapterimp.hpp>
 #include <apps/opencs/model/world/nestedinfocollection.hpp>
 #include <apps/opencs/model/world/refidcollection.hpp>
 
 #include <QUndoStack>
+
+#include <components/esm3/loadgmst.hpp>
 
 #include <gtest/gtest.h>
 
@@ -278,6 +281,75 @@ namespace CSMTools
             EXPECT_FALSE(search.isHintValid(&model, message.mId, message.mHint));
             search.replace(undoStack, &model, blockedMessage.mId, blockedMessage.mHint, "Replacement");
             EXPECT_EQ(item.data().toString(), "SearchTarget");
+        }
+
+        TEST(Search, searches_and_replaces_only_string_gmst_values)
+        {
+            using namespace CSMWorld;
+            IdCollection<ESM::GameSetting> settings;
+            settings.addColumn(new StringIdColumn<ESM::GameSetting>);
+            settings.addColumn(new RecordStateColumn<ESM::GameSetting>);
+            settings.addColumn(new FixedRecordTypeColumn<ESM::GameSetting>(UniversalId::Type_Gmst));
+            settings.addColumn(new VarTypeColumn<ESM::GameSetting>(ColumnBase::Display_GmstVarType));
+            settings.addColumn(new VarValueColumn<ESM::GameSetting>);
+
+            ESM::GameSetting setting;
+            setting.blank();
+            setting.mId = ESM::RefId::stringRefId("sString");
+            setting.mValue.setType(ESM::VT_String);
+            setting.mValue.setString("SearchTarget");
+            settings.add(setting);
+            setting.mId = ESM::RefId::stringRefId("iInteger");
+            setting.mValue.setType(ESM::VT_Int);
+            setting.mValue.setInteger(42);
+            settings.add(setting);
+            setting.mId = ESM::RefId::stringRefId("fFloat");
+            setting.mValue.setType(ESM::VT_Float);
+            setting.mValue.setFloat(42.0f);
+            settings.add(setting);
+
+            IdTable model(&settings);
+            const auto searchRow = [&model](const Search& search, int row) {
+                CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
+                search.searchRow(&model, row, messages);
+                return CSMDoc::Messages::Collection(messages.begin(), messages.end());
+            };
+
+            for (const Search::Type type : { Search::Type_Text, Search::Type_TextRegEx })
+            {
+                Search search = type == Search::Type_TextRegEx ? Search(type, true, QRegularExpression("SearchTarget"))
+                                                               : Search(type, true, std::string("SearchTarget"));
+                search.configure(&model);
+                const auto messages = searchRow(search, 0);
+                ASSERT_EQ(messages.size(), 1);
+                EXPECT_EQ(messages[0].mId, UniversalId(UniversalId::Type_Gmst, "sString"));
+                EXPECT_EQ(messages[0].mHint, "R: " + std::to_string(Columns::ColumnId_Value) + " 0 12");
+                EXPECT_TRUE(searchRow(search, 1).empty());
+                EXPECT_TRUE(searchRow(search, 2).empty());
+            }
+
+            for (const Search::Type type : { Search::Type_Text, Search::Type_TextRegEx })
+            {
+                Search search = type == Search::Type_TextRegEx ? Search(type, true, QRegularExpression("^42"))
+                                                               : Search(type, true, std::string("42"));
+                search.configure(&model);
+                EXPECT_TRUE(searchRow(search, 1).empty());
+                EXPECT_TRUE(searchRow(search, 2).empty());
+            }
+
+            Search search(Search::Type_Text, true, std::string("SearchTarget"));
+            search.configure(&model);
+            const auto messages = searchRow(search, 0);
+            ASSERT_EQ(messages.size(), 1);
+            QUndoStack undoStack;
+            search.replace(undoStack, &model, messages[0].mId, messages[0].mHint, "Replacement");
+            EXPECT_EQ(settings.getRecord(0).get().mValue.getString(), "Replacement");
+            undoStack.undo();
+            EXPECT_EQ(settings.getRecord(0).get().mValue.getString(), "SearchTarget");
+
+            Search idSearch(Search::Type_Id, true, std::string("SearchTarget"));
+            idSearch.configure(&model);
+            EXPECT_TRUE(searchRow(idSearch, 0).empty());
         }
 
         TEST(Search, skips_unavailable_nested_tables)
