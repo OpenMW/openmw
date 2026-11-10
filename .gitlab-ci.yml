@@ -517,7 +517,6 @@ Fedora_GCC_Ninja:
   variables:
     CC: gcc
     CXX: g++
-    CXXFLAGS: -O0
     CCACHE_SIZE: 3G
     CMAKE_EXE_LINKER_FLAGS: -fuse-ld=mold
     OPENMW_CXX_FLAGS: ""
