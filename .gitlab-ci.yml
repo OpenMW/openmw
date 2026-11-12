@@ -505,7 +505,6 @@ Fedora_GCC_Ninja:
         collada-dom-devel libGL-devel libX11-devel
         libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
   script:
-    - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
     - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation
@@ -518,7 +517,6 @@ Fedora_GCC_Ninja:
     CC: gcc
     CXX: g++
     CCACHE_SIZE: 3G
-    OPENMW_CXX_FLAGS: ""
     CMAKE_POLICY_VERSION_MINIMUM: 3.5
   timeout: 3h
   artifacts:
