@@ -1,5 +1,6 @@
 #include "objectswindowsubview.hpp"
 
+#include <QApplication>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -14,7 +15,8 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyle>
-#include <QStyleOption>
+#include <QStyleFactory>
+#include <QStyleOptionViewItem>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -116,15 +118,23 @@ namespace
         pixmap.setDevicePixelRatio(ratio);
         pixmap.fill(Qt::transparent);
 
-        QStyleOption option;
+        QStyleOptionViewItem option;
         option.initFrom(&view);
         option.rect = QRect(0, 0, extent, extent);
-        option.state = QStyle::State_Item | QStyle::State_Children | QStyle::State_Enabled;
+        option.state = QStyle::State_Children | QStyle::State_Enabled;
         if (open)
             option.state |= QStyle::State_Open;
 
         QPainter painter(&pixmap);
-        view.style()->drawPrimitive(QStyle::PE_IndicatorBranch, &option, &painter, &view);
+        QStyle* style = view.style();
+#if defined(WIN32)
+        std::unique_ptr<QStyle> vistaStyle(QStyleFactory::create("windowsvista"));
+        if (vistaStyle)
+            style = vistaStyle.get();
+#endif
+        style->drawPrimitive(QStyle::PE_IndicatorBranch, &option, &painter, &view);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        painter.fillRect(option.rect, QApplication::palette().text().color());
 
         return QIcon(pixmap);
     }
@@ -312,6 +322,7 @@ void CSVWorld::ObjectsWindowSubView::buildNavigation()
     }
 
     mNavigation->setCurrentItem(allItem);
+    mNavigation->installEventFilter(this);
 }
 
 CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage(
@@ -437,6 +448,16 @@ bool CSVWorld::ObjectsWindowSubView::event(QEvent* event)
 
 bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 {
+    if (object == mNavigation && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange))
+    {
+        for (int i = 0; i < mNavigation->topLevelItemCount(); ++i)
+        {
+            QTreeWidgetItem* item = mNavigation->topLevelItem(i);
+            if (item->childCount() > 0)
+                item->setIcon(0, makeBranchIcon(*mNavigation, item->isExpanded()));
+        }
+    }
+
     // A record creator opens and closes by itself
     if ((event->type() == QEvent::Show || event->type() == QEvent::Hide || event->type() == QEvent::ShowToParent
             || event->type() == QEvent::HideToParent)
