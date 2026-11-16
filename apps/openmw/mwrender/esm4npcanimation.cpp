@@ -1,5 +1,8 @@
 #include "esm4npcanimation.hpp"
 
+#include <algorithm>
+#include <limits>
+
 #include <components/esm4/loadarma.hpp>
 #include <components/esm4/loadarmo.hpp>
 #include <components/esm4/loadclot.hpp>
@@ -171,9 +174,23 @@ namespace MWRender
         std::vector<const ESM4::ArmorAddon*> armorAddons;
 
         auto findArmorAddons = [&](const ESM4::Armor* armor) {
-            for (ESM::FormId armaId : armor->mAddOns)
+            // Get the armor's active addon group
+            std::uint16_t group = std::numeric_limits<std::uint16_t>::max();
+            for (const ESM4::Armor::AddOn& addOn : armor->mAddOns)
             {
-                if (armaId.isZeroOrUnset())
+                if (addOn.index == armor->mBaseAddonIndex)
+                {
+                    group = addOn.index;
+                    break;
+                }
+                group = std::min(group, addOn.index);
+            }
+
+            // Get matching addons for the group
+            for (const ESM4::Armor::AddOn& addOn : armor->mAddOns)
+            {
+                const ESM::FormId armaId = addOn.id;
+                if (addOn.index != group || armaId.isZeroOrUnset())
                     continue;
                 const ESM4::ArmorAddon* arma = store->get<ESM4::ArmorAddon>().search(armaId);
                 if (!arma)
