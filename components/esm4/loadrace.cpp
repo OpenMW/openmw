@@ -34,6 +34,8 @@
 #include "reader.hpp"
 //#include "writer.hpp"
 
+#include <components/debug/debuglog.hpp>
+
 namespace
 {
     decltype(auto) at(auto& values, std::uint32_t index, std::string_view name, ESM4::Reader& reader)
@@ -131,7 +133,9 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
                 std::cout << ss.str() << std::endl;
 #else
-                if (subHdr.dataSize == 36) // TES4/FO3/FNV
+                if ((mGameFormat == ESM::GameFormat::TES4 || mGameFormat == ESM::GameFormat::FO3
+                        || mGameFormat == ESM::GameFormat::FNV)
+                    && subHdr.dataSize == 36)
                 {
                     std::uint8_t skill;
                     std::uint8_t bonus;
@@ -147,7 +151,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     reader.get(mWeightFemale);
                     reader.get(mRaceFlags);
                 }
-                else if (subHdr.dataSize == 128 || subHdr.dataSize == 164) // TES5
+                else if (mGameFormat == ESM::GameFormat::TES5 && (subHdr.dataSize == 128 || subHdr.dataSize == 164))
                 {
                     std::uint8_t skill;
                     std::uint8_t bonus;
@@ -207,27 +211,73 @@ void ESM4::Race::load(ESM4::Reader& reader)
                         reader.get(dummy2); // unknown 9
                     }
                 }
-                else if (mGameFormat == ESM::GameFormat::FO4 && subHdr.dataSize >= 8)
+                else if (mGameFormat == ESM::GameFormat::FO4 && subHdr.dataSize == 200)
                 {
                     reader.get(mHeightMale);
                     reader.get(mHeightFemale);
 
-                    // Form version 109 reorders the FO4 format per xEdit
-                    const std::uint32_t flagsOffset = reader.formVersion() >= 109 ? 32 : 8;
-                    if (subHdr.dataSize >= flagsOffset + 4)
-                    {
-                        reader.skipSubRecordData(flagsOffset - 8);
-                        reader.get(mRaceFlags);
-                        reader.skipSubRecordData(subHdr.dataSize - flagsOffset - 4); // FIXME: the rest isn't read
-                    }
-                    else
-                        reader.skipSubRecordData(subHdr.dataSize - 8);
+                    // FIXME
+                    float dummy;
+                    for (int i = 0; i < 6; ++i)
+                        reader.get(dummy); // male, then female default weight: thin, muscular, fat
+
+                    reader.get(mRaceFlags);
+
+                    std::uint32_t dummy2;
+                    std::uint16_t dummy3;
+                    std::uint8_t dummy4;
+                    reader.get(dummy); // acceleration rate
+                    reader.get(dummy); // deceleration rate
+                    reader.get(dummy2); // size
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy); // injured health % (0.f..1.f)
+                    reader.get(dummy2); // shield biped object
+                    reader.get(dummy2); // beard biped object
+                    reader.get(dummy2); // body biped object
+                    reader.get(dummy); // aim angle tolerance
+                    reader.get(dummy); // flight radius
+                    reader.get(dummy); // angular acceleration rate
+                    reader.get(dummy); // angular tolerance
+                    reader.get(dummy2); // flags 2
+                    reader.get(dummy); // unknown
+                    reader.get(dummy); // unknown
+                    for (int i = 0; i < 5; ++i)
+                        reader.get(dummy2); // unknown
+                    reader.get(dummy); // unknown
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy2); // pipboy biped object
+                    reader.get(dummy3); // XP value
+
+                    reader.get(dummy); // severable debris scale
+                    reader.get(dummy4); // severable debris count
+                    reader.get(dummy4); // severable decal count
+                    reader.get(dummy); // explodable debris scale
+                    reader.get(dummy4); // explodable debris count
+                    reader.get(dummy4); // explodable decal count
+                    reader.get(dummy2); // severable explosion
+                    reader.get(dummy2); // severable debris
+                    reader.get(dummy2); // severable impact data set
+                    reader.get(dummy2); // explodable explosion
+                    reader.get(dummy2); // explodable debris
+                    reader.get(dummy2); // explodable impact data set
+
+                    reader.get(dummy); // on cripple debris scale
+                    reader.get(dummy4); // on cripple debris count
+                    reader.get(dummy4); // on cripple decal count
+                    reader.get(dummy2); // on cripple explosion
+                    reader.get(dummy2); // on cripple debris
+                    reader.get(dummy2); // on cripple impact data set
+
+                    reader.get(dummy2); // explodable subsegment explosion
+                    reader.get(dummy); // orientation limits pitch
+                    reader.get(dummy); // orientation limits roll
                 }
                 else
                 {
+                    Log(Debug::Warning) << "ESM4::RACE::load - Invalid DATA, game format: " << mGameFormat
+                                        << ", size: " << subHdr.dataSize;
                     reader.skipSubRecordData();
-                    // std::cout << "RACE " << ESM::printName(subHdr.typeId) << " skipping..." << subHdr.dataSize <<
-                    // std::endl;
                 }
 #endif
                 break;
