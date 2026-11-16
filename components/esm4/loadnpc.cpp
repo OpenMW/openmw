@@ -358,7 +358,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(mTintLayers.back().intensity);
+                reader.get(mTintLayers.back().value);
                 break;
             }
             case ESM::fourCC("TIAS"):
@@ -370,6 +370,41 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 }
 
                 reader.get(mTintLayers.back().preset);
+                break;
+            }
+            case ESM::fourCC("TETI"): // FO4 tint layer start
+            {
+                if (subHdr.dataSize != 4)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                TintLayer& layer = mTintLayers.emplace_back();
+                reader.get(layer.dataType);
+                reader.get(layer.index);
+                break;
+            }
+            case ESM::fourCC("TEND"):
+            {
+                if (mTintLayers.empty() || (subHdr.dataSize != 1 && subHdr.dataSize != 7))
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                TintLayer& layer = mTintLayers.back();
+                std::uint8_t value;
+                reader.get(value);
+                layer.value = value;
+                if (subHdr.dataSize == 7)
+                {
+                    reader.get(layer.red);
+                    reader.get(layer.green);
+                    reader.get(layer.blue);
+                    reader.get(layer.alpha);
+                    reader.get(layer.preset);
+                }
                 break;
             }
             case ESM::fourCC("DAMC"): // Destructible
@@ -418,8 +453,6 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("PRPS"): // FO4
             case ESM::fourCC("PTRN"): // FO4
             case ESM::fourCC("STCP"): // FO4
-            case ESM::fourCC("TETI"): // FO4
-            case ESM::fourCC("TEND"): // FO4
             case ESM::fourCC("TPTA"): // FO4
             case ESM::fourCC("OBTE"): // FO4 object template start
             case ESM::fourCC("OBTF"): //

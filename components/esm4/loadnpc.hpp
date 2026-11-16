@@ -176,12 +176,19 @@ namespace ESM4
 
 #pragma pack(pop)
 
-        struct TintLayer // TES5 face tint layer
+        enum TintDataType // FO4 TETI, TES5 placeholder
         {
+            TintData_ValueAndColor = 1,
+            TintData_Value = 2, // drops RGBA and preset
+        };
+
+        struct TintLayer // TES5, FO4 face tint layer
+        {
+            std::uint16_t dataType = TintData_ValueAndColor;
             std::uint16_t index = 0; // see Race::TintLayer::index
+            std::int32_t value = 0; // 0-100
             std::uint8_t red = 0, green = 0, blue = 0, alpha = 0;
-            std::int32_t intensity = 0; // 0-100
-            std::int16_t preset = 0; // see Race::TintPreset::index
+            std::int16_t preset = -1; // see Race::TintPreset::index
         };
 
         ESM::FormId mId; // from the header
@@ -213,7 +220,7 @@ namespace ESM4
         std::vector<std::int32_t> mFaceParts; // nose, brow, eyes and lip presets
         std::array<float, 4> mTextureLighting{}; // skin colour and strength
         ESM::FormId mFaceTextureSet;
-        std::vector<TintLayer> mTintLayers;
+        std::vector<TintLayer> mTintLayers; // TES5, FO4
 
         ESM::FormId mDeathItem;
         std::vector<ESM::FormId> mSpell;

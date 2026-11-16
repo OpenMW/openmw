@@ -30,6 +30,7 @@
 #include <format>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 
 #include "reader.hpp"
 //#include "writer.hpp"
@@ -58,10 +59,13 @@ void ESM4::Race::load(ESM4::Reader& reader)
     std::optional<std::uint32_t> currentIndex;
 
     auto tintLayers = [&]() -> std::vector<TintLayer>& { return isMale ? mTintLayersMale : mTintLayersFemale; };
+    auto tintGroups = [&]() -> std::vector<TintGroup>& { return isMale ? mTintGroupsMale : mTintGroupsFemale; };
+    std::uint32_t prevTypeId = 0;
 
     while (reader.getSubRecordHeader())
     {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
+        const std::uint32_t lastTypeId = std::exchange(prevTypeId, subHdr.typeId);
         // std::cout << "RACE " << ESM::printName(subHdr.typeId) << std::endl;
         switch (subHdr.typeId)
         {
@@ -629,6 +633,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 reader.get(tintLayers().emplace_back().index);
                 break;
             case ESM::fourCC("TINT"):
+            case ESM::fourCC("TTET"): // FO4
             {
                 if (tintLayers().empty())
                 {
@@ -636,7 +641,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.getZString(tintLayers().back().mask);
+                reader.getZString(tintLayers().back().textures.emplace_back());
                 break;
             }
             case ESM::fourCC("TINP"):
@@ -647,7 +652,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintLayers().back().maskType);
+                reader.get(tintLayers().back().type);
                 break;
             }
             case ESM::fourCC("TIND"):
@@ -692,6 +697,94 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
 
                 reader.get(tintLayers().back().presets.back().index);
+                break;
+            }
+            case ESM::fourCC("TTGP"): // FO4 tint group or layer name (if after TETI)
+            {
+                if (lastTypeId != ESM::fourCC("TETI"))
+                    reader.getLocalizedString(tintGroups().emplace_back().name);
+                else if (!tintLayers().empty())
+                    reader.getLocalizedString(tintLayers().back().name);
+                else
+                    reader.skipSubRecordData();
+                break;
+            }
+            case ESM::fourCC("TETI"): // FO4 tint layer start
+            {
+                if (tintGroups().empty() || subHdr.dataSize != 4)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                TintLayer& layer = tintLayers().emplace_back();
+                layer.group = static_cast<std::int32_t>(tintGroups().size() - 1);
+                reader.get(layer.type);
+                reader.get(layer.index);
+                break;
+            }
+            case ESM::fourCC("TTEF"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().flags);
+                break;
+            }
+            case ESM::fourCC("TTEB"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().blendOperation);
+                break;
+            }
+            case ESM::fourCC("TTEC"):
+            {
+                constexpr std::uint32_t presetSize = 14;
+                if (tintLayers().empty() || subHdr.dataSize % presetSize != 0)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                std::vector<TintPreset>& presets = tintLayers().back().presets;
+                for (std::uint32_t i = 0; i < subHdr.dataSize / presetSize; ++i)
+                {
+                    TintPreset& preset = presets.emplace_back();
+                    reader.getFormId(preset.color);
+                    reader.get(preset.defaultValue);
+                    reader.get(preset.index);
+                    reader.get(preset.blendOperation);
+                }
+                break;
+            }
+            case ESM::fourCC("TTED"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().defaultValue);
+                break;
+            }
+            case ESM::fourCC("TTGE"):
+            {
+                if (tintGroups().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintGroups().back().categoryIndex);
                 break;
             }
             //
@@ -894,14 +987,6 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("SRAF"): // FO4
             case ESM::fourCC("STCP"): // FO4
             case ESM::fourCC("STKD"): // FO4
-            case ESM::fourCC("TETI"): // FO4
-            case ESM::fourCC("TTEB"): // FO4
-            case ESM::fourCC("TTEC"): // FO4
-            case ESM::fourCC("TTED"): // FO4
-            case ESM::fourCC("TTEF"): // FO4
-            case ESM::fourCC("TTET"): // FO4
-            case ESM::fourCC("TTGE"): // FO4
-            case ESM::fourCC("TTGP"): // FO4
             case ESM::fourCC("UNWP"): // FO4
             case ESM::fourCC("WMAP"): // FO4
             case ESM::fourCC("ZNAM"): // FO4
