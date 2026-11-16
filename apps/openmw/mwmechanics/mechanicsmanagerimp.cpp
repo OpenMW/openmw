@@ -1170,11 +1170,7 @@ namespace MWMechanics
             if (!canReportCrime(neighbor, victim, playerFollowers))
                 continue;
 
-            if ((neighbor == victim && victimAware)
-                // Murder crime can be reported even if no one saw it (hearing is enough, I guess).
-                // TODO: Add mod support for stealth executions!
-                || (type == OT_Murder && neighbor != victim)
-                || (MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
+            if ((MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
                     && awarenessCheck(player, neighbor)))
             {
                 // NPC will complain about theft even if he will do nothing about it
@@ -1204,7 +1200,8 @@ namespace MWMechanics
     bool MechanicsManager::canReportCrime(
         const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
     {
-        if (actor == getPlayer() || !actor.getClass().isNpc() || actor.getClass().getCreatureStats(actor).isDead())
+        if (actor == getPlayer() || !actor.getClass().isNpc() 
+            || actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished())
             return false;
 
         if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(victim))
@@ -1314,7 +1311,7 @@ namespace MWMechanics
         // Tell everyone (including the original reporter) in alarm range
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers))
+            if (!canReportCrime(actor, victim, playerFollowers) || actor.getClass().getCreatureStats(actor).isDead())
                 continue;
 
             // Will the witness report the crime?
@@ -1329,7 +1326,7 @@ namespace MWMechanics
 
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers))
+            if (!canReportCrime(actor, victim, playerFollowers) || actor.getClass().getCreatureStats(actor).isDead())
                 continue;
 
             NpcStats& observerStats = actor.getClass().getNpcStats(actor);
@@ -1602,7 +1599,8 @@ namespace MWMechanics
 
     bool MechanicsManager::awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Ptr& observer, bool useCache)
     {
-        if (observer.getClass().getCreatureStats(observer).isDead() || !observer.getRefData().isEnabled())
+        if (observer.getClass().getCreatureStats(observer).isDeadAndDeathAnimationFinished() 
+            || !observer.getRefData().isEnabled())
             return false;
 
         const MWWorld::Store<ESM::GameSetting>& store
