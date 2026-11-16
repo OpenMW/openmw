@@ -114,7 +114,40 @@ namespace ESM4
             TES5_BodyAddOn15 = 0x10000000,
             TES5_BodyAddOn16 = 0x20000000,
             TES5_BodyAddOn17 = 0x40000000,
-            TES5_FX01 = 0x80000000
+            TES5_FX01 = 0x80000000,
+            //
+            FO4_HairTop = 0x00000001,
+            FO4_HairLong = 0x00000002,
+            FO4_FaceGenHead = 0x00000004,
+            FO4_Body = 0x00000008,
+            FO4_LeftHand = 0x00000010,
+            FO4_RightHand = 0x00000020,
+            FO4_UnderTorso = 0x00000040,
+            FO4_UnderLeftArm = 0x00000080,
+            FO4_UnderRightArm = 0x00000100,
+            FO4_UnderLeftLeg = 0x00000200,
+            FO4_UnderRightLeg = 0x00000400,
+            FO4_ArmorTorso = 0x00000800,
+            FO4_ArmorLeftArm = 0x00001000,
+            FO4_ArmorRightArm = 0x00002000,
+            FO4_ArmorLeftLeg = 0x00004000,
+            FO4_ArmorRightLeg = 0x00008000,
+            FO4_Headband = 0x00010000,
+            FO4_Eyes = 0x00020000,
+            FO4_Beard = 0x00040000,
+            FO4_Mouth = 0x00080000,
+            FO4_Neck = 0x00100000,
+            FO4_Ring = 0x00200000,
+            FO4_Scalp = 0x00400000,
+            FO4_Decapitation = 0x00800000,
+            FO4_Unnamed54 = 0x01000000,
+            FO4_Unnamed55 = 0x02000000,
+            FO4_Unnamed56 = 0x04000000,
+            FO4_Unnamed57 = 0x08000000,
+            FO4_Unnamed58 = 0x10000000,
+            FO4_Shield = 0x20000000,
+            FO4_PipBoy = 0x40000000,
+            FO4_FX = 0x80000000
         };
 
         enum GeneralFlags
@@ -150,6 +183,12 @@ namespace ESM4
         };
 #pragma pack(pop)
 
+        struct AddOn // TES5, FO4 MODL
+        {
+            ESM::FormId id;
+            std::uint16_t index; // addon group's index
+        };
+
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
 
@@ -178,7 +217,8 @@ namespace ESM4
         std::uint16_t mEnchantmentPoints;
         ESM::FormId mEnchantment;
 
-        std::vector<ESM::FormId> mAddOns; // TES5 ARMA
+        std::uint16_t mBaseAddonIndex = 0; // FO4 INDX
+        std::vector<AddOn> mAddOns; // TES5, FO4 ARMA
         Data mData;
 
         void load(ESM4::Reader& reader);

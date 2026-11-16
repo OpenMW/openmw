@@ -33,6 +33,40 @@
 #include "reader.hpp"
 //#include "writer.hpp"
 
+bool ESM4::Npc::isFemale() const
+{
+    switch (mGameFormat)
+    {
+        case ESM::GameFormat::TES4:
+            return mBaseConfig.tes4.flags & TES4_Female;
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            return mBaseConfig.fo3.flags & FO3_Female;
+        case ESM::GameFormat::TES5:
+            return mBaseConfig.tes5.flags & TES5_Female;
+        case ESM::GameFormat::FO4:
+            return mBaseConfig.fo4.flags & TES5_Female; // FO4 flags are the same as TES5
+        default:
+            return false;
+    }
+}
+
+std::uint16_t ESM4::Npc::templateFlags() const
+{
+    switch (mGameFormat)
+    {
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            return mBaseConfig.fo3.templateFlags;
+        case ESM::GameFormat::TES5:
+            return mBaseConfig.tes5.templateFlags;
+        case ESM::GameFormat::FO4:
+            return mBaseConfig.fo4.templateFlags;
+        default:
+            return 0; // TES4 has no templates
+    }
+}
+
 void ESM4::Npc::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
@@ -244,6 +278,100 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("DPLT"):
                 reader.getFormId(mDefaultPkg);
                 break; // AI package list
+            case ESM::fourCC("NAM4"):
+                if (mGameFormat == ESM::GameFormat::FO4)
+                    reader.get(mHeightMax);
+                else
+                    reader.skipSubRecordData(); // FIXME: FO3, FONV impact material
+                break;
+            case ESM::fourCC("NAM6"):
+                reader.get(mHeight);
+                break;
+            case ESM::fourCC("NAM7"):
+                reader.get(mWeight);
+                break;
+            case ESM::fourCC("NAM9"): // TES5 face morphs
+            {
+                if (subHdr.dataSize != 19 * sizeof(float))
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                mFaceMorphs.resize(19);
+                for (float& value : mFaceMorphs)
+                    reader.get(value);
+                break;
+            }
+            case ESM::fourCC("NAMA"): // TES5 face parts
+            {
+                if (subHdr.dataSize != 4 * sizeof(std::int32_t))
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                mFaceParts.resize(4);
+                for (std::int32_t& value : mFaceParts)
+                    reader.get(value);
+                break;
+            }
+            case ESM::fourCC("QNAM"):
+            {
+                if (subHdr.dataSize != 12 && subHdr.dataSize != 16) // TES5 RGB, FO4 RGBA
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                mTextureLighting[3] = 1.f;
+                for (std::size_t i = 0; i < subHdr.dataSize / sizeof(float); ++i)
+                    reader.get(mTextureLighting[i]);
+                break;
+            }
+            case ESM::fourCC("FTST"):
+                reader.getFormId(mFaceTextureSet);
+                break;
+            case ESM::fourCC("TINI"): // TES5 tint layer start
+                reader.get(mTintLayers.emplace_back().index);
+                break;
+            case ESM::fourCC("TINC"):
+            {
+                if (mTintLayers.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                TintLayer& layer = mTintLayers.back();
+                reader.get(layer.red);
+                reader.get(layer.green);
+                reader.get(layer.blue);
+                reader.get(layer.alpha);
+                break;
+            }
+            case ESM::fourCC("TINV"):
+            {
+                if (mTintLayers.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(mTintLayers.back().intensity);
+                break;
+            }
+            case ESM::fourCC("TIAS"):
+            {
+                if (mTintLayers.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(mTintLayers.back().preset);
+                break;
+            }
             case ESM::fourCC("DAMC"): // Destructible
             case ESM::fourCC("DEST"):
             case ESM::fourCC("DMDC"):
@@ -253,8 +381,6 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("DSTA"):
             case ESM::fourCC("DSTD"):
             case ESM::fourCC("DSTF"): // Destructible end
-            case ESM::fourCC("NAM6"): // height mult
-            case ESM::fourCC("NAM7"): // weight mult
             case ESM::fourCC("ATKR"):
             case ESM::fourCC("CRIF"):
             case ESM::fourCC("CSDT"):
@@ -263,29 +389,20 @@ void ESM4::Npc::load(ESM4::Reader& reader)
             case ESM::fourCC("ANAM"):
             case ESM::fourCC("ATKD"):
             case ESM::fourCC("ATKE"):
-            case ESM::fourCC("FTST"):
             case ESM::fourCC("KSIZ"):
             case ESM::fourCC("KWDA"):
             case ESM::fourCC("NAM5"):
             case ESM::fourCC("NAM8"):
-            case ESM::fourCC("NAM9"):
-            case ESM::fourCC("NAMA"):
             case ESM::fourCC("OBND"):
             case ESM::fourCC("PRKR"):
             case ESM::fourCC("PRKZ"):
-            case ESM::fourCC("QNAM"):
             case ESM::fourCC("SPCT"):
-            case ESM::fourCC("TIAS"):
-            case ESM::fourCC("TINC"):
-            case ESM::fourCC("TINI"):
-            case ESM::fourCC("TINV"):
             case ESM::fourCC("VMAD"):
             case ESM::fourCC("VTCK"):
             case ESM::fourCC("GNAM"):
             case ESM::fourCC("SHRT"):
             case ESM::fourCC("SPOR"):
             case ESM::fourCC("EAMT"): // FO3
-            case ESM::fourCC("NAM4"): // FO3
             case ESM::fourCC("COED"): // FO3
             case ESM::fourCC("APPR"): // FO4
             case ESM::fourCC("ATKS"): // FO4

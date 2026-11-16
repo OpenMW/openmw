@@ -70,13 +70,15 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                 reader.getFormId(mRacePrimary);
                 break;
             case ESM::fourCC("MODL"):
-                if (mGameFormat == ESM::GameFormat::TES5 && subHdr.dataSize == 4)
+                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                    reader.getZString(mModelMale);
+                else if (mGameFormat == ESM::GameFormat::TES5 && subHdr.dataSize == 4)
                     reader.getFormId(mRaces.emplace_back());
                 else
                 {
                     Log(Debug::Warning) << "ESM4::ARMA::load - Invalid MODL, game format: " << mGameFormat
                                         << ", size: " << subHdr.dataSize;
-                    reader.skipSubRecordData(); // FIXME: this should be mModelMale for FO3/FNV
+                    reader.skipSubRecordData();
                 }
                 break;
             case ESM::fourCC("BODT"): // body template

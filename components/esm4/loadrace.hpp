@@ -30,6 +30,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "actor.hpp" // AttributeValues, BodyTemplate
@@ -93,6 +94,31 @@ namespace ESM4
             NumHeadParts = 9
         };
 
+        enum RaceFlags // TES5, FO4
+        {
+            RaceFlag_Playable = 0x00000001,
+            RaceFlag_FaceGenHead = 0x00000002,
+        };
+
+        enum TintMaskType // only TES5
+        {
+            TintMask_None = 0,
+            TintMask_LipColor = 1,
+            TintMask_CheekColor = 2,
+            TintMask_Eyeliner = 3,
+            TintMask_EyeSocketUpper = 4,
+            TintMask_EyeSocketLower = 5,
+            TintMask_SkinTone = 6,
+            TintMask_Paint = 7,
+            TintMask_LaughLines = 8,
+            TintMask_CheekColorLower = 9,
+            TintMask_Nose = 10,
+            TintMask_Chin = 11,
+            TintMask_Neck = 12,
+            TintMask_Forehead = 13,
+            TintMask_Dirt = 14,
+        };
+
         enum BodyPartIndex // TES4
         {
             UpperBody = 0,
@@ -107,6 +133,22 @@ namespace ESM4
         {
             std::string mesh; // can be empty for arms, hands, etc
             std::string texture; // can be empty e.g. eye left, eye right
+        };
+
+        struct TintPreset // only TES5
+        {
+            ESM::FormId color;
+            float defaultValue = 0.f; // 0-1
+            std::uint16_t index = 0; // see Npc::TintLayer::preset
+        };
+
+        struct TintLayer // only TES5
+        {
+            std::uint16_t index = 0; // see Npc::TintLayer::index
+            std::string mask; // texture path
+            std::uint16_t maskType = TintMask_None;
+            ESM::FormId defaultPreset;
+            std::vector<TintPreset> presets;
         };
 
         ESM::FormId mId; // from the header
@@ -128,7 +170,7 @@ namespace ESM4
         float mHeightFemale = 1.0f;
         float mWeightMale = 1.0f;
         float mWeightFemale = 1.0f;
-        std::uint32_t mRaceFlags; // 0x0001 = playable?
+        std::uint32_t mRaceFlags = 0;
 
         std::vector<BodyPart> mHeadParts; // see HeadPartIndex
         std::vector<BodyPart> mHeadPartsFemale; // see HeadPartIndex
@@ -154,6 +196,11 @@ namespace ESM4
         std::array<ESM::FormId, 2> mDefaultHair; // male/female (HAIR FormId for TES4)
 
         std::uint32_t mNumKeywords;
+        std::vector<ESM::FormId> mKeywords;
+
+        ESM::FormId mMorphRace; // TES5
+        std::vector<TintLayer> mTintLayersMale; // TES5
+        std::vector<TintLayer> mTintLayersFemale; // TES5
 
         ESM::FormId mSkin; // TES5
         BodyTemplate mBodyTemplate; // TES5

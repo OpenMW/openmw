@@ -35,7 +35,7 @@ void ESM4::Armor::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
-    uint16_t currentIndex = 0xFFFF;
+    uint16_t currentIndex = 0;
     while (reader.getSubRecordHeader())
     {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
@@ -69,25 +69,25 @@ void ESM4::Armor::load(ESM4::Reader& reader)
                 }
                 break;
             }
+            case ESM::fourCC("FNAM"): // FO4
+            {
+                reader.skipSubRecordData(sizeof(uint16_t)); // FIXME: armor rating
+                reader.get(mBaseAddonIndex);
+                reader.skipSubRecordData(subHdr.dataSize - 4); // FIXME: stagger rating
+                break;
+            }
             case ESM::fourCC("INDX"): // FO4
             {
-                reader.get(currentIndex);
+                reader.get(currentIndex); // current addon group's index
                 break;
             }
             case ESM::fourCC("MODL"):
             {
-                if (subHdr.dataSize == 4)
+                if (subHdr.dataSize == 4) // TES5, FO4
                 {
-                    // Assuming TES5
-                    if (currentIndex == 0xFFFF)
-                        reader.getFormId(mAddOns.emplace_back());
-                    // FO4
-                    else
-                    {
-                        if (mAddOns.size() <= currentIndex)
-                            mAddOns.resize(currentIndex + 1);
-                        reader.getFormId(mAddOns[currentIndex]);
-                    }
+                    AddOn& addOn = mAddOns.emplace_back();
+                    reader.getFormId(addOn.id);
+                    addOn.index = currentIndex;
                 }
                 else
                 {
@@ -226,7 +226,6 @@ void ESM4::Armor::load(ESM4::Reader& reader)
             case ESM::fourCC("DSTF"): // Destructible end
             case ESM::fourCC("APPR"): // FO4
             case ESM::fourCC("DAMA"): // FO4
-            case ESM::fourCC("FNAM"): // FO4
             case ESM::fourCC("INRD"): // FO4
             case ESM::fourCC("PTRN"): // FO4
             case ESM::fourCC("OBTE"): // FO4 object template start

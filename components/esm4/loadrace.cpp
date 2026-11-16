@@ -55,6 +55,8 @@ void ESM4::Race::load(ESM4::Reader& reader)
     int currPart = -1; // 0 = head, 1 = body, 2 = egt, 3 = hkx
     std::optional<std::uint32_t> currentIndex;
 
+    auto tintLayers = [&]() -> std::vector<TintLayer>& { return isMale ? mTintLayersMale : mTintLayersFemale; };
+
     while (reader.getSubRecordHeader())
     {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
@@ -204,6 +206,22 @@ void ESM4::Race::load(ESM4::Reader& reader)
                         reader.get(dummy2); // unknown 8
                         reader.get(dummy2); // unknown 9
                     }
+                }
+                else if (mGameFormat == ESM::GameFormat::FO4 && subHdr.dataSize >= 8)
+                {
+                    reader.get(mHeightMale);
+                    reader.get(mHeightFemale);
+
+                    // Form version 109 reorders the FO4 format per xEdit
+                    const std::uint32_t flagsOffset = reader.formVersion() >= 109 ? 32 : 8;
+                    if (subHdr.dataSize >= flagsOffset + 4)
+                    {
+                        reader.skipSubRecordData(flagsOffset - 8);
+                        reader.get(mRaceFlags);
+                        reader.skipSubRecordData(subHdr.dataSize - flagsOffset - 4); // FIXME: the rest isn't read
+                    }
+                    else
+                        reader.skipSubRecordData(subHdr.dataSize - 8);
                 }
                 else
                 {
@@ -550,9 +568,80 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("KWDA"):
             {
-                ESM::FormId formid;
                 for (unsigned int i = 0; i < mNumKeywords; ++i)
-                    reader.getFormId(formid);
+                    reader.getFormId(mKeywords.emplace_back());
+                break;
+            }
+            case ESM::fourCC("NAM8"): // TES5 morph race
+                reader.getFormId(mMorphRace);
+                break;
+            case ESM::fourCC("TINI"): // TES5 tint layer start
+                reader.get(tintLayers().emplace_back().index);
+                break;
+            case ESM::fourCC("TINT"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getZString(tintLayers().back().mask);
+                break;
+            }
+            case ESM::fourCC("TINP"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().maskType);
+                break;
+            }
+            case ESM::fourCC("TIND"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getFormId(tintLayers().back().defaultPreset);
+                break;
+            }
+            case ESM::fourCC("TINC"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getFormId(tintLayers().back().presets.emplace_back().color);
+                break;
+            }
+            case ESM::fourCC("TINV"):
+            {
+                if (tintLayers().empty() || tintLayers().back().presets.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().presets.back().defaultValue);
+                break;
+            }
+            case ESM::fourCC("TIRS"):
+            {
+                if (tintLayers().empty() || tintLayers().back().presets.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().presets.back().index);
                 break;
             }
             //
@@ -678,14 +767,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("QNAM"): // equipment slot formid
             case ESM::fourCC("HCLF"): // default hair colour
             case ESM::fourCC("UNES"): // unarmed equipment slot formid
-            case ESM::fourCC("TINC"):
-            case ESM::fourCC("TIND"):
-            case ESM::fourCC("TINI"):
             case ESM::fourCC("TINL"):
-            case ESM::fourCC("TINP"):
-            case ESM::fourCC("TINT"):
-            case ESM::fourCC("TINV"):
-            case ESM::fourCC("TIRS"):
             case ESM::fourCC("PHWT"):
             case ESM::fourCC("AHCF"):
             case ESM::fourCC("AHCM"):
@@ -698,7 +780,6 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("FTSM"):
             case ESM::fourCC("MTYP"):
             case ESM::fourCC("NAM7"):
-            case ESM::fourCC("NAM8"):
             case ESM::fourCC("PHTN"):
             case ESM::fourCC("RNAM"):
             case ESM::fourCC("RNMV"):

@@ -27,6 +27,7 @@
 #ifndef ESM4_NPC__H
 #define ESM4_NPC__H
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -175,6 +176,14 @@ namespace ESM4
 
 #pragma pack(pop)
 
+        struct TintLayer // TES5 face tint layer
+        {
+            std::uint16_t index = 0; // see Race::TintLayer::index
+            std::uint8_t red = 0, green = 0, blue = 0, alpha = 0;
+            std::int32_t intensity = 0; // 0-100
+            std::int16_t preset = 0; // see Race::TintPreset::index
+        };
+
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
         ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
@@ -188,12 +197,23 @@ namespace ESM4
         ESM::FormId mHair; // not for TES5, see mHeadParts
         ESM::FormId mEyes;
 
+        float mHeight = 0.f; // FO3/FNV race override; TES5 multiplier; FO4 minimum
+        float mHeightMax = 0.f; // only FO4 for rolling height variation
+        float mWeight = 0.f; // FO3/FNV race override; TES5 multiplier; FO4 unused
+
         std::vector<ESM::FormId> mHeadParts; // FO3/FNV/TES5
 
         float mHairLength;
         HairColour mHairColour; // TES4/FO3/FNV
         ESM::FormId mHairColourId; // TES5
         ESM::FormId mBeardColourId; // FO4
+
+        // TES5 face
+        std::vector<float> mFaceMorphs;
+        std::vector<std::int32_t> mFaceParts; // nose, brow, eyes and lip presets
+        std::array<float, 4> mTextureLighting{}; // skin colour and strength
+        ESM::FormId mFaceTextureSet;
+        std::vector<TintLayer> mTintLayers;
 
         ESM::FormId mDeathItem;
         std::vector<ESM::FormId> mSpell;
@@ -229,6 +249,9 @@ namespace ESM4
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
+
+        bool isFemale() const;
+        std::uint16_t templateFlags() const;
 
         // void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_NPC_4;
