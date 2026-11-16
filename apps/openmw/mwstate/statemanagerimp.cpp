@@ -332,7 +332,14 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         // All good, write to file
         std::ofstream filestream(slot->mPath, std::ios::binary);
-        filestream << stream.rdbuf();
+        // MSVC copies a streambuf byte by byte, and one huge write can be slow on Windows, so write in chunks
+        const std::string_view data = stream.view();
+        constexpr std::size_t chunkSize = 256 * 1024;
+        for (std::size_t offset = 0; offset < data.size() && filestream; offset += chunkSize)
+        {
+            const std::string_view chunk = data.substr(offset, chunkSize);
+            filestream.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        }
 
         if (filestream.fail())
             throw std::runtime_error("Write operation failed (file stream): " + std::generic_category().message(errno));
