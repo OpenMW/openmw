@@ -215,12 +215,12 @@ namespace ESM4
         ESM::FormId mHairColourId; // TES5
         ESM::FormId mBeardColourId; // FO4
 
-        // TES5 face
+        // TES5, FO4 face
         std::vector<float> mFaceMorphs;
         std::vector<std::int32_t> mFaceParts; // nose, brow, eyes and lip presets
         std::array<float, 4> mTextureLighting{}; // skin colour and strength
         ESM::FormId mFaceTextureSet;
-        std::vector<TintLayer> mTintLayers; // TES5, FO4
+        std::vector<TintLayer> mTintLayers;
 
         ESM::FormId mDeathItem;
         std::vector<ESM::FormId> mSpell;

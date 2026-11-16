@@ -63,11 +63,8 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                     reader.skipSubRecordData(); // TES5, FO4: male 1st-person model
                 break;
             case ESM::fourCC("MOD5"):
-            {
-                std::string model;
-                reader.getZString(model); // TES5, FO4: female 1st-person model
+                reader.skipSubRecordData(); // TES5, FO4: female 1st-person model
                 break;
-            }
             case ESM::fourCC("NAM0"):
                 reader.getFormId(mTextureMale);
                 break;
@@ -78,15 +75,25 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                 reader.getFormId(mRacePrimary);
                 break;
             case ESM::fourCC("MODL"):
-                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
-                    reader.getZString(mModelMale);
-                else if (mGameFormat == ESM::GameFormat::TES5 && subHdr.dataSize == 4)
-                    reader.getFormId(mRaces.emplace_back());
-                else
+                switch (mGameFormat)
                 {
-                    Log(Debug::Warning) << "ESM4::ARMA::load - Invalid MODL, game format: " << mGameFormat
-                                        << ", size: " << subHdr.dataSize;
-                    reader.skipSubRecordData();
+                    case ESM::GameFormat::FO3:
+                    case ESM::GameFormat::FNV:
+                        reader.getZString(mModelMale);
+                        break;
+                    case ESM::GameFormat::TES5:
+                    case ESM::GameFormat::FO4:
+                        if (subHdr.dataSize == 4)
+                        {
+                            reader.getFormId(mRaces.emplace_back());
+                            break;
+                        }
+                        [[fallthrough]];
+                    default:
+                        Log(Debug::Warning) << "ESM4::ARMA::load - Invalid MODL, game format: " << mGameFormat
+                                            << ", size: " << subHdr.dataSize;
+                        reader.skipSubRecordData();
+                        break;
                 }
                 break;
             case ESM::fourCC("BODT"): // body template
