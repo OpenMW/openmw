@@ -35,6 +35,7 @@ void ESM4::Armor::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
     uint16_t currentIndex = 0;
     while (reader.getSubRecordHeader())
     {
@@ -73,7 +74,8 @@ void ESM4::Armor::load(ESM4::Reader& reader)
             {
                 reader.skipSubRecordData(sizeof(uint16_t)); // FIXME: armor rating
                 reader.get(mBaseAddonIndex);
-                reader.skipSubRecordData(subHdr.dataSize - 4); // FIXME: stagger rating
+                reader.skipSubRecordData(sizeof(uint8_t)); // FIXME: stagger rating enum
+                reader.skipSubRecordData(3); // padding
                 break;
             }
             case ESM::fourCC("INDX"): // FO4
@@ -83,7 +85,8 @@ void ESM4::Armor::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("MODL"):
             {
-                if (subHdr.dataSize == 4) // TES5, FO4
+                if ((mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
+                    && subHdr.dataSize == 4)
                 {
                     AddOn& addOn = mAddOns.emplace_back();
                     reader.getFormId(addOn.id);

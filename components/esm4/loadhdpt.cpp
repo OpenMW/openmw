@@ -110,6 +110,7 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
                     case ESM::GameFormat::FO3:
                     case ESM::GameFormat::FNV:
                     case ESM::GameFormat::TES5:
+                    {
                         // Texture swaps
                         std::uint32_t count;
                         reader.get(count);
@@ -124,6 +125,7 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
                             reader.get(swap.mIndex);
                         }
                         break;
+                    }
                     case ESM::GameFormat::FO4: // FIXME: Material swaps
                     default:
                         reader.skipSubRecordData();

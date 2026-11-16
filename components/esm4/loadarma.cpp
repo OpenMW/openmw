@@ -48,16 +48,24 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader)
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("MOD2"):
-                reader.getZString(mModelMale);
+                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                    reader.getZString(mModelMaleWorld);
+                else
+                    reader.getZString(mModelMale);
                 break;
             case ESM::fourCC("MOD3"):
                 reader.getZString(mModelFemale);
                 break;
             case ESM::fourCC("MOD4"):
+                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                    reader.getZString(mModelFemaleWorld);
+                else
+                    reader.skipSubRecordData(); // TES5, FO4: male 1st-person model
+                break;
             case ESM::fourCC("MOD5"):
             {
                 std::string model;
-                reader.getZString(model);
+                reader.getZString(model); // TES5, FO4: female 1st-person model
                 break;
             }
             case ESM::fourCC("NAM0"):

@@ -33,6 +33,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
 namespace ESM4
@@ -186,11 +187,12 @@ namespace ESM4
         struct AddOn // TES5, FO4 MODL
         {
             ESM::FormId id;
-            std::uint16_t index; // addon group's index
+            std::uint16_t index = 0; // addon group's index
         };
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
         std::string mFullName;
@@ -217,7 +219,7 @@ namespace ESM4
         std::uint16_t mEnchantmentPoints;
         ESM::FormId mEnchantment;
 
-        std::uint16_t mBaseAddonIndex = 0; // FO4 INDX
+        std::uint16_t mBaseAddonIndex = 0; // FO4 FNAM
         std::vector<AddOn> mAddOns; // TES5, FO4 ARMA
         Data mData;
 
