@@ -25,7 +25,7 @@ namespace SptOsg
         osg::ref_ptr<osg::Geometry> quad = osg::createTexturedQuadGeometry(
             osg::Vec3f(-0.5f, 0.f, 0.f), osg::Vec3f(1.f, 0.f, 0.f), osg::Vec3f(0.f, 0.f, 1.f), 0.f, 1.f, 1.f, 0.f);
         osg::StateSet* stateset = quad->getOrCreateStateSet();
-        stateset->setTextureAttributeAndModes(0, texture);
+        stateset->setTextureAttribute(0, texture);
         stateset->setAttributeAndModes(new osg::AlphaFunc(osg::AlphaFunc::GEQUAL, 128.f / 255.f));
         stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
 

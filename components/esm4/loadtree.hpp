@@ -42,7 +42,6 @@ namespace ESM4
 
     struct Tree
     {
-#pragma pack(push, 1)
         // SpeedTree parameters, TES4/FO3/FNV only
         struct Data
         {
@@ -55,7 +54,6 @@ namespace ESM4
             float rockSpeed;
             float rustleSpeed;
         };
-#pragma pack(pop)
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details

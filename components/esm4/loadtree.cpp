@@ -38,7 +38,7 @@ void ESM4::Tree::load(ESM4::Reader& reader)
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
     const ESM::GameFormat gameFormat = reader.gameFormat();
-    const bool isSpeedTree = gameFormat == ESM::GameFormat::TES4 || gameFormat == ESM::GameFormat::FO3
+    const bool usesSpeedTree = gameFormat == ESM::GameFormat::TES4 || gameFormat == ESM::GameFormat::FO3
         || gameFormat == ESM::GameFormat::FNV;
 
     while (reader.getSubRecordHeader())
@@ -59,7 +59,7 @@ void ESM4::Tree::load(ESM4::Reader& reader)
                 reader.get(mBoundRadius);
                 break;
             case ESM::fourCC("SNAM"):
-                if (isSpeedTree)
+                if (usesSpeedTree)
                 {
                     mSpeedTreeSeeds.resize(subHdr.dataSize / sizeof(std::uint32_t));
                     for (std::uint32_t& seed : mSpeedTreeSeeds)
@@ -69,7 +69,7 @@ void ESM4::Tree::load(ESM4::Reader& reader)
                     reader.skipSubRecordData();
                 break;
             case ESM::fourCC("CNAM"):
-                if (isSpeedTree)
+                if (usesSpeedTree)
                     reader.get(mData);
                 else
                     reader.skipSubRecordData();
