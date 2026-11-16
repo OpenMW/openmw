@@ -74,6 +74,7 @@ namespace CSMTools
             int mLength = 0;
             int mParentColumnId = -1; // -1 for a cell outside a nested table
             int mRow = -1; // -1 for a cell outside a nested table
+            int mParentColumnIndex = -1; // distinguishes parents with the same column ID
 
             std::string toString() const;
 

@@ -117,7 +117,8 @@ namespace CSMTools
             const auto messages = searchRow(makeSearch());
             ASSERT_EQ(messages.size(), 2);
             const std::string prefix = "R: " + std::to_string(CSMWorld::Columns::ColumnId_ScriptText);
-            const std::string suffix = " " + std::to_string(CSMWorld::Columns::ColumnId_InfoList) + " 0";
+            const std::string suffix = " " + std::to_string(CSMWorld::Columns::ColumnId_InfoList) + " 0 "
+                + std::to_string(mModel.findColumnIndex(CSMWorld::Columns::ColumnId_InfoList));
             EXPECT_EQ(messages[0].mHint, prefix + " 4 12" + suffix);
             EXPECT_EQ(messages[1].mHint, prefix + " 26 12" + suffix);
 
@@ -281,6 +282,53 @@ namespace CSMTools
             EXPECT_FALSE(search.isHintValid(&model, message.mId, message.mHint));
             search.replace(undoStack, &model, blockedMessage.mId, blockedMessage.mHint, "Replacement");
             EXPECT_EQ(item.data().toString(), "SearchTarget");
+        }
+
+        TEST(Search, replaces_item_in_levelled_lists_with_duplicate_parent_column_ids)
+        {
+            using namespace CSMWorld;
+            IdCollection<ESM::MagicEffect> effects;
+            RefIdCollection records(effects);
+            records.appendBlankRecord(ESM::RefId::stringRefId("creature_list"), UniversalId::Type_CreatureLevelledList);
+            records.appendBlankRecord(ESM::RefId::stringRefId("item_list"), UniversalId::Type_ItemLevelledList);
+            IdTree model(&records, &records);
+
+            const int creatureColumn = model.findColumnIndex(Columns::ColumnId_LevelledList);
+            const int itemColumn = creatureColumn + 1;
+            ASSERT_EQ(model.getColumnId(itemColumn), Columns::ColumnId_LevelledList);
+            const QModelIndex creatureParent = model.getModelIndex("creature_list", creatureColumn);
+            const QModelIndex itemParent = model.getModelIndex("item_list", itemColumn);
+            ASSERT_TRUE(model.hasChildren(creatureParent));
+            ASSERT_TRUE(model.hasChildren(itemParent));
+            ASSERT_FALSE(model.hasChildren(model.getModelIndex("item_list", creatureColumn)));
+            model.addNestedRow(creatureParent, 0);
+            model.addNestedRow(itemParent, 0);
+            const QModelIndex creature = model.index(0, 0, creatureParent);
+            const QModelIndex item = model.index(0, 0, itemParent);
+            ASSERT_TRUE(model.setData(creature, QString("SearchTarget")));
+            ASSERT_TRUE(model.setData(item, QString("SearchTarget")));
+
+            Search search(Search::Type_Id, true, std::string("SearchTarget"));
+            search.configure(&model);
+            CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
+            search.searchRow(&model, itemParent.row(), messages);
+            ASSERT_EQ(std::distance(messages.begin(), messages.end()), 1);
+            const auto message = *messages.begin();
+            EXPECT_EQ(message.mId, UniversalId(UniversalId::Type_ItemLevelledList, "item_list"));
+            EXPECT_EQ(message.mHint,
+                "R: " + std::to_string(Columns::ColumnId_LevelledItemId) + " 0 12 "
+                    + std::to_string(Columns::ColumnId_LevelledList) + " 0 " + std::to_string(itemColumn));
+            ASSERT_TRUE(search.isHintValid(&model, message.mId, message.mHint));
+
+            QUndoStack undoStack;
+            search.replace(undoStack, &model, message.mId, message.mHint, "Replacement");
+            EXPECT_EQ(item.data().toString(), "Replacement");
+            EXPECT_EQ(creature.data().toString(), "SearchTarget");
+            EXPECT_EQ(undoStack.count(), 1);
+            undoStack.undo();
+            EXPECT_EQ(item.data().toString(), "SearchTarget");
+            undoStack.redo();
+            EXPECT_EQ(item.data().toString(), "Replacement");
         }
 
         TEST(Search, searches_and_replaces_only_string_gmst_values)

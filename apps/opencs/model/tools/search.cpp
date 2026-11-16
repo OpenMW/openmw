@@ -89,15 +89,15 @@ std::string CSMTools::Search::Hint::toString() const
     hint << (mWritable ? 'R' : 'r') << ": " << mColumnId << " " << mPos << " " << mLength;
 
     if (mParentColumnId >= 0)
-        hint << " " << mParentColumnId << " " << mRow;
+        hint << " " << mParentColumnId << " " << mRow << " " << mParentColumnIndex;
 
     return hint.str();
 }
 
 std::optional<CSMTools::Search::Hint> CSMTools::Search::Hint::tryParse(const std::string& hint)
 {
-    // Expected format: "R: <columnId> <pos> <length>", with "<parentColumnId> <row>" appended
-    // for a match in a nested table. Anything else (e.g. the short record state hint) is rejected.
+    // Expected format: "R: <columnId> <pos> <length>", with "<parentColumnId> <row> <parentColumnIndex>"
+    // appended for a match in a nested table. Older hints omit the parent column index.
     std::istringstream stream(hint);
 
     char marker = 0;
@@ -123,6 +123,14 @@ std::optional<CSMTools::Search::Hint> CSMTools::Search::Hint::tryParse(const std
         stream >> result.mParentColumnId >> result.mRow;
         if (stream.fail())
             return std::nullopt;
+
+        stream >> std::ws;
+        if (!stream.eof())
+        {
+            stream >> result.mParentColumnIndex;
+            if (stream.fail())
+                return std::nullopt;
+        }
     }
 
     return result;
@@ -140,6 +148,7 @@ CSMTools::Search::Hint CSMTools::Search::makeHint(
     {
         hint.mColumnId = index.data(CSMWorld::ColumnBase::Role_ColumnId).toInt();
         hint.mParentColumnId = model->getColumnId(index.parent().column());
+        hint.mParentColumnIndex = index.parent().column();
         hint.mRow = index.row();
     }
     else
@@ -376,7 +385,12 @@ void CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* mod
     {
         // For matches in nested cells, find parent cell in the model first.
         // Then find a child cell by row ID and child column ID inside this cell.
-        int parentColumn = model->findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(hint->mParentColumnId));
+        int parentColumn = hint->mParentColumnIndex;
+        if (parentColumn < 0)
+            parentColumn = model->findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(hint->mParentColumnId));
+        else if (parentColumn >= model->columnCount() || model->getColumnId(parentColumn) != hint->mParentColumnId)
+            return;
+
         const QModelIndex parent = model->getModelIndex(id.getId(), parentColumn);
         if (!model->hasChildren(parent) || hint->mRow < 0 || hint->mRow >= model->rowCount(parent))
             return;
