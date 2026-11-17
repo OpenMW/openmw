@@ -1,7 +1,6 @@
 #include "esm4npcanimation.hpp"
 
 #include <algorithm>
-#include <limits>
 
 #include <components/esm4/loadarma.hpp>
 #include <components/esm4/loadarmo.hpp>
@@ -174,23 +173,13 @@ namespace MWRender
         std::vector<const ESM4::ArmorAddon*> armorAddons;
 
         auto findArmorAddons = [&](const ESM4::Armor* armor) {
-            // Get the armor's active addon group
-            std::uint16_t group = std::numeric_limits<std::uint16_t>::max();
-            for (const ESM4::Armor::AddOn& addOn : armor->mAddOns)
-            {
-                if (addOn.index == armor->mBaseAddonIndex)
-                {
-                    group = addOn.index;
-                    break;
-                }
-                group = std::min(group, addOn.index);
-            }
+            std::vector<std::pair<const ESM4::Armor::AddonRef*, const ESM4::ArmorAddon*>> compatibleAddons;
 
-            // Get matching addons for the group
-            for (const ESM4::Armor::AddOn& addOn : armor->mAddOns)
+            // Reduce to the subset of compatible addons
+            for (const ESM4::Armor::AddonRef& ref : armor->mAddonRefs)
             {
-                const ESM::FormId armaId = addOn.id;
-                if (addOn.index != group || armaId.isZeroOrUnset())
+                const ESM::FormId armaId = ref.id;
+                if (armaId.isZeroOrUnset())
                     continue;
                 const ESM4::ArmorAddon* arma = store->get<ESM4::ArmorAddon>().search(armaId);
                 if (!arma)
@@ -203,8 +192,32 @@ namespace MWRender
                     if (r == traits.mRace)
                         compatibleRace = true;
                 if (compatibleRace)
-                    armorAddons.push_back(arma);
+                    compatibleAddons.emplace_back(&ref, arma);
             }
+
+            // FIXME: If the armor has an object mod, use its addon index instead of the
+            // base index. There are armors that have a base of 0 and no group 0, so they
+            // won't be shown until we get the index from a future OMOD record loader.
+            const std::uint16_t targetIndex = armor->mBaseAddonIndex;
+            std::uint16_t activeGroup = 0;
+            if (targetIndex > 0)
+            {
+                for (const auto& [ref, arma] : compatibleAddons)
+                {
+                    if (ref->index == targetIndex)
+                    {
+                        activeGroup = targetIndex;
+                        break;
+                    }
+                    if (ref->index < targetIndex && ref->index > activeGroup)
+                        activeGroup = ref->index;
+                }
+            }
+
+            // Find addons for group 0 and the active group, if any
+            for (const auto& [ref, arma] : compatibleAddons)
+                if (ref->index == 0 || ref->index == activeGroup)
+                    armorAddons.push_back(arma);
         };
 
         for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))

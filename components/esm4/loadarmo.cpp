@@ -88,9 +88,9 @@ void ESM4::Armor::load(ESM4::Reader& reader)
                 if ((mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
                     && subHdr.dataSize == 4)
                 {
-                    AddOn& addOn = mAddOns.emplace_back();
-                    reader.getFormId(addOn.id);
-                    addOn.index = currentIndex;
+                    AddonRef& ref = mAddonRefs.emplace_back();
+                    reader.getFormId(ref.id);
+                    ref.index = currentIndex;
                 }
                 else
                 {

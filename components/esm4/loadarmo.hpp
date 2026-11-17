@@ -184,7 +184,7 @@ namespace ESM4
         };
 #pragma pack(pop)
 
-        struct AddOn // TES5, FO4 MODL
+        struct AddonRef
         {
             ESM::FormId id;
             std::uint16_t index = 0; // addon group's index
@@ -220,7 +220,7 @@ namespace ESM4
         ESM::FormId mEnchantment;
 
         std::uint16_t mBaseAddonIndex = 0; // FO4 FNAM
-        std::vector<AddOn> mAddOns; // TES5, FO4 ARMA
+        std::vector<AddonRef> mAddonRefs; // TES5, FO4 MODL (and FO4 INDX)
         Data mData;
 
         void load(ESM4::Reader& reader);
