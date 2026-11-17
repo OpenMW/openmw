@@ -610,6 +610,10 @@ namespace Shader
         if (simpleLighting || isParticle)
             defineMap["forcePPL"] = "0";
 
+        bool billboard = false;
+        node.getUserValue("billboard", billboard);
+        defineMap["billboard"] = billboard ? "1" : "0";
+
         bool particleOcclusion = false;
         node.getUserValue("particleOcclusion", particleOcclusion);
         defineMap["particleOcclusion"] = particleOcclusion && mWeatherParticleOcclusion ? "1" : "0";

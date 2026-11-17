@@ -686,6 +686,8 @@ namespace Shader
             osg::ref_ptr<SamplerProgram> program = programTemplate
                 ? new SamplerProgram(samplers, *programTemplate, osg::CopyOp::SHALLOW_COPY)
                 : new SamplerProgram(samplers);
+            program->addBindAttribLocation("aBillboardOrigin", sBillboardOriginAttribute);
+            program->addBindAttribLocation("aBillboardUp", sBillboardUpAttribute);
             program->addShader(vertexShader);
             program->addShader(fragmentShader);
             addLinkedShaders(vertexShader, program);
@@ -875,6 +877,7 @@ namespace Shader
             { "numViews", "1" },
             { "particle", "0" },
             { "particlePointLighting", "1" },
+            { "billboard", "0" },
         };
     }
 }

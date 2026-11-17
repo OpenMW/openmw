@@ -83,6 +83,13 @@ uniform mat4 depthSpaceMatrix;
 uniform mat4 osg_ViewMatrixInverse;
 #endif
 
+#if @billboard
+// xyz is the base, w the width
+attribute vec4 aBillboardOrigin;
+// Base to top
+attribute vec3 aBillboardUp;
+#endif
+
 uniform vec2 screenRes;
 
 centroid varying vec4 passColor;
@@ -96,13 +103,25 @@ void main(void)
     orthoDepthMapCoord = ((depthSpaceMatrix * model) * vec4(gl_Vertex.xyz, 1.0)).xyz;
 #endif
 
+#if @billboard
+    // A card with its base at the origin, turned about its up axis to face the camera
+    vec4 viewPos = modelToView(vec4(aBillboardOrigin.xyz, 1.0));
+    vec3 up = mat3(gl_ModelViewMatrix) * aBillboardUp;
+    float width = length(mat3(gl_ModelViewMatrix) * vec3(aBillboardOrigin.w, 0.0, 0.0));
+    vec3 right = normalize(cross(up, -viewPos.xyz));
+    viewPos.xyz += right * (gl_Vertex.x * width) + up * gl_Vertex.z;
+    gl_Position = viewToClip(viewPos);
+    // Facing the camera, in model space so the normal matrix below takes it back to view space
+    passNormal = transpose(mat3(gl_ModelViewMatrix)) * normalize(cross(right, up));
+#else
     gl_Position = modelToClip(gl_Vertex);
 
     vec4 viewPos = modelToView(gl_Vertex);
+    passNormal = gl_Normal.xyz;
+#endif
     gl_ClipVertex = viewPos;
     passColor = gl_Color;
     passViewPos = viewPos.xyz;
-    passNormal = gl_Normal.xyz;
     normalToViewMatrix = gl_NormalMatrix;
 
 #if @normalMap || @diffuseParallax

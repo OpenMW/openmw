@@ -9,6 +9,7 @@
 #include <osg/MatrixTransform>
 #include <osg/Sequence>
 #include <osg/Switch>
+#include <osg/VertexAttribDivisor>
 #include <osgAnimation/BasicAnimationManager>
 #include <osgParticle/ParticleProcessor>
 #include <osgParticle/ParticleSystemUpdater>
@@ -44,6 +45,7 @@
 #include <components/sceneutil/userdata.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
+#include <components/shader/shadermanager.hpp>
 #include <components/vfs/manager.hpp>
 
 #include "apps/openmw/mwbase/environment.hpp"
@@ -479,6 +481,50 @@ namespace MWRender
             float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
         };
 
+        osg::Quat makeAttitude(const osg::Vec3f& rotation)
+        {
+            return osg::Quat(rotation.z(), osg::Vec3f(0, 0, -1)) * osg::Quat(rotation.y(), osg::Vec3f(0, -1, 0))
+                * osg::Quat(rotation.x(), osg::Vec3f(-1, 0, 0));
+        }
+
+        // One instanced draw for every copy of a billboard in the chunk, the objects shader turns each to face the
+        // camera
+        osg::ref_ptr<osg::Node> createBillboardInstances(
+            const osg::Geometry& billboard, const std::vector<const PagedCellRef*>& refs, const osg::Vec3f& worldCenter)
+        {
+            osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry(billboard,
+                osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES | osg::CopyOp::DEEP_COPY_USERDATA);
+            osg::ref_ptr<osg::Vec4Array> origins = new osg::Vec4Array;
+            osg::ref_ptr<osg::Vec3Array> ups = new osg::Vec3Array;
+            osg::BoundingBox box;
+            for (const PagedCellRef* ref : refs)
+            {
+                const osg::Vec3f origin = ref->mPosition - worldCenter;
+                const float width = ref->mScale.x();
+                const osg::Vec3f up = makeAttitude(ref->mRotation) * osg::Vec3f(0, 0, ref->mScale.z());
+                origins->push_back(osg::Vec4f(origin, width));
+                ups->push_back(up);
+                const osg::Vec3f halfWidth(width / 2, width / 2, width / 2);
+                box.expandBy(origin - halfWidth);
+                box.expandBy(origin + up + halfWidth);
+            }
+            geometry->setVertexAttribArray(Shader::sBillboardOriginAttribute, origins, osg::Array::BIND_PER_VERTEX);
+            geometry->setVertexAttribArray(Shader::sBillboardUpAttribute, ups, osg::Array::BIND_PER_VERTEX);
+            for (unsigned int i = 0; i < geometry->getNumPrimitiveSets(); ++i)
+                geometry->getPrimitiveSet(i)->setNumInstances(static_cast<int>(origins->size()));
+            geometry->setInitialBound(box);
+            // Display lists do not support instancing
+            geometry->setUseDisplayList(false);
+            geometry->setUseVertexBufferObjects(true);
+
+            osg::ref_ptr<osg::Group> group = new osg::Group;
+            osg::StateSet* stateset = group->getOrCreateStateSet();
+            stateset->setAttribute(new osg::VertexAttribDivisor(Shader::sBillboardOriginAttribute, 1));
+            stateset->setAttribute(new osg::VertexAttribDivisor(Shader::sBillboardUpAttribute, 1));
+            group->addChild(geometry);
+            return group;
+        }
+
         PagedCellRef makePagedCellRef(const ESM::CellRef& value)
         {
             return PagedCellRef{
@@ -793,6 +839,13 @@ namespace MWRender
         {
             const osg::Node* cnode = pair.first;
 
+            if (bool billboard = false; cnode->getUserValue("billboard", billboard) && billboard)
+            {
+                group->addChild(createBillboardInstances(*cnode->asGeometry(), pair.second.mInstances, worldCenter));
+                templateRefs.emplace_back(cnode);
+                continue;
+            }
+
             const AnalyzeVisitor::Result& analyzeResult = pair.second.mAnalyzeResult;
 
             const float mergeCost = analyzeResult.mNumVerts * size;
@@ -815,9 +868,7 @@ namespace MWRender
                     continue;
 
                 const osg::Vec3f nodePos = ref.mPosition - worldCenter;
-                const osg::Quat nodeAttitude = osg::Quat(ref.mRotation.z(), osg::Vec3f(0, 0, -1))
-                    * osg::Quat(ref.mRotation.y(), osg::Vec3f(0, -1, 0))
-                    * osg::Quat(ref.mRotation.x(), osg::Vec3f(-1, 0, 0));
+                const osg::Quat nodeAttitude = makeAttitude(ref.mRotation);
                 const osg::Vec3f& nodeScale = ref.mScale;
 
                 osg::ref_ptr<osg::Group> trans;
