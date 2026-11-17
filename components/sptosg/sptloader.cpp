@@ -41,6 +41,10 @@ namespace SptOsg
         billboard->setNormal(osg::Vec3f(0.f, -1.f, 0.f));
         billboard->addDrawable(quad);
         billboard->setNodeMask(sBillboardNodeMask);
-        return billboard;
+
+        // Object paging copies the children of the root, so the billboard can't be the root itself
+        osg::ref_ptr<osg::Group> root = new osg::Group;
+        root->addChild(billboard);
+        return root;
     }
 }

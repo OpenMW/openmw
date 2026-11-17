@@ -5,7 +5,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include <osg/Billboard>
 #include <osg/LOD>
 #include <osg/MatrixTransform>
 #include <osg/Sequence>
@@ -149,9 +148,6 @@ namespace MWRender
             bool isOperationPermissibleForObjectImplementation(
                 const SceneUtil::Optimizer* optimizer, const osg::Node* node, unsigned int option) const override
             {
-                // Flattening a transform into a billboard rewrites its drawables, which are shared with the template
-                if (dynamic_cast<const osg::Billboard*>(node))
-                    return false;
                 return (node->getDataVariance() != osg::Object::DYNAMIC);
             }
         };
@@ -189,9 +185,7 @@ namespace MWRender
             void copy(const osg::Node* toCopy, osg::Group* attachTo)
             {
                 const osg::Group* groupToCopy = toCopy->asGroup();
-                // A billboard's drawables only face the camera under the billboard itself
-                if (toCopy->getStateSet() || toCopy->asTransform() || !groupToCopy
-                    || dynamic_cast<const osg::Billboard*>(toCopy))
+                if (toCopy->getStateSet() || toCopy->asTransform() || !groupToCopy)
                     attachTo->addChild(operator()(toCopy));
                 else
                 {
