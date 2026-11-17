@@ -9,6 +9,13 @@
 
 namespace SptOsg
 {
+    unsigned int Loader::sBillboardNodeMask = ~0u;
+
+    void Loader::setBillboardNodeMask(unsigned int mask)
+    {
+        sBillboardNodeMask = mask;
+    }
+
     // The original engine generates the tree from the .spt at run time. Until that is reimplemented, stand in with
     // the tree's billboard image on a unit square, base at the origin, turned about Z to face the camera. The TREE
     // record's billboard size scales it.
@@ -27,13 +34,13 @@ namespace SptOsg
         osg::StateSet* stateset = quad->getOrCreateStateSet();
         stateset->setTextureAttribute(0, texture);
         stateset->setAttributeAndModes(new osg::AlphaFunc(osg::AlphaFunc::GEQUAL, 128.f / 255.f));
-        stateset->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
 
         osg::ref_ptr<osg::Billboard> billboard = new osg::Billboard;
         billboard->setMode(osg::Billboard::AXIAL_ROT);
         billboard->setAxis(osg::Vec3f(0.f, 0.f, 1.f));
         billboard->setNormal(osg::Vec3f(0.f, -1.f, 0.f));
         billboard->addDrawable(quad);
+        billboard->setNodeMask(sBillboardNodeMask);
         return billboard;
     }
 }

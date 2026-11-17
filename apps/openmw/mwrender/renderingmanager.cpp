@@ -17,6 +17,7 @@
 #include <osgViewer/Viewer>
 
 #include <components/nifosg/nifloader.hpp>
+#include <components/sptosg/sptloader.hpp>
 
 #include <components/debug/debuglog.hpp>
 
@@ -408,6 +409,8 @@ namespace MWRender
         NifOsg::Loader::setHiddenNodeMask(Mask_UpdateVisitor);
         NifOsg::Loader::setIntersectionDisabledNodeMask(Mask_Effect);
         NifOsg::Loader::setSoftEffectEnabled(Settings::shaders().mSoftParticles);
+        // Billboards are stand-ins, a flat card's shadow doesn't match the tree it stands in for
+        SptOsg::Loader::setBillboardNodeMask(Mask_Effect);
 
         mStateUpdater->setFogEnd(mViewDistance);
 
