@@ -310,7 +310,7 @@ namespace MWRender
             if (reflectionDetail >= 1)
                 extraMask |= Mask_Terrain;
             if (reflectionDetail >= 2)
-                extraMask |= Mask_Static;
+                extraMask |= Mask_Static | Mask_Billboard;
             if (reflectionDetail >= 3)
                 extraMask |= Mask_Effect | Mask_ParticleSystem | Mask_Object;
             if (reflectionDetail >= 4)
