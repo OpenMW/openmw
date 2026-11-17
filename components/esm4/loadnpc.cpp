@@ -33,40 +33,6 @@
 #include "reader.hpp"
 //#include "writer.hpp"
 
-bool ESM4::Npc::isFemale() const
-{
-    switch (mGameFormat)
-    {
-        case ESM::GameFormat::TES4:
-            return mBaseConfig.tes4.flags & TES4_Female;
-        case ESM::GameFormat::FO3:
-        case ESM::GameFormat::FNV:
-            return mBaseConfig.fo3.flags & FO3_Female;
-        case ESM::GameFormat::TES5:
-            return mBaseConfig.tes5.flags & TES5_Female;
-        case ESM::GameFormat::FO4:
-            return mBaseConfig.fo4.flags & TES5_Female; // FO4 flags are the same as TES5
-        default:
-            return false;
-    }
-}
-
-std::uint16_t ESM4::Npc::templateFlags() const
-{
-    switch (mGameFormat)
-    {
-        case ESM::GameFormat::FO3:
-        case ESM::GameFormat::FNV:
-            return mBaseConfig.fo3.templateFlags;
-        case ESM::GameFormat::TES5:
-            return mBaseConfig.tes5.templateFlags;
-        case ESM::GameFormat::FO4:
-            return mBaseConfig.fo4.templateFlags;
-        default:
-            return 0; // TES4 has no templates
-    }
-}
-
 void ESM4::Npc::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();

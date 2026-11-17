@@ -256,7 +256,7 @@ namespace ESM4
         std::uint32_t mNumKeywords;
         std::vector<ESM::FormId> mKeywords;
 
-        ESM::FormId mMorphRace; // TES5
+        ESM::FormId mMorphRace; // TES5, FO4
         std::vector<TintLayer> mTintLayersMale; // TES5, FO4
         std::vector<TintLayer> mTintLayersFemale; // TES5, FO4
         std::vector<TintGroup> mTintGroupsMale; // FO4

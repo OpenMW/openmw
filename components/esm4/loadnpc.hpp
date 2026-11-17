@@ -176,7 +176,7 @@ namespace ESM4
 
 #pragma pack(pop)
 
-        enum TintDataType // FO4 TETI, TES5 placeholder
+        enum TintDataType // TES5 placeholder, FO4 TETI
         {
             TintData_ValueAndColor = 1,
             TintData_Value = 2, // drops RGBA and preset
@@ -187,7 +187,7 @@ namespace ESM4
             std::uint16_t dataType = TintData_ValueAndColor;
             std::uint16_t index = 0; // see Race::TintLayer::index
             std::int32_t value = 0; // 0-100
-            std::uint8_t red = 0, green = 0, blue = 0, alpha = 0;
+            std::uint8_t red = 0, green = 0, blue = 0, alpha = 0; // FO4 doesn't use alpha
             std::int16_t preset = -1; // see Race::TintPreset::index
         };
 
@@ -256,9 +256,6 @@ namespace ESM4
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
-
-        bool isFemale() const;
-        std::uint16_t templateFlags() const;
 
         // void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_NPC_4;

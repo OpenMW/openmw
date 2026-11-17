@@ -35,8 +35,28 @@ namespace MWClass
     static const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, uint16_t flag)
     {
         for (const auto* rec : recs)
-            if (!(rec->templateFlags() & flag))
-                return rec;
+        {
+            switch (rec->mGameFormat)
+            {
+                case ESM::GameFormat::TES4:
+                    return rec;
+                case ESM::GameFormat::FO3:
+                case ESM::GameFormat::FNV:
+                    if (!(rec->mBaseConfig.fo3.templateFlags & flag))
+                        return rec;
+                    break;
+                case ESM::GameFormat::TES5:
+                    if (!(rec->mBaseConfig.tes5.templateFlags & flag))
+                        return rec;
+                    break;
+                case ESM::GameFormat::FO4:
+                    if (!(rec->mBaseConfig.fo4.templateFlags & flag))
+                        return rec;
+                    break;
+                default:
+                    break; // Skip
+            }
+        }
         return nullptr;
     }
 
@@ -89,7 +109,26 @@ namespace MWClass
         if (data->mTraits != nullptr)
         {
             data->mRace = store->get<ESM4::Race>().find(data->mTraits->mRace);
-            data->mIsFemale = data->mTraits->isFemale();
+            switch (data->mTraits->mGameFormat)
+            {
+                case ESM::GameFormat::TES4:
+                    data->mIsFemale = data->mTraits->mBaseConfig.tes4.flags & ESM4::Npc::TES4_Female;
+                    break;
+                case ESM::GameFormat::FO3:
+                case ESM::GameFormat::FNV:
+                    data->mIsFemale = data->mTraits->mBaseConfig.fo3.flags & ESM4::Npc::FO3_Female;
+                    break;
+                case ESM::GameFormat::TES5:
+                    data->mIsFemale = data->mTraits->mBaseConfig.tes5.flags & ESM4::Npc::TES5_Female;
+                    break;
+                case ESM::GameFormat::FO4:
+                    data->mIsFemale = data->mTraits->mBaseConfig.fo4.flags
+                        & ESM4::Npc::TES5_Female; // FO4 flags are the same as TES5
+                    break;
+                default:
+                    data->mIsFemale = false; // TODO: Starfield, FO76
+                    break;
+            }
         }
 
         if (auto inv = chooseTemplate(npcRecs, ESM4::Npc::Template_UseInventory))

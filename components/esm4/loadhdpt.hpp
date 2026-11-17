@@ -76,7 +76,7 @@ namespace ESM4
 
         std::vector<ESM::FormId> mExtraParts;
 
-        struct TextureSwap // FO3/FNV/TES5
+        struct TextureSwap // FO3, FNV, TES5
         {
             std::string mShape; // target shape e.g. BeardGoatee:0
             ESM::FormId mTextureSet; // new texture set

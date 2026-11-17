@@ -626,7 +626,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     reader.getFormId(mKeywords.emplace_back());
                 break;
             }
-            case ESM::fourCC("NAM8"): // TES5 morph race
+            case ESM::fourCC("NAM8"): // TES5, FO4
                 reader.getFormId(mMorphRace);
                 break;
             case ESM::fourCC("TINI"): // TES5 tint layer start
@@ -935,9 +935,9 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("WKMV"):
             case ESM::fourCC("SPMV"):
             case ESM::fourCC("ATKR"):
-            case ESM::fourCC("CTDA"):
-            case ESM::fourCC("CIS1"):
-            case ESM::fourCC("CIS2"):
+            case ESM::fourCC("CTDA"): // FO4 tint layer condition
+            case ESM::fourCC("CIS1"): // FO4 tint layer condition param
+            case ESM::fourCC("CIS2"): // FO4 tint layer condition param
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
             case ESM::fourCC("MODS"):
