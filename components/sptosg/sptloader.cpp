@@ -66,6 +66,10 @@ namespace SptOsg
         osg::StateSet* stateset = card->getOrCreateStateSet();
         stateset->setTextureAttribute(0, texture);
         stateset->setAttributeAndModes(new osg::AlphaFunc(osg::AlphaFunc::GEQUAL, 128.f / 255.f));
-        return card;
+
+        // Placed copies of a model get their own copy of its root, so keep the card below it to share it between them
+        osg::ref_ptr<osg::Group> root = new osg::Group;
+        root->addChild(card);
+        return root;
     }
 }

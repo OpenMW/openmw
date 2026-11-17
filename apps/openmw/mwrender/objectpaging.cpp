@@ -487,6 +487,17 @@ namespace MWRender
                 * osg::Quat(rotation.x(), osg::Vec3f(-1, 0, 0));
         }
 
+        const osg::Geometry* findBillboard(const osg::Node& node)
+        {
+            const osg::Group* group = node.asGroup();
+            if (group == nullptr || group->getNumChildren() != 1)
+                return nullptr;
+            const osg::Geometry* geometry = group->getChild(0)->asGeometry();
+            bool billboard = false;
+            return geometry != nullptr && geometry->getUserValue("billboard", billboard) && billboard ? geometry
+                                                                                                      : nullptr;
+        }
+
         // One instanced draw for every copy of a billboard in the chunk, the objects shader turns each to face the
         // camera
         osg::ref_ptr<osg::Node> createBillboardInstances(
@@ -839,9 +850,9 @@ namespace MWRender
         {
             const osg::Node* cnode = pair.first;
 
-            if (bool billboard = false; cnode->getUserValue("billboard", billboard) && billboard)
+            if (const osg::Geometry* billboard = findBillboard(*cnode))
             {
-                group->addChild(createBillboardInstances(*cnode->asGeometry(), pair.second.mInstances, worldCenter));
+                group->addChild(createBillboardInstances(*billboard, pair.second.mInstances, worldCenter));
                 templateRefs.emplace_back(cnode);
                 continue;
             }
