@@ -255,6 +255,8 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         profile.mMaximumHealth = stats.getHealth().getModified();
 
         Log(Debug::Info) << "Making a screenshot for saved game '" << description << "'";
+        // Older frames may still show the menu closed for saving, so the loading screen copies the screenshot frame
+        MWBase::Environment::get().getWindowManager()->copyNextFrameToLoadingScreen();
         writeScreenshot(profile.mScreenshot);
 
         if (!slot)

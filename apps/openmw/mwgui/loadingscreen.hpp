@@ -43,6 +43,9 @@ namespace MWGui
 
         double getTargetFrameRate() const;
 
+        /// Use the next drawn frame as the background of the next in-game loading screen
+        void copyNextFrame();
+
     private:
         void findSplashScreens();
         bool needToDrawLoadingScreen();
@@ -80,6 +83,8 @@ namespace MWGui
         std::vector<std::string> mSplashScreens;
 
         osg::ref_ptr<FrameCopyRequest> mCopyBeforeGui;
+        osg::ref_ptr<FrameCopyRequest> mCopyAfterGui;
+        bool mFrameCopyRequested = false;
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 
         void changeWallpaper();

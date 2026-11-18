@@ -2695,6 +2695,11 @@ namespace MWGui
         mMap->asyncPrepareSaveMap();
     }
 
+    void WindowManager::copyNextFrameToLoadingScreen()
+    {
+        mLoadingScreen->copyNextFrame();
+    }
+
     void WindowManager::setDisabledByLua(std::string_view windowId, bool disabled)
     {
         mLuaIdToWindow.at(windowId)->setDisabledByLua(disabled);

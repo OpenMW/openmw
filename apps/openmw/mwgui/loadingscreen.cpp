@@ -172,6 +172,7 @@ namespace MWGui
         };
         // The GUI camera draws the GUI in the bin 0
         mCopyBeforeGui = addCopy(-1);
+        mCopyAfterGui = addCopy(1);
     }
 
     class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
@@ -215,6 +216,8 @@ namespace MWGui
     {
         if (--mNestedLoadingCount > 0)
             return;
+
+        mFrameCopyRequested = false;
 
         if (mLastRenderTime < mLoadingOnTime)
         {
@@ -322,7 +325,9 @@ namespace MWGui
         // Note, we could also set the camera to disable clearing and have the background image transparent,
         // but then we get shaking effects on buffer swaps.
 
-        mCopyBeforeGui->request();
+        // The window may hold any of the previous frames, so a copy from copyNextFrame is kept
+        if (!mFrameCopyRequested)
+            mCopyBeforeGui->request();
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -331,6 +336,12 @@ namespace MWGui
         // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
         mSceneImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
         mSceneImage->setVisible(true);
+    }
+
+    void LoadingScreen::copyNextFrame()
+    {
+        mCopyAfterGui->request();
+        mFrameCopyRequested = true;
     }
 
     void LoadingScreen::draw()
