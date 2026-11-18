@@ -15,11 +15,6 @@ namespace osgViewer
     class Viewer;
 }
 
-namespace osg
-{
-    class Texture2D;
-}
-
 namespace Resource
 {
     class ResourceSystem;
@@ -28,7 +23,7 @@ namespace Resource
 namespace MWGui
 {
     class BackgroundImage;
-    class CopyFramebufferToTextureCallback;
+    class FrameCopyRequest;
 
     class LoadingScreen : public WindowBase, public Loading::Listener
     {
@@ -52,7 +47,8 @@ namespace MWGui
         void findSplashScreens();
         bool needToDrawLoadingScreen();
 
-        void setupCopyFramebufferToTextureCallback();
+        void addFrameCopies();
+        void showFrameCopy();
 
         Resource::ResourceSystem* mResourceSystem;
         osg::ref_ptr<osgViewer::Viewer> mViewer;
@@ -83,8 +79,7 @@ namespace MWGui
 
         std::vector<std::string> mSplashScreens;
 
-        osg::ref_ptr<osg::Texture2D> mTexture;
-        osg::ref_ptr<CopyFramebufferToTextureCallback> mCopyFramebufferToTextureCallback;
+        osg::ref_ptr<FrameCopyRequest> mCopyBeforeGui;
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 
         void changeWallpaper();

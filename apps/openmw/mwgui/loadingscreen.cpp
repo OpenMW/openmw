@@ -1,6 +1,7 @@
 #include "loadingscreen.hpp"
 
 #include <array>
+#include <utility>
 
 #include <osgViewer/Viewer>
 
@@ -14,6 +15,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/myguiplatform/myguirendermanager.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
@@ -52,6 +54,7 @@ namespace MWGui
         mProgressBar->setScrollViewPage(1);
 
         findSplashScreens();
+        addFrameCopies();
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -109,31 +112,67 @@ namespace MWGui
             return mTargetFrameRate;
     }
 
-    class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
+    class CopyFramebufferToTextureCallback : public osg::Drawable::DrawCallback
     {
     public:
         CopyFramebufferToTextureCallback(osg::Texture2D* texture)
-            : mOneshot(true)
-            , mTexture(texture)
+            : mTexture(texture)
         {
         }
 
-        void operator()(osg::RenderInfo& renderInfo) const override
+        void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* /*drawable*/) const override
         {
             const osg::Viewport* viewPort = renderInfo.getCurrentCamera()->getViewport();
             int w = static_cast<int>(viewPort->width());
             int h = static_cast<int>(viewPort->height());
             mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
-
-            mOneshot = false;
         }
 
-        void reset() { mOneshot = true; }
-
     private:
-        mutable bool mOneshot;
         osg::ref_ptr<osg::Texture2D> mTexture;
     };
+
+    // Lets the drawable into the next culled frame only. The main thread culls the frames, so a request can't be taken
+    // by a frame that the draw thread is still drawing
+    class FrameCopyRequest : public osg::DrawableCullCallback
+    {
+    public:
+        bool cull(osg::NodeVisitor* /*nv*/, osg::Drawable* /*drawable*/, osg::RenderInfo* /*renderInfo*/) const override
+        {
+            return !std::exchange(mRequested, false);
+        }
+
+        void request() { mRequested = true; }
+
+    private:
+        mutable bool mRequested = false;
+    };
+
+    void LoadingScreen::addFrameCopies()
+    {
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
+        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        texture->setInternalFormat(GL_RGB);
+        texture->setResizeNonPowerOfTwoHint(false);
+        mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
+
+        osg::ref_ptr<CopyFramebufferToTextureCallback> copy = new CopyFramebufferToTextureCallback(texture);
+        osg::Camera* guiCamera = MyGUIPlatform::RenderManager::getInstance().getCamera();
+        const auto addCopy = [&](int binNumber) {
+            osg::ref_ptr<FrameCopyRequest> request = new FrameCopyRequest;
+            osg::ref_ptr<osg::Drawable> drawable = new osg::Drawable;
+            drawable->setUseDisplayList(false);
+            drawable->setCullingActive(false);
+            drawable->setCullCallback(request);
+            drawable->setDrawCallback(copy);
+            drawable->getOrCreateStateSet()->setRenderBinDetails(binNumber, "RenderBin");
+            guiCamera->addChild(drawable);
+            return request;
+        };
+        // The GUI camera draws the GUI in the bin 0
+        mCopyBeforeGui = addCopy(-1);
+    }
 
     class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
     {
@@ -277,34 +316,13 @@ namespace MWGui
         return true;
     }
 
-    void LoadingScreen::setupCopyFramebufferToTextureCallback()
+    void LoadingScreen::showFrameCopy()
     {
         // Copy the current framebuffer onto a texture and display that texture as the background image
         // Note, we could also set the camera to disable clearing and have the background image transparent,
         // but then we get shaking effects on buffer swaps.
 
-        if (!mTexture)
-        {
-            mTexture = new osg::Texture2D;
-            mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setInternalFormat(GL_RGB);
-            mTexture->setResizeNonPowerOfTwoHint(false);
-        }
-
-        if (!mGuiTexture.get())
-        {
-            mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(mTexture);
-        }
-
-        if (!mCopyFramebufferToTextureCallback)
-        {
-            mCopyFramebufferToTextureCallback = new CopyFramebufferToTextureCallback(mTexture);
-        }
-
-        mViewer->getCamera()->removeInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mViewer->getCamera()->addInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mCopyFramebufferToTextureCallback->reset();
+        mCopyBeforeGui->request();
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -328,7 +346,7 @@ namespace MWGui
 
         if (!mShowWallpaper && mLastRenderTime < mLoadingOnTime)
         {
-            setupCopyFramebufferToTextureCallback();
+            showFrameCopy();
         }
 
         MWBase::Environment::get().getInputManager()->update(0, true, true);
