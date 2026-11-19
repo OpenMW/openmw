@@ -140,6 +140,9 @@ local function onUiModeChanged(arg)
                 state.visible = true
             end
         end
+    else
+        --clear, so on next non-empty mode hidden windows are updated
+        hiddenFor = nil
     end
     local shouldPause = false
     for _, m in pairs(modeStack) do
