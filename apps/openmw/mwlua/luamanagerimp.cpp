@@ -404,7 +404,7 @@ namespace MWLua
         if (mDelayedUiModeChangedArg)
         {
             if (playerScripts)
-                playerScripts->uiModeChanged(*mDelayedUiModeChangedArg, true);
+                playerScripts->uiModeChanged(*mDelayedUiModeChangedArg);
             mDelayedUiModeChangedArg = std::nullopt;
         }
     }
@@ -520,7 +520,7 @@ namespace MWLua
         }
         PlayerScripts* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
         if (playerScripts)
-            playerScripts->uiModeChanged(argId, false);
+            playerScripts->uiModeChanged(argId);
     }
 
     void LuaManager::viewportResized(int width, int height)

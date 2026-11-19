@@ -105,8 +105,7 @@ local function removeMode(mode)
 end
 
 local oldMode = nil
--- `changedByLua` is passed from engine as 1st parameter - leave it for compatibility
-local function onUiModeChanged(_, arg)
+local function onUiModeChanged(arg)
     local newStack = ui._getUiModeStack()
     for i = 1, math.max(#modeStack, #newStack) do
         modeStack[i] = newStack[i]
