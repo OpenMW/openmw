@@ -21,10 +21,6 @@ namespace osgViewer
 
 namespace Shader
 {
-    // Vertex attributes of billboards that objects.vert turns to face the camera
-    constexpr unsigned int sBillboardOriginAttribute = 6;
-    constexpr unsigned int sBillboardUpAttribute = 7;
-
     struct HotReloadManager;
     /// @brief Reads shader template files and turns them into a concrete shader, based on a list of define's.
     /// @par Shader templates can get the value of a define with the syntax @define.

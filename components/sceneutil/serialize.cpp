@@ -6,6 +6,7 @@
 #include <components/nifosg/autotransform.hpp>
 #include <components/nifosg/matrixtransform.hpp>
 
+#include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
@@ -118,6 +119,16 @@ namespace SceneUtil
         MorphGeometrySerializer()
             : osgDB::ObjectWrapper(createInstanceFunc<SceneUtil::MorphGeometry>, "SceneUtil::MorphGeometry",
                 "osg::Object osg::Node osg::Drawable SceneUtil::MorphGeometry")
+        {
+        }
+    };
+
+    class BillboardGeometrySerializer : public osgDB::ObjectWrapper
+    {
+    public:
+        BillboardGeometrySerializer()
+            : osgDB::ObjectWrapper(createInstanceFunc<SceneUtil::BillboardGeometry>, "SceneUtil::BillboardGeometry",
+                "osg::Object osg::Node osg::Drawable osg::Geometry SceneUtil::BillboardGeometry")
         {
         }
     };
@@ -263,6 +274,7 @@ namespace SceneUtil
             mgr->addWrapper(new RigGeometryHolderSerializer);
             mgr->addWrapper(new OsgaRigGeometrySerializer);
             mgr->addWrapper(new MorphGeometrySerializer);
+            mgr->addWrapper(new BillboardGeometrySerializer);
             mgr->addWrapper(new LightManagerSerializer);
             mgr->addWrapper(new CameraRelativeTransformSerializer);
             mgr->addWrapper(new MatrixTransformSerializer);
