@@ -2,6 +2,7 @@
 #define MWGUI_LOADINGSCREEN_H
 
 #include <memory>
+#include <optional>
 
 #include <osg/Timer>
 #include <osg/ref_ptr>
@@ -43,7 +44,6 @@ namespace MWGui
 
         double getTargetFrameRate() const;
 
-        /// Use the next drawn frame as the background of the next in-game loading screen
         void copyNextFrame();
 
     private:
@@ -84,7 +84,7 @@ namespace MWGui
 
         osg::ref_ptr<CopyFramebufferToTextureCallback> mCopyBeforeGui;
         osg::ref_ptr<CopyFramebufferToTextureCallback> mCopyAfterGui;
-        bool mFrameCopyRequested = false;
+        std::optional<unsigned int> mCopiedFrame;
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 
         void changeWallpaper();

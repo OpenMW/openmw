@@ -198,8 +198,6 @@ namespace MWGui
         if (--mNestedLoadingCount > 0)
             return;
 
-        mFrameCopyRequested = false;
-
         if (mLastRenderTime < mLoadingOnTime)
         {
             // the loading was so fast that we didn't show loading screen at all
@@ -306,9 +304,10 @@ namespace MWGui
         // Note, we could also set the camera to disable clearing and have the background image transparent,
         // but then we get shaking effects on buffer swaps.
 
-        // The window may hold any of the previous frames, so a copy from copyNextFrame is kept
-        if (!mFrameCopyRequested)
-            mCopyBeforeGui->request(mViewer->getFrameStamp()->getFrameNumber());
+        // The window may hold any of the previous frames, so a copy of the frame drawn right before this one is kept
+        const unsigned int frame = mViewer->getFrameStamp()->getFrameNumber();
+        if (mCopiedFrame != frame - 1)
+            mCopyBeforeGui->request(frame);
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -321,8 +320,8 @@ namespace MWGui
 
     void LoadingScreen::copyNextFrame()
     {
-        mCopyAfterGui->request(mViewer->getFrameStamp()->getFrameNumber());
-        mFrameCopyRequested = true;
+        mCopiedFrame = mViewer->getFrameStamp()->getFrameNumber();
+        mCopyAfterGui->request(*mCopiedFrame);
     }
 
     void LoadingScreen::draw()
