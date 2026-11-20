@@ -23,7 +23,7 @@ namespace Resource
 namespace MWGui
 {
     class BackgroundImage;
-    class FrameCopyRequest;
+    class CopyFramebufferToTextureCallback;
 
     class LoadingScreen : public WindowBase, public Loading::Listener
     {
@@ -50,7 +50,7 @@ namespace MWGui
         void findSplashScreens();
         bool needToDrawLoadingScreen();
 
-        void addFrameCopies();
+        void addFrameCopyCallbacks();
         void showFrameCopy();
 
         Resource::ResourceSystem* mResourceSystem;
@@ -82,8 +82,8 @@ namespace MWGui
 
         std::vector<std::string> mSplashScreens;
 
-        osg::ref_ptr<FrameCopyRequest> mCopyBeforeGui;
-        osg::ref_ptr<FrameCopyRequest> mCopyAfterGui;
+        osg::ref_ptr<CopyFramebufferToTextureCallback> mCopyBeforeGui;
+        osg::ref_ptr<CopyFramebufferToTextureCallback> mCopyAfterGui;
         bool mFrameCopyRequested = false;
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 

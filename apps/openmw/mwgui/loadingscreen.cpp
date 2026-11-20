@@ -1,7 +1,8 @@
 #include "loadingscreen.hpp"
 
 #include <array>
-#include <utility>
+#include <atomic>
+#include <limits>
 
 #include <osgViewer/Viewer>
 
@@ -54,7 +55,7 @@ namespace MWGui
         mProgressBar->setScrollViewPage(1);
 
         findSplashScreens();
-        addFrameCopies();
+        addFrameCopyCallbacks();
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -112,7 +113,8 @@ namespace MWGui
             return mTargetFrameRate;
     }
 
-    class CopyFramebufferToTextureCallback : public osg::Drawable::DrawCallback
+    // The draw thread may still be drawing an older frame when a copy is requested, so the request is a frame number
+    class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
     {
     public:
         CopyFramebufferToTextureCallback(osg::Texture2D* texture)
@@ -120,35 +122,25 @@ namespace MWGui
         {
         }
 
-        void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* /*drawable*/) const override
+        void operator()(osg::RenderInfo& renderInfo) const override
         {
+            if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
+                return;
+
             const osg::Viewport* viewPort = renderInfo.getCurrentCamera()->getViewport();
             int w = static_cast<int>(viewPort->width());
             int h = static_cast<int>(viewPort->height());
             mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
         }
 
+        void request(unsigned int frame) { mFrame = frame; }
+
     private:
+        std::atomic<unsigned int> mFrame = std::numeric_limits<unsigned int>::max();
         osg::ref_ptr<osg::Texture2D> mTexture;
     };
 
-    // Lets the drawable into the next culled frame only. The main thread culls the frames, so a request can't be taken
-    // by a frame that the draw thread is still drawing
-    class FrameCopyRequest : public osg::DrawableCullCallback
-    {
-    public:
-        bool cull(osg::NodeVisitor* /*nv*/, osg::Drawable* /*drawable*/, osg::RenderInfo* /*renderInfo*/) const override
-        {
-            return !std::exchange(mRequested, false);
-        }
-
-        void request() { mRequested = true; }
-
-    private:
-        mutable bool mRequested = false;
-    };
-
-    void LoadingScreen::addFrameCopies()
+    void LoadingScreen::addFrameCopyCallbacks()
     {
         osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
         texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
@@ -157,22 +149,11 @@ namespace MWGui
         texture->setResizeNonPowerOfTwoHint(false);
         mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
 
-        osg::ref_ptr<CopyFramebufferToTextureCallback> copy = new CopyFramebufferToTextureCallback(texture);
         osg::Camera* guiCamera = MyGUIPlatform::RenderManager::getInstance().getCamera();
-        const auto addCopy = [&](int binNumber) {
-            osg::ref_ptr<FrameCopyRequest> request = new FrameCopyRequest;
-            osg::ref_ptr<osg::Drawable> drawable = new osg::Drawable;
-            drawable->setUseDisplayList(false);
-            drawable->setCullingActive(false);
-            drawable->setCullCallback(request);
-            drawable->setDrawCallback(copy);
-            drawable->getOrCreateStateSet()->setRenderBinDetails(binNumber, "RenderBin");
-            guiCamera->addChild(drawable);
-            return request;
-        };
-        // The GUI camera draws the GUI in the bin 0
-        mCopyBeforeGui = addCopy(-1);
-        mCopyAfterGui = addCopy(1);
+        mCopyBeforeGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPreDrawCallback(mCopyBeforeGui);
+        mCopyAfterGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPostDrawCallback(mCopyAfterGui);
     }
 
     class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
@@ -327,7 +308,7 @@ namespace MWGui
 
         // The window may hold any of the previous frames, so a copy from copyNextFrame is kept
         if (!mFrameCopyRequested)
-            mCopyBeforeGui->request();
+            mCopyBeforeGui->request(mViewer->getFrameStamp()->getFrameNumber());
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -340,7 +321,7 @@ namespace MWGui
 
     void LoadingScreen::copyNextFrame()
     {
-        mCopyAfterGui->request();
+        mCopyAfterGui->request(mViewer->getFrameStamp()->getFrameNumber());
         mFrameCopyRequested = true;
     }
 
