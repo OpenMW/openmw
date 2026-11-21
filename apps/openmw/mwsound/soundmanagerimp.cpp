@@ -7,8 +7,6 @@
 #include <sstream>
 #include <unordered_map>
 
-#include <osg/Matrixf>
-
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loaddial.hpp>
@@ -19,6 +17,8 @@
 #include <components/esm4/loadaspc.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsoun.hpp>
+#include <components/misc/convert.hpp>
+#include <components/misc/math.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
 #include <components/sceneutil/textkeymap.hpp>
@@ -62,6 +62,12 @@ namespace MWSound
         // TODO: Replace with ESM4 INI settings
         constexpr float sAmbientFadeInDuration = 2.f;
         constexpr float sAmbientFadeOutDuration = 10.f;
+
+        glm::vec3 getHeadPosition(const MWBase::World& world, const MWWorld::ConstPtr& actor)
+        {
+            // The translation is the last column of the glm matrix (the last row of the osg one).
+            return glm::vec3(Misc::Convert::toGlm(world.getActorHeadTransform(actor))[3]);
+        }
 
         WaterSoundUpdaterSettings makeWaterSoundUpdaterSettings()
         {
@@ -254,7 +260,7 @@ namespace MWSound
         return mStreams.get();
     }
 
-    StreamPtr SoundManager::playVoice(DecoderPtr decoder, const osg::Vec3f& pos, bool playlocal)
+    StreamPtr SoundManager::playVoice(DecoderPtr decoder, const glm::vec3& pos, bool playlocal)
     {
         MWBase::World* world = MWBase::Environment::get().getWorld();
         static const float fAudioMinDistanceMult
@@ -378,7 +384,7 @@ namespace MWSound
             return;
 
         MWBase::World* world = MWBase::Environment::get().getWorld();
-        const osg::Vec3f pos = world->getActorHeadTransform(ptr).getTrans();
+        const glm::vec3 pos = getHeadPosition(*world, ptr);
 
         stopSay(ptr);
         StreamPtr sound = playVoice(std::move(decoder), pos, (ptr == MWMechanics::getPlayer()));
@@ -410,7 +416,7 @@ namespace MWSound
             return;
 
         stopSay(MWWorld::ConstPtr());
-        StreamPtr sound = playVoice(std::move(decoder), osg::Vec3f(), true);
+        StreamPtr sound = playVoice(std::move(decoder), glm::vec3(0.0f), true);
         if (!sound)
             return;
 
@@ -507,8 +513,8 @@ namespace MWSound
         if (!mOutput->isInitialized())
             return true;
 
-        const osg::Vec3f objpos(ptr.getRefData().getPosition().asVec3());
-        const float squaredDist = (mListenerPos - objpos).length2();
+        const float squaredDist
+            = Misc::distance2(mListenerPos, Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()));
         if ((mode & PlayMode::RemoveAtDistance) && squaredDist > sSoundCullDistance * sSoundCullDistance)
             return true;
 
@@ -579,8 +585,8 @@ namespace MWSound
         // Only one copy of given sound can be played at time on ptr, so stop previous copy
         stopSound(sfx, ptr);
 
-        const osg::Vec3f objpos(ptr.getRefData().getPosition().asVec3());
-        const float squaredDist = (mListenerPos - objpos).length2();
+        const glm::vec3 objpos = Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3());
+        const float squaredDist = Misc::distance2(mListenerPos, objpos);
 
         bool played;
         SoundPtr sound = getSoundRef();
@@ -655,7 +661,7 @@ namespace MWSound
         return playSound3D(ptr, sfx, volume, pitch, type, mode, offset);
     }
 
-    Sound* SoundManager::playSound3D(const osg::Vec3f& initialPos, const ESM::RefId& soundId, float volume, float pitch,
+    Sound* SoundManager::playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch,
         Type type, PlayMode mode, float offset)
     {
         if (!mOutput->isInitialized())
@@ -666,7 +672,7 @@ namespace MWSound
         if (!sfx)
             return nullptr;
 
-        const float squaredDist = (mListenerPos - initialPos).length2();
+        const float squaredDist = Misc::distance2(mListenerPos, initialPos);
 
         SoundPtr sound = getSoundRef();
         sound->init([&] {
@@ -1130,8 +1136,7 @@ namespace MWSound
         const float maxDist = sound->getDistanceCull() ? sSoundCullDistance : sound->getMaxDistance();
         const float squaredMaxDist = maxDist * maxDist;
 
-        const osg::Vec3f pos = sound->getPosition();
-        const float squaredDist = (mListenerPos - pos).length2();
+        const float squaredDist = Misc::distance2(mListenerPos, sound->getPosition());
 
         if (squaredDist > squaredMaxDist)
         {
@@ -1195,11 +1200,9 @@ namespace MWSound
                 {
                     if (!ptr.isEmpty())
                     {
-                        sound->setLastPosition(sound->getPosition());
-                        sound->setPosition(ptr.getRefData().getPosition().asVec3());
                         MWBase::World* world = MWBase::Environment::get().getWorld();
-                        sound->setVelocity(
-                            (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
+                        sound->moveTo(Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()),
+                            world->getPhysicsFrameRateDt());
                     }
 
                     cull3DSound(sound);
@@ -1241,11 +1244,8 @@ namespace MWSound
             {
                 if (!ptr.isEmpty())
                 {
-                    sound->setLastPosition(sound->getPosition());
                     MWBase::World* world = MWBase::Environment::get().getWorld();
-                    sound->setPosition(world->getActorHeadTransform(ptr).getTrans());
-                    sound->setVelocity(
-                        (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
+                    sound->moveTo(getHeadPosition(*world, ptr), world->getPhysicsFrameRateDt());
                 }
 
                 cull3DSound(sound);
@@ -1376,7 +1376,7 @@ namespace MWSound
     }
 
     void SoundManager::setListenerPosDir(
-        const osg::Vec3f& pos, const osg::Vec3f& dir, const osg::Vec3f& up, bool underwater)
+        const glm::vec3& pos, const glm::vec3& dir, const glm::vec3& up, bool underwater)
     {
         mListenerPos = pos;
         mListenerDir = dir;
@@ -1387,7 +1387,7 @@ namespace MWSound
         mWaterSoundUpdater.setUnderwater(underwater);
     }
 
-    void SoundManager::setListenerVel(const osg::Vec3f& vel)
+    void SoundManager::setListenerVel(const glm::vec3& vel)
     {
         mListenerVel = vel;
     }

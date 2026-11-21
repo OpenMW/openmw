@@ -230,9 +230,8 @@ namespace MWLua
                     ptr, sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
             }
             else if (objectOrPosition.is<glm::vec3>())
-                MWBase::Environment::get().getSoundManager()->playSound3D(
-                    Misc::Convert::toOsg(objectOrPosition.as<glm::vec3>()), sound, args.mVolume, args.mPitch,
-                    MWSound::Type::Sfx, playMode, args.mTimeOffset);
+                MWBase::Environment::get().getSoundManager()->playSound3D(objectOrPosition.as<glm::vec3>(), sound,
+                    args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
         };
         api["playSoundFile3d"]
             = [](std::string_view fileName, const sol::object& object, const sol::optional<sol::table>& options) {

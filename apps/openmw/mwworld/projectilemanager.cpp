@@ -412,8 +412,8 @@ namespace MWWorld
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         for (const auto& soundid : state.mSoundIds)
         {
-            MWBase::Sound* sound
-                = sndMgr->playSound3D(pos, soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            MWBase::Sound* sound = sndMgr->playSound3D(
+                Misc::Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
             if (sound)
                 state.mSounds.push_back(sound);
         }
@@ -545,7 +545,7 @@ namespace MWWorld
 
             for (const auto& sound : magicBoltState.mSounds)
             {
-                sound->setVelocity(direction * speed);
+                sound->setVelocity(Misc::Convert::toGlm(direction * speed));
             }
 
             // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
@@ -641,7 +641,7 @@ namespace MWWorld
             const auto pos = projectile->getSimulationPosition();
             magicBoltState.mNode->setPosition(pos);
             for (const auto& sound : magicBoltState.mSounds)
-                sound->setPosition(pos);
+                sound->setPosition(Misc::Convert::toGlm(pos));
 
             const Ptr caster = magicBoltState.getCaster();
 
@@ -851,8 +851,8 @@ namespace MWWorld
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
             for (const auto& soundid : state.mSoundIds)
             {
-                MWBase::Sound* sound = sndMgr->playSound3D(
-                    esm.mPosition, soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                MWBase::Sound* sound = sndMgr->playSound3D(Misc::Convert::toGlm(osg::Vec3f(esm.mPosition)), soundid,
+                    1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
                 if (sound)
                     state.mSounds.push_back(sound);
             }
