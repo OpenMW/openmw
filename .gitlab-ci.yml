@@ -509,7 +509,7 @@ Fedora_GCC_Ninja:
     - ccache -z -M "${CCACHE_SIZE}"
     - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation
     - cd build
-    - cmake --build . -- -j $(nproc) > build.log 2>&1 || { tail -n 2000 build.log; exit 1; }
+    - cmake --build . -- -j $(nproc)
     - find . | grep '\.o$' | xargs rm -f
     - cmake --install .
     - ccache -svv
@@ -518,10 +518,10 @@ Fedora_GCC_Ninja:
     CXX: g++
     CCACHE_SIZE: 3G
     CMAKE_POLICY_VERSION_MINIMUM: 3.5
+    OPENMW_CXX_FLAGS: "-Werror"
   timeout: 3h
   artifacts:
     paths:
-      - "build/build.log"
       - "**/*.ninja_log"
       - "**/CMakeCache.txt"
 
