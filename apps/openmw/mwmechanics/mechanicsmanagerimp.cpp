@@ -1229,7 +1229,7 @@ namespace MWMechanics
         if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
             return false;
 
-        // Knocked down NPCs or dead NPCs can still see crimes, but they will not report them.
+        // Knocked down NPCs or dying NPCs can still see crimes, but they will not report them.
         return !actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished();
     }
 
