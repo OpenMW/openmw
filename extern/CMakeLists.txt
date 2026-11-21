@@ -3,6 +3,12 @@
 set_directory_properties(PROPERTIES EXCLUDE_FROM_ALL on SYSTEM on)
 set(CMAKE_CXX_CLANG_TIDY "")
 
+if(MSVC)
+    add_compile_options(/w)
+else()
+    add_compile_options(-w)
+endif()
+
 if(NOT OPENMW_USE_SYSTEM_BULLET)
 
     set(BUILD_BULLET3 OFF CACHE BOOL "")
@@ -118,7 +124,13 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
         #
         # add_compile_definitions(_HAS_STD_BYTE=0)
         #
-        # TODO: Put OSG into its own scope so that this does not leak into Recast below.
+        # The standard is restored right after OSG is fetched, so it doesn't leak into Recast below.
+        if(DEFINED CMAKE_CXX_STANDARD)
+            set(_osg_saved_cxx_standard "${CMAKE_CXX_STANDARD}")
+            set(_osg_had_cxx_standard TRUE)
+        else()
+            set(_osg_had_cxx_standard FALSE)
+        endif()
         set(CMAKE_CXX_STANDARD 11)
 
         if(MSVC)
@@ -134,6 +146,14 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
         SOURCE_DIR fetched/osg
     )
     FetchContent_MakeAvailable(osg)
+
+    if(WIN32)
+        if(_osg_had_cxx_standard)
+            set(CMAKE_CXX_STANDARD "${_osg_saved_cxx_standard}")
+        else()
+            unset(CMAKE_CXX_STANDARD)
+        endif()
+    endif()
 
     set(OPENSCENEGRAPH_INCLUDE_DIRS ${osg_SOURCE_DIR}/include ${osg_BINARY_DIR}/include PARENT_SCOPE)
     set(OSG_LIBRARIES OpenThreads osg PARENT_SCOPE)
