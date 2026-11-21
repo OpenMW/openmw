@@ -29,7 +29,7 @@ namespace SceneUtil
         BillboardGeometry();
         BillboardGeometry(const BillboardGeometry& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
 
-        META_Object(SceneUtil, BillboardGeometry)
+        META_Node(SceneUtil, BillboardGeometry)
 
         /// Binds the vertex attributes that objects.vert reads for billboards
         static void addAttribLocations(osg::Program& program);

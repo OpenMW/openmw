@@ -8,7 +8,6 @@ namespace SceneUtil
 {
     BillboardGeometry::BillboardGeometry()
     {
-        // A strip rather than a fan, which some GPUs only emulate
         osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
         vertices->push_back(osg::Vec3f(-0.5f, 0.f, 0.f));
         vertices->push_back(osg::Vec3f(0.5f, 0.f, 0.f));
