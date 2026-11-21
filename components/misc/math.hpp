@@ -4,8 +4,10 @@
 #include <osg/Vec3f>
 
 #include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
 
+#include <cmath>
 #include <type_traits>
 
 namespace Misc
@@ -33,13 +35,80 @@ namespace Misc
         return length2(b - a);
     }
 
+    /// Normalizes \a value in place and returns its previous length, like osg's Vec*::normalize. A zero
+    /// vector is left unchanged, where glm::normalize would give NaN.
+    template <glm::length_t L, typename T, glm::qualifier Q>
+    T normalizeInPlace(glm::vec<L, T, Q>& value)
+    {
+        const T norm = glm::length(value);
+        if (norm > T(0))
+            value *= T(1) / norm;
+        return norm;
+    }
+
+    template <class T>
+    constexpr T square(T value)
+    {
+        return value * value;
+    }
+
+    /// -1 for negative values, 1 otherwise (including 0), like osg::sign. glm::sign returns 0 for 0.
+    template <class T>
+    constexpr T sign(T value)
+    {
+        return value < T(0) ? T(-1) : T(1);
+    }
+
+    /// The shortest rotation taking direction \a from to direction \a to, like osg::Quat::makeRotate(from, to).
+    /// Neither argument needs to be normalized. For opposite directions it turns by pi about an axis
+    /// perpendicular to \a from, chosen as osg does.
+    inline glm::quat makeRotation(const glm::vec3& from, const glm::vec3& to)
+    {
+        glm::dvec3 source(from);
+        glm::dvec3 target(to);
+
+        const double fromLength2 = length2(source);
+        double fromLength = 1.0;
+        if (fromLength2 < 1.0 - 1e-7 || fromLength2 > 1.0 + 1e-7)
+        {
+            fromLength = std::sqrt(fromLength2);
+            source /= fromLength;
+        }
+
+        const double toLength2 = length2(target);
+        if (toLength2 < 1.0 - 1e-7 || toLength2 > 1.0 + 1e-7)
+        {
+            const double toLength
+                = toLength2 > fromLength2 - 1e-7 && toLength2 < fromLength2 + 1e-7 ? fromLength : std::sqrt(toLength2);
+            target /= toLength;
+        }
+
+        const double dotProductPlus1 = 1.0 + glm::dot(source, target);
+        if (dotProductPlus1 < 1e-7)
+        {
+            if (std::abs(source.x) < 0.6)
+            {
+                const double norm = std::sqrt(1.0 - source.x * source.x);
+                return glm::quat(glm::dquat(0.0, 0.0, source.z / norm, -source.y / norm));
+            }
+            if (std::abs(source.y) < 0.6)
+            {
+                const double norm = std::sqrt(1.0 - source.y * source.y);
+                return glm::quat(glm::dquat(0.0, -source.z / norm, 0.0, source.x / norm));
+            }
+            const double norm = std::sqrt(1.0 - source.z * source.z);
+            return glm::quat(glm::dquat(0.0, source.y / norm, -source.x / norm, 0.0));
+        }
+
+        const double s = std::sqrt(0.5 * dotProductPlus1);
+        const glm::dvec3 axis = glm::cross(source, target / (2.0 * s));
+        return glm::quat(glm::dquat(s, axis.x, axis.y, axis.z));
+    }
+
     inline glm::vec3 getVectorToLine(const glm::vec3& position, const glm::vec3& a, const glm::vec3& b)
     {
         glm::vec3 direction = b - a;
-        // osg::Vec3f::normalize leaves a zero vector unchanged, where glm::normalize gives NaN.
-        const float length = glm::length(direction);
-        if (length > 0)
-            direction /= length;
+        normalizeInPlace(direction);
         return glm::cross(position - a, direction);
     }
 

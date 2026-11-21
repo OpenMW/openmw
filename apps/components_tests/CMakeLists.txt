@@ -29,6 +29,7 @@ file(GLOB UNITTEST_SRC_FILES
     misc/testglmio.cpp
     misc/testglmexperimental.cpp
     misc/testmathutil.cpp
+    misc/testosgglmequivalence.cpp
     misc/testresourcehelpers.cpp
     misc/teststringops.cpp
 
