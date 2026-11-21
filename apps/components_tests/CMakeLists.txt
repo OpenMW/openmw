@@ -4,6 +4,7 @@ include_directories(SYSTEM ${GMOCK_INCLUDE_DIRS})
 file(GLOB UNITTEST_SRC_FILES
     main.cpp
 
+    esm/testconversions.cpp
     esm/testfixedstring.cpp
     esm/testgameformat.cpp
     esm/testrefid.cpp
@@ -54,6 +55,9 @@ file(GLOB UNITTEST_SRC_FILES
     settings/parser.cpp
     settings/shadermanager.cpp
     settings/testvalues.cpp
+    settings/testvectors.cpp
+
+    fallback/testfallback.cpp
 
     shader/parsedefines.cpp
     shader/parsefors.cpp
@@ -92,6 +96,7 @@ file(GLOB UNITTEST_SRC_FILES
     esm3/testsaveload.cpp
     esm3/testesmwriter.cpp
     esm3/testinfoorder.cpp
+    esm3/testmagiceffect.cpp
     esm3/testcstringids.cpp
 
     nifosg/testcontroller.cpp

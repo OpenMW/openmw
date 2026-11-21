@@ -19,6 +19,7 @@
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/esm3/player.hpp>
+#include <components/esm3/projectilestate.hpp>
 #include <components/esm3/quickkeys.hpp>
 #include <components/esm3/spellstate.hpp>
 
@@ -529,6 +530,87 @@ namespace ESM
             EXPECT_EQ(result.mDurationData.mRemainingDuration, record.mDurationData.mRemainingDuration);
             EXPECT_EQ(result.mStoredInitialActorPosition, record.mStoredInitialActorPosition);
             EXPECT_THAT(result.mInitialActorPosition.mValues, ElementsAreArray(record.mInitialActorPosition.mValues));
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, magicBoltStateShouldNotChange)
+        {
+            // Projectile states are only stored in savegames, and the caster is always written in the
+            // format that replaced actor ids, so older versions can be read but not written.
+            if (GetParam() <= MaxActorIdSaveGameFormatVersion)
+                return;
+            MagicBoltState record;
+            record.mId = generateRandomRefId();
+            generateArray(record.mPosition.mValues);
+            generateArray(record.mOrientation.mValues);
+            record.mCaster = RefNum{ .mIndex = 42, .mContentFile = 0 };
+            record.mSpellId = generateRandomRefId();
+            record.mSpeed = 1.5f;
+            MagicBoltState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(result.mId, record.mId);
+            EXPECT_THAT(result.mPosition.mValues, ElementsAreArray(record.mPosition.mValues));
+            EXPECT_THAT(result.mOrientation.mValues, ElementsAreArray(record.mOrientation.mValues));
+            EXPECT_EQ(result.mSpellId, record.mSpellId);
+            EXPECT_EQ(result.mSpeed, record.mSpeed);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, projectileStateShouldNotChange)
+        {
+            if (GetParam() <= MaxActorIdSaveGameFormatVersion)
+                return;
+            ProjectileState record;
+            record.mId = generateRandomRefId();
+            generateArray(record.mPosition.mValues);
+            generateArray(record.mOrientation.mValues);
+            record.mCaster = RefNum{ .mIndex = 42, .mContentFile = 0 };
+            record.mBowId = generateRandomRefId();
+            generateArray(record.mVelocity.mValues);
+            record.mAttackStrength = 0.75f;
+            record.mAttackWindUp = 0.25f;
+            ProjectileState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(result.mId, record.mId);
+            EXPECT_THAT(result.mPosition.mValues, ElementsAreArray(record.mPosition.mValues));
+            EXPECT_THAT(result.mOrientation.mValues, ElementsAreArray(record.mOrientation.mValues));
+            EXPECT_EQ(result.mBowId, record.mBowId);
+            EXPECT_THAT(result.mVelocity.mValues, ElementsAreArray(record.mVelocity.mValues));
+            EXPECT_EQ(result.mAttackStrength, record.mAttackStrength);
+            EXPECT_EQ(result.mAttackWindUp, record.mAttackWindUp);
+        }
+
+        // Pins the on-disk layout: VEC3 is x, y, z and QUAT is w, x, y, z, as raw floats.
+        TEST(Esm3ProjectileStateTest, shouldStorePositionAndOrientationAsRawFloats)
+        {
+            ProjectileState record;
+            record.mId = RefId::stringRefId("arrow");
+            record.mPosition.mValues[0] = 1;
+            record.mPosition.mValues[1] = 2;
+            record.mPosition.mValues[2] = 3;
+            record.mOrientation.mValues[0] = 1;
+            record.mOrientation.mValues[1] = 0.25f;
+            record.mOrientation.mValues[2] = 0.5f;
+            record.mOrientation.mValues[3] = 0.75f;
+            record.mCaster = RefNum{ .mIndex = 1, .mContentFile = 0 };
+            record.mBowId = RefId::stringRefId("bow");
+            record.mVelocity.mValues[0] = 4;
+            record.mVelocity.mValues[1] = 5;
+            record.mVelocity.mValues[2] = 6;
+            record.mAttackStrength = 1;
+            record.mAttackWindUp = 0;
+
+            const std::unique_ptr<std::istream> stream = makeEsmStream(record, CurrentSaveGameFormatVersion);
+            const std::string bytes(std::istreambuf_iterator<char>(*stream), {});
+            const auto findFloats = [&](std::string_view name, std::initializer_list<float> values) {
+                std::string expected(name);
+                const std::uint32_t size = static_cast<std::uint32_t>(values.size() * sizeof(float));
+                expected.append(reinterpret_cast<const char*>(&size), sizeof(size));
+                for (const float value : values)
+                    expected.append(reinterpret_cast<const char*>(&value), sizeof(value));
+                return bytes.find(expected) != std::string::npos;
+            };
+            EXPECT_TRUE(findFloats("VEC3", { 1, 2, 3 }));
+            EXPECT_TRUE(findFloats("QUAT", { 1, 0.25f, 0.5f, 0.75f }));
+            EXPECT_TRUE(findFloats("VEL_", { 4, 5, 6 }));
         }
 
         TEST_P(Esm3SaveLoadRecordTest, aiSequenceAiTravelShouldNotChange)
