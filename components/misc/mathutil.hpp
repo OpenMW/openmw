@@ -3,10 +3,7 @@
 
 #include <components/misc/convert.hpp>
 
-#include <osg/Matrixf>
-#include <osg/Quat>
 #include <osg/Vec2f>
-#include <osg/Vec3f>
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
@@ -43,6 +40,7 @@ namespace Misc
     namespace Detail
     {
         // Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
+        // Pass a glm::dquat to keep double-precision input.
 
         inline glm::dvec3 eulerAnglesXZ(const glm::dvec3& forward)
         {
@@ -81,21 +79,22 @@ namespace Misc
         {
             return glm::normalize(glm::dvec3(m[2]));
         }
-
-        inline glm::dquat toDouble(const osg::Quat& q)
-        {
-            return glm::dquat(q.w(), q.x(), q.y(), q.z());
-        }
     }
 
+    /// Pitch (x) and yaw (z) of a forward vector; y is always 0.
     inline glm::vec3 toEulerAnglesXZ(const glm::vec3& forward)
     {
         return glm::vec3(Detail::eulerAnglesXZ(glm::dvec3(forward)));
     }
 
+    inline glm::vec3 toEulerAnglesXZ(const glm::dquat& quat)
+    {
+        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(quat)));
+    }
+
     inline glm::vec3 toEulerAnglesXZ(const glm::quat& quat)
     {
-        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(glm::dquat(quat))));
+        return toEulerAnglesXZ(glm::dquat(quat));
     }
 
     inline glm::vec3 toEulerAnglesXZ(const glm::mat4& m)
@@ -103,51 +102,24 @@ namespace Misc
         return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(m)));
     }
 
-    inline osg::Vec3f toEulerAnglesXZ(const osg::Vec3f& forward)
-    {
-        return Misc::Convert::toOsg(toEulerAnglesXZ(Misc::Convert::toGlm(forward)));
-    }
-
-    inline osg::Vec3f toEulerAnglesXZ(const osg::Quat& quat)
-    {
-        return Misc::Convert::toOsg(glm::vec3(Detail::eulerAnglesXZ(Detail::forward(Detail::toDouble(quat)))));
-    }
-
-    inline osg::Vec3f toEulerAnglesXZ(const osg::Matrixf& m)
-    {
-        return Misc::Convert::toOsg(toEulerAnglesXZ(Misc::Convert::toGlm(m)));
-    }
-
     inline glm::vec3 toEulerAnglesZYX(const glm::vec3& forward, const glm::vec3& up)
     {
         return glm::vec3(Detail::eulerAnglesZYX(glm::dvec3(forward), glm::dvec3(up)));
     }
 
+    inline glm::vec3 toEulerAnglesZYX(const glm::dquat& quat)
+    {
+        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(quat), Detail::up(quat)));
+    }
+
     inline glm::vec3 toEulerAnglesZYX(const glm::quat& quat)
     {
-        const glm::dquat q(quat);
-        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(q), Detail::up(q)));
+        return toEulerAnglesZYX(glm::dquat(quat));
     }
 
     inline glm::vec3 toEulerAnglesZYX(const glm::mat4& m)
     {
         return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(m), Detail::up(m)));
-    }
-
-    inline osg::Vec3f toEulerAnglesZYX(const osg::Vec3f& forward, const osg::Vec3f& up)
-    {
-        return Misc::Convert::toOsg(toEulerAnglesZYX(Misc::Convert::toGlm(forward), Misc::Convert::toGlm(up)));
-    }
-
-    inline osg::Vec3f toEulerAnglesZYX(const osg::Quat& quat)
-    {
-        const glm::dquat q = Detail::toDouble(quat);
-        return Misc::Convert::toOsg(glm::vec3(Detail::eulerAnglesZYX(Detail::forward(q), Detail::up(q))));
-    }
-
-    inline osg::Vec3f toEulerAnglesZYX(const osg::Matrixf& m)
-    {
-        return Misc::Convert::toOsg(toEulerAnglesZYX(Misc::Convert::toGlm(m)));
     }
 
     template <class T>
