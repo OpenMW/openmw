@@ -8,11 +8,11 @@ namespace ESM
 {
     namespace
     {
-        using Colour = osg::Vec4f;
+        using Colour = glm::vec4;
 
         std::array<float, 4> components(const Colour& value)
         {
-            return { value.x(), value.y(), value.z(), value.w() };
+            return { value.x, value.y, value.z, value.w };
         }
 
         MagicEffect makeEffect(int red, int green, int blue, int flags)

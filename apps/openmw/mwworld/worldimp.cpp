@@ -2750,9 +2750,9 @@ namespace MWWorld
 
         int x = ext->getGridX();
         int y = ext->getGridY();
-        const osg::Vec2f posFromIndex = indexToPosition(ESM::ExteriorCellLocation(x, y, ext->getWorldSpace()), true);
-        pos.pos[0] = posFromIndex.x();
-        pos.pos[1] = posFromIndex.y();
+        const glm::vec2 posFromIndex = indexToPosition(ESM::ExteriorCellLocation(x, y, ext->getWorldSpace()), true);
+        pos.pos[0] = posFromIndex.x;
+        pos.pos[1] = posFromIndex.y;
 
         // Note: Z pos will be adjusted by adjustPosition later
         pos.pos[2] = 0;
@@ -3789,7 +3789,7 @@ namespace MWWorld
         const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
         if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior())
             return DetourNavigator::AgentBounds{ Settings::game().mActorCollisionShapeType,
-                Settings::game().mDefaultActorPathfindHalfExtents };
+                Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
         else
             return DetourNavigator::AgentBounds{ physicsActor->getCollisionShapeType(),
                 physicsActor->getHalfExtents() };

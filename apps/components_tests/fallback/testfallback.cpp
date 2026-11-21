@@ -10,11 +10,11 @@ namespace Fallback
 {
     namespace
     {
-        using Colour = osg::Vec4f;
+        using Colour = glm::vec4;
 
         std::array<float, 4> components(const Colour& value)
         {
-            return { value.x(), value.y(), value.z(), value.w() };
+            return { value.x, value.y, value.z, value.w };
         }
 
         // Map::init never overwrites a key and has no reset, so every case uses its own key.

@@ -197,7 +197,7 @@ namespace
         {
             const ESM::MagicEffect* magicEffect
                 = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(enam.mData.mEffectID);
-            lightDiffuseColor += magicEffect->getColor();
+            lightDiffuseColor += Misc::Convert::toOsg(magicEffect->getColor());
         }
         size_t numberOfEffects = effects.mList.size();
         lightDiffuseColor /= static_cast<float>(numberOfEffects);
@@ -851,8 +851,8 @@ namespace MWWorld
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
             for (const auto& soundid : state.mSoundIds)
             {
-                MWBase::Sound* sound = sndMgr->playSound3D(Misc::Convert::toGlm(osg::Vec3f(esm.mPosition)), soundid,
-                    1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                MWBase::Sound* sound = sndMgr->playSound3D(
+                    glm::vec3(esm.mPosition), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
                 if (sound)
                     state.mSounds.push_back(sound);
             }

@@ -21,17 +21,17 @@ namespace Settings
     {
         using namespace testing;
 
-        using Vec2 = osg::Vec2f;
-        using Vec3 = osg::Vec3f;
+        using Vec2 = glm::vec2;
+        using Vec3 = glm::vec3;
 
         std::array<float, 2> components(const Vec2& value)
         {
-            return { value.x(), value.y() };
+            return { value.x, value.y };
         }
 
         std::array<float, 3> components(const Vec3& value)
         {
-            return { value.x(), value.y(), value.z() };
+            return { value.x, value.y, value.z };
         }
 
         struct SettingsVectorsTest : Test

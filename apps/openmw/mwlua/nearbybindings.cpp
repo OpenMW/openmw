@@ -249,7 +249,7 @@ namespace MWLua
 
         static const DetourNavigator::AgentBounds defaultAgentBounds{
             Settings::game().mActorCollisionShapeType,
-            Settings::game().mDefaultActorPathfindHalfExtents,
+            Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
         };
         static constexpr DetourNavigator::Flags defaultIncludeFlags = DetourNavigator::Flag_walk
             | DetourNavigator::Flag_swim | DetourNavigator::Flag_openDoor | DetourNavigator::Flag_usePathgrid;

@@ -17,6 +17,7 @@
 
 #include <osgParticle/Particle>
 
+#include <components/misc/convert.hpp>
 #include <components/misc/rng.hpp>
 #include <components/stereo/multiview.hpp>
 #include <components/stereo/stereomanager.hpp>
@@ -332,7 +333,7 @@ namespace MWRender
             , mTimeOfDayFade(1.f)
             , mGlareView(1.f)
         {
-            mColor = Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color");
+            mColor = Misc::Convert::toOsg(Fallback::Map::getColour("Weather_Sun_Glare_Fader_Color"));
             mSunGlareFaderMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Max");
             mSunGlareFaderAngleMax = Fallback::Map::getFloat("Weather_Sun_Glare_Fader_Angle_Max");
 

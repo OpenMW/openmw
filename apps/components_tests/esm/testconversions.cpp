@@ -12,30 +12,30 @@ namespace ESM
 {
     namespace
     {
-        using Vec2 = osg::Vec2f;
-        using Vec3 = osg::Vec3f;
-        using Quat = osg::Quat;
+        using Vec2 = glm::vec2;
+        using Vec3 = glm::vec3;
+        using Quat = glm::quat;
 
         std::array<float, 2> components(const Vec2& value)
         {
-            return { value.x(), value.y() };
+            return { value.x, value.y };
         }
 
         std::array<float, 3> components(const Vec3& value)
         {
-            return { value.x(), value.y(), value.z() };
+            return { value.x, value.y, value.z };
         }
 
         // x, y, z, w
         std::array<float, 4> components(const Quat& value)
         {
-            return { static_cast<float>(value.x()), static_cast<float>(value.y()), static_cast<float>(value.z()),
-                static_cast<float>(value.w()) };
+            return { value.x, value.y, value.z, value.w };
         }
 
         Quat makeQuat(float x, float y, float z, float w)
         {
-            return Quat(x, y, z, w);
+            // glm::quat takes w first.
+            return Quat(w, x, y, z);
         }
 
         std::array<float, 3> stored(const Vector3& value)
@@ -98,6 +98,27 @@ namespace ESM
             const Quat original = makeQuat(0.25f, -0.5f, 0.125f, 0.8125f);
             const Quaternion value = original;
             EXPECT_EQ(components(Quat(value)), components(original));
+        }
+
+        // Until mwworld moves to glm the save types also convert to and from osg; both must store the same.
+        TEST(EsmVector3Test, osgAndGlmShouldStoreAndReadTheSame)
+        {
+            const Vector3 fromOsg = osg::Vec3f(0.1f, -0.0f, 3.4e38f);
+            const Vector3 fromGlm = Vec3(0.1f, -0.0f, 3.4e38f);
+            EXPECT_EQ(stored(fromOsg), stored(fromGlm));
+            const osg::Vec3f asOsg = fromGlm;
+            EXPECT_EQ((std::array{ asOsg.x(), asOsg.y(), asOsg.z() }), components(Vec3(fromGlm)));
+        }
+
+        TEST(EsmQuaternionTest, osgAndGlmShouldStoreAndReadTheSame)
+        {
+            const Quaternion fromOsg = osg::Quat(0.25f, -0.5f, 0.125f, 0.8125f);
+            const Quaternion fromGlm = makeQuat(0.25f, -0.5f, 0.125f, 0.8125f);
+            EXPECT_EQ(stored(fromOsg), stored(fromGlm));
+            const osg::Quat asOsg = fromGlm;
+            EXPECT_EQ((std::array{ static_cast<float>(asOsg.x()), static_cast<float>(asOsg.y()),
+                          static_cast<float>(asOsg.z()), static_cast<float>(asOsg.w()) }),
+                components(Quat(fromGlm)));
         }
 
         TEST(EsmIndexToPositionTest, shouldReturnCellCornerForMorrowindExteriors)
