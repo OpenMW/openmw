@@ -1164,7 +1164,7 @@ namespace MWMechanics
         bool crimeSeen = false;
         for (const MWWorld::Ptr& neighbor : neighbors)
         {
-            if (!canReportCrime(neighbor, victim, playerFollowers))
+            if (!canSeeCrime(neighbor, victim, playerFollowers))
                 continue;
 
             if ((MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
@@ -1183,7 +1183,8 @@ namespace MWMechanics
         else if (type == OT_Assault && !victim.isEmpty())
         {
             bool reported = false;
-            if (victim.getClass().isClass(victim, "guard")
+            // All victims with 100 Alarm can report their assault, not guards only.
+            if (victim.getClass().getNpcStats(victim).getAiSetting(AiSetting::Alarm).getBase() >= 100
                 && !victim.getClass().getCreatureStats(victim).getAiSequence().hasPackage(AiPackageTypeId::Pursue))
                 reported = reportCrime(player, victim, type, ESM::RefId(), arg);
 
@@ -1194,18 +1195,13 @@ namespace MWMechanics
         return crimeSeen;
     }
 
-    bool MechanicsManager::canReportCrime(
+    bool MechanicsManager::isCrimeWitnessCandidate(
         const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
     {
-        if (actor == getPlayer() || !actor.getClass().isNpc() 
-            || actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished())
+        if (actor == getPlayer() || !actor.getClass().isNpc())
             return false;
 
         if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(victim))
-            return false;
-
-        // Unconsious actor can not report about crime and should not become hostile
-        if (actor.getClass().getCreatureStats(actor).getKnockedDown())
             return false;
 
         // Player's followers should not attack player, or try to arrest him
@@ -1216,6 +1212,27 @@ namespace MWMechanics
         }
 
         return true;
+    }
+
+    bool MechanicsManager::canSeeCrime(
+        const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
+    {
+        if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
+            return false;
+
+        // Knocked down NPCs or dead NPCs can still see crimes, but they will not report them.
+        return !actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished();
+    }
+
+    bool MechanicsManager::canReportCrime(
+        const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
+    {
+        if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
+            return false;
+
+        // Unconsious actor can not report about crime and should not become hostile
+        return !actor.getClass().getCreatureStats(actor).isDead()
+            && !actor.getClass().getCreatureStats(actor).getKnockedDown();
     }
 
     bool MechanicsManager::reportCrime(
@@ -1308,7 +1325,7 @@ namespace MWMechanics
         // Tell everyone (including the original reporter) in alarm range
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers) || actor.getClass().getCreatureStats(actor).isDead())
+            if (!canReportCrime(actor, victim, playerFollowers))
                 continue;
 
             // Will the witness report the crime?
@@ -1323,7 +1340,7 @@ namespace MWMechanics
 
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers) || actor.getClass().getCreatureStats(actor).isDead())
+            if (!canReportCrime(actor, victim, playerFollowers))
                 continue;
 
             NpcStats& observerStats = actor.getClass().getNpcStats(actor);
@@ -1454,7 +1471,7 @@ namespace MWMechanics
             // Set the crime ID, which we will use to calm down participants
             // once the bounty has been paid and restore their disposition to player character.
             if (setCrimeId)
-                observerStats.setCrimeId(id);
+                observerStats.setCrimeId(id);   
         }
 
         if (reported)
