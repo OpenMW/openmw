@@ -254,6 +254,12 @@ namespace MWGui
             size_t const index = mFilterValue->findItemIndexWith(selected);
             if (index != MyGUI::ITEM_NONE)
                 mFilterValue->setIndexSelected(index);
+            else
+            {
+                // The selected entry is gone, e.g. its last ingredient was used up
+                mFilterValue->clearIndexSelected();
+                applyFilter({});
+            }
         }
     }
 
