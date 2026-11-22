@@ -68,7 +68,7 @@ opencs_hdrs (view/doc
 opencs_units (view/world
     table tablesubview scriptsubview util regionmapsubview tablebottombox creator genericcreator globalcreator
     cellcreator pathgridcreator referenceablecreator startscriptcreator referencecreator scenesubview
-    infocreator scriptedit dialoguesubview previewsubview regionmap dragrecordtable nestedtable
+    infocreator scriptedit dialoguesubview previewsubview regionmap dragrecordtable nestedtable nestedtabledrop
     dialoguespinbox recordbuttonbar tableeditidaction scripterrortable extendedcommandconfigurator
     bodypartcreator landcreator tableheadermouseeventhandler objectswindowsubview refidtypeproxymodel
     tablesubviewbase

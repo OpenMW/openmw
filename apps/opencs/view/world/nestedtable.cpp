@@ -1,21 +1,26 @@
 #include "nestedtable.hpp"
 
 #include <QContextMenuEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QHeaderView>
 #include <QMenu>
 
 #include "../../model/prefs/shortcut.hpp"
+#include "../../model/prefs/state.hpp"
 
 #include "../../model/world/commanddispatcher.hpp"
 #include "../../model/world/commandmacro.hpp"
 #include "../../model/world/commands.hpp"
 #include "../../model/world/nestedtableproxymodel.hpp"
+#include "../../model/world/tablemimedata.hpp"
 #include "../../model/world/universalid.hpp"
 
 #include <apps/opencs/model/doc/document.hpp>
 #include <apps/opencs/model/world/columnbase.hpp>
 #include <apps/opencs/view/world/dragrecordtable.hpp>
 
+#include "nestedtabledrop.hpp"
 #include "tableeditidaction.hpp"
 #include "util.hpp"
 
@@ -26,6 +31,7 @@ CSVWorld::NestedTable::NestedTable(CSMDoc::Document& document, const CSMWorld::U
     , mRemoveRowAction(nullptr)
     , mEditIdAction(nullptr)
     , mModel(model)
+    , mParentType(id.getType())
 {
     mDispatcher = new CSMWorld::CommandDispatcher(document, id, this);
 
@@ -74,6 +80,48 @@ std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDraggedRecords() co
 {
     // No drag support for nested tables
     return std::vector<CSMWorld::UniversalId>();
+}
+
+std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDropRecords(const QDropEvent& event) const
+{
+    const auto* tableMimeData = dynamic_cast<const CSMWorld::TableMimeData*>(event.mimeData());
+    if (!tableMimeData || !tableMimeData->fromDocument(mDocument))
+        return {};
+
+    if (mEditLock || !mAddNewRowAction || mModel->columnCount(QModelIndex()) == 0)
+        return {};
+
+    const auto columns = findNestedDropColumns(*mModel);
+    if (!columns)
+        return {};
+
+    const auto records = tableMimeData->getData();
+    if (columns->mId == CSMWorld::Columns::ColumnId_SpellId)
+        return filterNestedTableDrop(
+            mParentType, columns->mId, records, getNestedTableIds(*mModel), mDocument.getData());
+
+    return filterNestedTableDrop(mParentType, columns->mId, records, std::set<std::string>{}, mDocument.getData());
+}
+
+void CSVWorld::NestedTable::dragMoveEvent(QDragMoveEvent* event)
+{
+    if (getDropRecords(*event).empty())
+        event->ignore();
+    else
+        event->acceptProposedAction();
+}
+
+void CSVWorld::NestedTable::dropEvent(QDropEvent* event)
+{
+    const auto records = getDropRecords(*event);
+    if (records.empty())
+    {
+        event->ignore();
+        return;
+    }
+
+    appendNestedTableDrop(*mModel, mDocument.getUndoStack(), records, mDocument.getData().getMagicEffects());
+    event->acceptProposedAction();
 }
 
 void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event)
