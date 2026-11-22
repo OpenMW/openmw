@@ -1167,8 +1167,7 @@ namespace MWMechanics
             if (!canSeeCrime(neighbor, victim, playerFollowers))
                 continue;
 
-            if ((MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
-                    && awarenessCheck(player, neighbor)))
+            if ((MWBase::Environment::get().getWorld()->getLOS(player, neighbor) && awarenessCheck(player, neighbor)))
             {
                 // NPC will complain about theft even if he will do nothing about it
                 if (type == OT_Theft || type == OT_Pickpocket)
@@ -1184,14 +1183,14 @@ namespace MWMechanics
         {
             bool reported = false;
             // All victims with 100 Alarm can report their assault, not guards only.
-            if (victim.getClass().isNpc() 
+            if (victim.getClass().isNpc()
                 && victim.getClass().getNpcStats(victim).getAiSetting(AiSetting::Alarm).getBase() >= 100
                 && !victim.getClass().getCreatureStats(victim).getAiSequence().hasPackage(AiPackageTypeId::Pursue))
             {
                 reported = reportCrime(player, victim, type, ESM::RefId(), arg);
-            } 
+            }
 
-            // set a crimeId for the victim if it doesn't have one yet, so that it can be used for murder reporting 
+            // set a crimeId for the victim if it doesn't have one yet, so that it can be used for murder reporting
             // and to stop combat if the player surrenders to a guard
             if (victim.getClass().isNpc() && victim.getClass().getNpcStats(victim).getCrimeId() == -1)
                 victim.getClass().getNpcStats(victim).setCrimeId(
@@ -1480,7 +1479,7 @@ namespace MWMechanics
             // Set the crime ID, which we will use to calm down participants
             // once the bounty has been paid and restore their disposition to player character.
             if (setCrimeId)
-                observerStats.setCrimeId(id);   
+                observerStats.setCrimeId(id);
         }
 
         if (reported)
@@ -1571,7 +1570,7 @@ namespace MWMechanics
                         {
                             startCombat(follower, attacker, &attackerAllies);
                             // Transfer the crime ID to the target's allies, so that their murder will be reported as
-                            // well. 
+                            // well.
                             if (follower.getClass().isNpc() && target.getClass().isNpc()
                                 && follower.getClass().getNpcStats(follower).getCrimeId() == -1
                                 && target.getClass().getNpcStats(target).getCrimeId() != -1)
@@ -1633,7 +1632,7 @@ namespace MWMechanics
 
     bool MechanicsManager::awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Ptr& observer, bool useCache)
     {
-        if (observer.getClass().getCreatureStats(observer).isDeadAndDeathAnimationFinished() 
+        if (observer.getClass().getCreatureStats(observer).isDeadAndDeathAnimationFinished()
             || !observer.getRefData().isEnabled())
             return false;
 
