@@ -165,8 +165,8 @@ namespace MWGui
                     mAlchemy->removeIngredient(i);
             }
 
-        updateFilters();
         update();
+        updateFilters();
     }
 
     void AlchemyWindow::initFilter()
