@@ -21,6 +21,17 @@ namespace ESM
     class Script
     {
     public:
+        struct SCHD
+        {
+            /// Data from script-precompling in the editor.
+            /// \warning Do not use them. OpenCS currently does not precompile scripts.
+            std::uint32_t mNumShorts = 0;
+            std::uint32_t mNumLongs = 0;
+            std::uint32_t mNumFloats = 0;
+            std::uint32_t mScriptDataSize = 0;
+            std::uint32_t mStringTableSize = 0;
+        };
+
         constexpr static RecNameInts sRecordId = REC_SCPT;
 
         /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
