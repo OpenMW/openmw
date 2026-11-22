@@ -229,6 +229,11 @@ namespace MWGui
             itemEffects.insert(effects.begin(), effects.end());
         }
 
+        // removeAllItems() clears the selection but keeps the text, so the mouse wheel would start from the first item
+        size_t const selectedIndex = mFilterValue->getIndexSelected();
+        MyGUI::UString const selected
+            = selectedIndex != MyGUI::ITEM_NONE ? mFilterValue->getItemNameAt(selectedIndex) : MyGUI::UString();
+
         mFilterValue->removeAllItems();
         auto const addItems = [&](auto const& container) {
             for (auto const& item : container)
@@ -242,6 +247,13 @@ namespace MWGui
             case FilterType::ByEffect:
                 addItems(itemEffects);
                 break;
+        }
+
+        if (!selected.empty())
+        {
+            size_t const index = mFilterValue->findItemIndexWith(selected);
+            if (index != MyGUI::ITEM_NONE)
+                mFilterValue->setIndexSelected(index);
         }
     }
 
