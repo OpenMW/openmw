@@ -112,18 +112,31 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
                     case ESM::GameFormat::TES5:
                     {
                         // Texture swaps
-                        std::uint32_t count;
-                        reader.get(count);
-                        for (std::uint32_t i = 0; i < count; ++i)
+                        constexpr std::uint32_t swapTail = sizeof(std::uint32_t) * 2; // set + index
+                        std::uint32_t remaining = subHdr.dataSize;
+                        std::uint32_t count = 0;
+                        if (remaining >= sizeof(count))
                         {
-                            TextureSwap& swap = mTextureSwaps.emplace_back();
+                            reader.get(count);
+                            remaining -= sizeof(count);
+                        }
+                        for (std::uint32_t i = 0; i < count && remaining >= sizeof(std::uint32_t); ++i)
+                        {
                             std::uint32_t size;
                             reader.get(size);
+                            remaining -= sizeof(size);
+                            if (remaining < swapTail || size > remaining - swapTail)
+                                break;
+
+                            TextureSwap& swap = mTextureSwaps.emplace_back();
                             swap.mShape.resize(size);
                             reader.get(swap.mShape.data(), size);
                             reader.getFormId(swap.mTextureSet);
                             reader.get(swap.mIndex);
+                            remaining -= size + swapTail;
                         }
+                        if (remaining > 0)
+                            reader.skipSubRecordData(remaining);
                         break;
                     }
                     case ESM::GameFormat::FO4: // FIXME: Material swaps
