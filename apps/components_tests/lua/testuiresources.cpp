@@ -10,8 +10,8 @@ namespace
         data.mName = std::move(name);
         data.mPersistent = menu;
         data.mPath = VFS::Path::Normalized("textures/cursor.dds");
-        data.mSize = osg::Vec2f(32, 32);
-        data.mHotspot = osg::Vec2f(0, 0);
+        data.mSize = glm::vec2(32, 32);
+        data.mHotspot = glm::vec2(0, 0);
         return data;
     }
 
@@ -21,7 +21,7 @@ namespace
         auto first = manager.registerCursor(cursor("hand"));
         auto data = cursor("hand");
         data.mPath = VFS::Path::Normalized("textures/replacement.dds");
-        data.mHotspot = osg::Vec2f(7, 0);
+        data.mHotspot = glm::vec2(7, 0);
         auto replacement = manager.registerCursor(data);
 
         EXPECT_EQ(*first, *replacement);
@@ -75,7 +75,7 @@ namespace
         EXPECT_EQ(manager.findCursor("hand", true), menu);
 
         auto replacement = cursor("hand", true);
-        replacement.mHotspot = osg::Vec2f(7, 0);
+        replacement.mHotspot = glm::vec2(7, 0);
         menu = manager.registerCursor(replacement);
         EXPECT_EQ(manager.findCursor("hand", false), game);
         EXPECT_EQ(manager.findCursor("hand", true), menu);
