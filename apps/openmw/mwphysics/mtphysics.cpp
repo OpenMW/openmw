@@ -123,6 +123,20 @@ namespace MWPhysics
 
 namespace
 {
+    struct AnyHitRayResultCallback final : btCollisionWorld::RayResultCallback
+    {
+        btScalar addSingleResult(btCollisionWorld::LocalRayResult& result, bool /*normalInWorldSpace*/) override
+        {
+            m_collisionObject = result.m_collisionObject;
+            // A zero fraction tells Bullet to stop the ray at the first blocker.
+            m_closestHitFraction = 0;
+            return 0;
+        }
+
+    private:
+        using btCollisionWorld::RayResultCallback::m_closestHitFraction;
+    };
+
     bool isUnderWater(const MWPhysics::ActorFrameData& actorData)
     {
         return actorData.mPosition.z() < actorData.mSwimLevel;
@@ -761,7 +775,7 @@ namespace MWPhysics
         if ((pos2 - pos1).fuzzyZero())
             return true;
 
-        btCollisionWorld::ClosestRayResultCallback resultCallback(pos1, pos2);
+        AnyHitRayResultCallback resultCallback;
         resultCallback.m_collisionFilterGroup = CollisionType_AnyPhysical;
         resultCallback.m_collisionFilterMask = CollisionType_World | CollisionType_HeightMap | CollisionType_Door;
 
