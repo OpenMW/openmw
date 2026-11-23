@@ -62,14 +62,12 @@ namespace MWPhysics
 
     struct LOSRequest
     {
-        LOSRequest(const std::weak_ptr<Actor>& a1, const std::weak_ptr<Actor>& a2);
         std::array<std::weak_ptr<Actor>, 2> mActors;
         std::array<const Actor*, 2> mRawActors;
-        bool mResult;
-        bool mStale;
-        int mAge;
+        bool mResult = false;
+        bool mStale = false;
+        int mAge = 0;
     };
-    bool operator==(const LOSRequest& lhs, const LOSRequest& rhs) noexcept;
 
     struct ActorFrameData
     {

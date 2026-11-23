@@ -922,32 +922,4 @@ namespace MWPhysics
         , mStormDirection(MWBase::Environment::get().getWorld()->getStormDirection())
     {
     }
-
-    LOSRequest::LOSRequest(const std::weak_ptr<Actor>& a1, const std::weak_ptr<Actor>& a2)
-        : mResult(false)
-        , mStale(false)
-        , mAge(0)
-    {
-        // we use raw actor pointer pair to uniquely identify request
-        // sort the pointer value in ascending order to not duplicate equivalent requests, eg. getLOS(A, B) and
-        // getLOS(B, A)
-        auto* raw1 = a1.lock().get();
-        auto* raw2 = a2.lock().get();
-        assert(raw1 != raw2);
-        if (raw1 < raw2)
-        {
-            mActors = { a1, a2 };
-            mRawActors = { raw1, raw2 };
-        }
-        else
-        {
-            mActors = { a2, a1 };
-            mRawActors = { raw2, raw1 };
-        }
-    }
-
-    bool operator==(const LOSRequest& lhs, const LOSRequest& rhs) noexcept
-    {
-        return lhs.mRawActors == rhs.mRawActors;
-    }
 }

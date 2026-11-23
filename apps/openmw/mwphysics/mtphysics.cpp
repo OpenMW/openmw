@@ -1,5 +1,7 @@
 #include "mtphysics.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cassert>
 #include <functional>
 #include <mutex>
@@ -687,13 +689,16 @@ namespace MWPhysics
     {
         MaybeExclusiveLock lock(mLOSCacheMutex, mLockingPolicy);
 
-        auto req = LOSRequest(actor1, actor2);
-        auto result = std::find(mLOSCache.begin(), mLOSCache.end(), req);
+        assert(actor1 != actor2);
+        // A request and its reverse share a cache entry.
+        const auto [first, second] = std::minmax(actor1, actor2);
+        const std::array<const Actor*, 2> actors{ first.get(), second.get() };
+        auto result = std::ranges::find(mLOSCache, actors, &LOSRequest::mRawActors);
         if (result == mLOSCache.end())
         {
-            req.mResult = hasLineOfSight(actor1.get(), actor2.get());
-            mLOSCache.push_back(req);
-            return req.mResult;
+            const bool visible = hasLineOfSight(first.get(), second.get());
+            mLOSCache.push_back({ .mActors = { first, second }, .mRawActors = actors, .mResult = visible });
+            return visible;
         }
         result->mAge = 0;
         return result->mResult;
