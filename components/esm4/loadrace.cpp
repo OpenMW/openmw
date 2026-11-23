@@ -621,11 +621,14 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 reader.get(mNumKeywords);
                 break;
             case ESM::fourCC("KWDA"):
-            {
-                for (unsigned int i = 0; i < mNumKeywords; ++i)
-                    reader.getFormId(mKeywords.emplace_back());
+                if (subHdr.dataSize == sizeof(ESM::FormId32) * mNumKeywords)
+                {
+                    for (unsigned int i = 0; i < mNumKeywords; ++i)
+                        reader.getFormId(mKeywords.emplace_back());
+                }
+                else
+                    reader.skipSubRecordData();
                 break;
-            }
             case ESM::fourCC("NAM8"): // TES5, FO4
                 reader.getFormId(mMorphRace);
                 break;
