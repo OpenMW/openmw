@@ -403,19 +403,19 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 else if (currPart == 0) // head part
                 {
                     if (isMale || mGameFormat == ESM::GameFormat::TES4)
-                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mesh);
+                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mMesh);
                     else
                         // TODO: check TES4
-                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mesh);
+                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mMesh);
 
                     // TES5 keeps head part formid in mHeadPartIdsMale and mHeadPartIdsFemale
                 }
                 else if (currPart == 1) // body part
                 {
                     if (isMale)
-                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mesh);
+                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mMesh);
                     else
-                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mesh);
+                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mMesh);
 
                     // TES5 seems to have no body parts at all, instead keep EGT models
                 }
@@ -444,17 +444,17 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 else if (currPart == 0) // head part
                 {
                     if (isMale || mGameFormat == ESM::GameFormat::TES4)
-                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).texture);
+                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mTexture);
                     else
                         // TODO: check TES4
-                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).texture);
+                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mTexture);
                 }
                 else if (currPart == 1) // body part
                 {
                     if (isMale)
-                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).texture);
+                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mTexture);
                     else
-                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).texture);
+                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mTexture);
                 }
                 else
                     reader.skipSubRecordData(); // FIXME TES5
@@ -630,7 +630,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 reader.getFormId(mMorphRace);
                 break;
             case ESM::fourCC("TINI"): // TES5 tint layer start
-                reader.get(tintLayers().emplace_back().index);
+                reader.get(tintLayers().emplace_back().mIndex);
                 break;
             case ESM::fourCC("TINT"):
             case ESM::fourCC("TTET"): // FO4
@@ -641,7 +641,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.getZString(tintLayers().back().textures.emplace_back());
+                reader.getZString(tintLayers().back().mTextures.emplace_back());
                 break;
             }
             case ESM::fourCC("TINP"):
@@ -652,7 +652,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintLayers().back().type);
+                reader.get(tintLayers().back().mType);
                 break;
             }
             case ESM::fourCC("TIND"):
@@ -663,7 +663,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.getFormId(tintLayers().back().defaultPreset);
+                reader.getFormId(tintLayers().back().mDefaultPreset);
                 break;
             }
             case ESM::fourCC("TINC"):
@@ -674,37 +674,37 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.getFormId(tintLayers().back().presets.emplace_back().color);
+                reader.getFormId(tintLayers().back().mPresets.emplace_back().mColor);
                 break;
             }
             case ESM::fourCC("TINV"):
             {
-                if (tintLayers().empty() || tintLayers().back().presets.empty())
+                if (tintLayers().empty() || tintLayers().back().mPresets.empty())
                 {
                     reader.skipSubRecordData();
                     break;
                 }
 
-                reader.get(tintLayers().back().presets.back().defaultValue);
+                reader.get(tintLayers().back().mPresets.back().mDefaultValue);
                 break;
             }
             case ESM::fourCC("TIRS"):
             {
-                if (tintLayers().empty() || tintLayers().back().presets.empty())
+                if (tintLayers().empty() || tintLayers().back().mPresets.empty())
                 {
                     reader.skipSubRecordData();
                     break;
                 }
 
-                reader.get(tintLayers().back().presets.back().index);
+                reader.get(tintLayers().back().mPresets.back().mIndex);
                 break;
             }
             case ESM::fourCC("TTGP"): // FO4 tint group or layer name (if after TETI)
             {
                 if (lastTypeId != ESM::fourCC("TETI"))
-                    reader.getLocalizedString(tintGroups().emplace_back().name);
+                    reader.getLocalizedString(tintGroups().emplace_back().mName);
                 else if (!tintLayers().empty())
-                    reader.getLocalizedString(tintLayers().back().name);
+                    reader.getLocalizedString(tintLayers().back().mName);
                 else
                     reader.skipSubRecordData();
                 break;
@@ -718,9 +718,9 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
 
                 TintLayer& layer = tintLayers().emplace_back();
-                layer.group = static_cast<std::int32_t>(tintGroups().size() - 1);
-                reader.get(layer.type);
-                reader.get(layer.index);
+                layer.mGroup = static_cast<std::int32_t>(tintGroups().size() - 1);
+                reader.get(layer.mType);
+                reader.get(layer.mIndex);
                 break;
             }
             case ESM::fourCC("TTEF"):
@@ -731,7 +731,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintLayers().back().flags);
+                reader.get(tintLayers().back().mFlags);
                 break;
             }
             case ESM::fourCC("TTEB"):
@@ -742,7 +742,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintLayers().back().blendOperation);
+                reader.get(tintLayers().back().mBlendOperation);
                 break;
             }
             case ESM::fourCC("TTEC"):
@@ -754,14 +754,14 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                std::vector<TintPreset>& presets = tintLayers().back().presets;
+                std::vector<TintPreset>& presets = tintLayers().back().mPresets;
                 for (std::uint32_t i = 0; i < subHdr.dataSize / presetSize; ++i)
                 {
                     TintPreset& preset = presets.emplace_back();
-                    reader.getFormId(preset.color);
-                    reader.get(preset.defaultValue);
-                    reader.get(preset.index);
-                    reader.get(preset.blendOperation);
+                    reader.getFormId(preset.mColor);
+                    reader.get(preset.mDefaultValue);
+                    reader.get(preset.mIndex);
+                    reader.get(preset.mBlendOperation);
                 }
                 break;
             }
@@ -773,7 +773,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintLayers().back().defaultValue);
+                reader.get(tintLayers().back().mDefaultValue);
                 break;
             }
             case ESM::fourCC("TTGE"):
@@ -784,7 +784,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(tintGroups().back().categoryIndex);
+                reader.get(tintGroups().back().mCategoryIndex);
                 break;
             }
             //

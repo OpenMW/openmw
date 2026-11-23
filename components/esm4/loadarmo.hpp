@@ -177,17 +177,17 @@ namespace ESM4
 #pragma pack(push, 1)
         struct Data
         {
-            std::uint16_t armor; // only in TES4?
-            std::uint32_t value;
-            std::uint32_t health; // not in TES5?
-            float weight;
+            std::uint16_t mArmor; // only in TES4?
+            std::uint32_t mValue;
+            std::uint32_t mHealth; // not in TES5?
+            float mWeight;
         };
 #pragma pack(pop)
 
         struct AddonRef
         {
-            ESM::FormId id;
-            std::uint16_t index = 0; // addon group's index
+            ESM::FormId mId;
+            std::uint16_t mIndex = 0; // addon group's index
         };
 
         ESM::FormId mId; // from the header

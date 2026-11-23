@@ -136,42 +136,42 @@ namespace ESM4
 #pragma pack(push, 1)
         struct SkillValues
         {
-            std::uint8_t armorer;
-            std::uint8_t athletics;
-            std::uint8_t blade;
-            std::uint8_t block;
-            std::uint8_t blunt;
-            std::uint8_t handToHand;
-            std::uint8_t heavyArmor;
-            std::uint8_t alchemy;
-            std::uint8_t alteration;
-            std::uint8_t conjuration;
-            std::uint8_t destruction;
-            std::uint8_t illusion;
-            std::uint8_t mysticism;
-            std::uint8_t restoration;
-            std::uint8_t acrobatics;
-            std::uint8_t lightArmor;
-            std::uint8_t marksman;
-            std::uint8_t mercantile;
-            std::uint8_t security;
-            std::uint8_t sneak;
-            std::uint8_t speechcraft;
+            std::uint8_t mArmorer;
+            std::uint8_t mAthletics;
+            std::uint8_t mBlade;
+            std::uint8_t mBlock;
+            std::uint8_t mBlunt;
+            std::uint8_t mHandToHand;
+            std::uint8_t mHeavyArmor;
+            std::uint8_t mAlchemy;
+            std::uint8_t mAlteration;
+            std::uint8_t mConjuration;
+            std::uint8_t mDestruction;
+            std::uint8_t mIllusion;
+            std::uint8_t mMysticism;
+            std::uint8_t mRestoration;
+            std::uint8_t mAcrobatics;
+            std::uint8_t mLightArmor;
+            std::uint8_t mMarksman;
+            std::uint8_t mMercantile;
+            std::uint8_t mSecurity;
+            std::uint8_t mSneak;
+            std::uint8_t mSpeechcraft;
         };
 
         struct HairColour
         {
-            std::uint8_t red;
-            std::uint8_t green;
-            std::uint8_t blue;
-            std::uint8_t custom; // alpha?
+            std::uint8_t mRed;
+            std::uint8_t mGreen;
+            std::uint8_t mBlue;
+            std::uint8_t mCustom; // alpha?
         };
 
         struct Data
         {
-            SkillValues skills;
-            std::uint32_t health;
-            AttributeValues attribs;
+            SkillValues mSkills;
+            std::uint32_t mHealth;
+            AttributeValues mAttribs;
         };
 
 #pragma pack(pop)
@@ -184,11 +184,11 @@ namespace ESM4
 
         struct TintLayer // TES5, FO4 face tint layer
         {
-            std::uint16_t dataType = TintData_ValueAndColor;
-            std::uint16_t index = 0; // see Race::TintLayer::index
-            std::int32_t value = 0; // 0-100
-            std::uint8_t red = 0, green = 0, blue = 0, alpha = 0; // FO4 doesn't use alpha
-            std::int16_t preset = -1; // see Race::TintPreset::index
+            std::uint16_t mDataType = TintData_ValueAndColor;
+            std::uint16_t mIndex = 0; // see Race::TintLayer::mIndex
+            std::int32_t mValue = 0; // 0-100
+            std::uint8_t mRed = 0, mGreen = 0, mBlue = 0, mAlpha = 0; // FO4 doesn't use alpha
+            std::int16_t mPreset = -1; // see Race::TintPreset::mIndex
         };
 
         ESM::FormId mId; // from the header

@@ -34,8 +34,8 @@ namespace MWRender
         };
         const auto addParts = [&](const std::vector<ESM4::Race::BodyPart>& parts) {
             for (const ESM4::Race::BodyPart& part : parts)
-                if (!part.mesh.empty())
-                    modelPaths.insert(getMeshPath(part.mesh));
+                if (!part.mMesh.empty())
+                    modelPaths.insert(getMeshPath(part.mMesh));
         };
 
         for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
@@ -122,13 +122,13 @@ namespace MWRender
             // FO3 and FNV's 4th body part is the upper body texture
             if (i == 3 && (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV))
                 continue;
-            insertPart(bodyParts[i].mesh);
+            insertPart(bodyParts[i].mMesh);
         }
 
         // Oblivion genders share head parts, but later games have female-specific
         const bool femaleHead = isFemale && !race->mHeadPartsFemale.empty();
         for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race->mHeadPartsFemale : race->mHeadParts))
-            insertPart(bodyPart.mesh);
+            insertPart(bodyPart.mMesh);
         if (!traits.mHair.isZeroOrUnset())
         {
             const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
@@ -178,7 +178,7 @@ namespace MWRender
             // Reduce to the subset of compatible addons
             for (const ESM4::Armor::AddonRef& ref : armor->mAddonRefs)
             {
-                const ESM::FormId armaId = ref.id;
+                const ESM::FormId armaId = ref.mId;
                 if (armaId.isZeroOrUnset())
                     continue;
                 const ESM4::ArmorAddon* arma = store->get<ESM4::ArmorAddon>().search(armaId);
@@ -204,19 +204,19 @@ namespace MWRender
             {
                 for (const auto& [ref, arma] : compatibleAddons)
                 {
-                    if (ref->index == targetIndex)
+                    if (ref->mIndex == targetIndex)
                     {
                         activeGroup = targetIndex;
                         break;
                     }
-                    if (ref->index < targetIndex && ref->index > activeGroup)
-                        activeGroup = ref->index;
+                    if (ref->mIndex < targetIndex && ref->mIndex > activeGroup)
+                        activeGroup = ref->mIndex;
                 }
             }
 
             // Find addons for group 0 and the active group, if any
             for (const auto& [ref, arma] : compatibleAddons)
-                if (ref->index == 0 || ref->index == activeGroup)
+                if (ref->mIndex == 0 || ref->mIndex == activeGroup)
                     armorAddons.push_back(arma);
         };
 

@@ -49,7 +49,7 @@ namespace ESM4
 #pragma pack(push, 1)
         struct Data
         {
-            std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
+            std::uint8_t mFlags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
         };
 #pragma pack(pop)
 
@@ -177,36 +177,36 @@ namespace ESM4
 
         struct BodyPart
         {
-            std::string mesh; // can be empty for arms, hands, etc
-            std::string texture; // can be empty e.g. eye left, eye right
+            std::string mMesh; // can be empty for arms, hands, etc
+            std::string mTexture; // can be empty e.g. eye left, eye right
         };
 
         struct TintPreset // TES5 preset, FO4 template color
         {
-            ESM::FormId color;
-            float defaultValue = 0.f; // 0-1, FO4 alpha
-            std::uint16_t index = 0; // see Npc::TintLayer::preset
-            std::uint32_t blendOperation = Blend_Default; // FO4
+            ESM::FormId mColor;
+            float mDefaultValue = 0.f; // 0-1, FO4 alpha
+            std::uint16_t mIndex = 0; // see Npc::TintLayer::mPreset
+            std::uint32_t mBlendOperation = Blend_Default; // FO4
         };
 
         struct TintLayer // TES5 tint layer, FO4 tint option
         {
-            std::uint16_t index = 0; // see Npc::TintLayer::index
-            std::uint16_t type = 0; // TES5 TintMaskType, FO4 TintSlotType
-            std::vector<std::string> textures; // TES5 one mask
-            std::vector<TintPreset> presets;
-            ESM::FormId defaultPreset; // TES5
-            float defaultValue = 0.f; // FO4
-            std::int32_t group = -1; // FO4, index in mTintGroupsMale/Female
-            std::string name; // FO4
-            std::uint16_t flags = 0; // FO4, see TintFlags
-            std::uint32_t blendOperation = Blend_Default; // FO4
+            std::uint16_t mIndex = 0; // see Npc::TintLayer::mIndex
+            std::uint16_t mType = 0; // TES5 TintMaskType, FO4 TintSlotType
+            std::vector<std::string> mTextures; // TES5 one mask
+            std::vector<TintPreset> mPresets;
+            ESM::FormId mDefaultPreset; // TES5
+            float mDefaultValue = 0.f; // FO4
+            std::int32_t mGroup = -1; // FO4, index in mTintGroupsMale/Female
+            std::string mName; // FO4
+            std::uint16_t mFlags = 0; // FO4, see TintFlags
+            std::uint32_t mBlendOperation = Blend_Default; // FO4
         };
 
         struct TintGroup // only FO4
         {
-            std::string name;
-            std::uint32_t categoryIndex = 0;
+            std::string mName;
+            std::uint32_t mCategoryIndex = 0;
         };
 
         ESM::FormId mId; // from the header

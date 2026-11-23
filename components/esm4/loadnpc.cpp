@@ -173,10 +173,10 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("HCLR"):
             {
-                reader.get(mHairColour.red);
-                reader.get(mHairColour.green);
-                reader.get(mHairColour.blue);
-                reader.get(mHairColour.custom);
+                reader.get(mHairColour.mRed);
+                reader.get(mHairColour.mGreen);
+                reader.get(mHairColour.mBlue);
+                reader.get(mHairColour.mCustom);
 
                 break;
             }
@@ -299,7 +299,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 reader.getFormId(mFaceTextureSet);
                 break;
             case ESM::fourCC("TINI"): // TES5 tint layer start
-                reader.get(mTintLayers.emplace_back().index);
+                reader.get(mTintLayers.emplace_back().mIndex);
                 break;
             case ESM::fourCC("TINC"):
             {
@@ -310,10 +310,10 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 }
 
                 TintLayer& layer = mTintLayers.back();
-                reader.get(layer.red);
-                reader.get(layer.green);
-                reader.get(layer.blue);
-                reader.get(layer.alpha);
+                reader.get(layer.mRed);
+                reader.get(layer.mGreen);
+                reader.get(layer.mBlue);
+                reader.get(layer.mAlpha);
                 break;
             }
             case ESM::fourCC("TINV"):
@@ -324,7 +324,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(mTintLayers.back().value);
+                reader.get(mTintLayers.back().mValue);
                 break;
             }
             case ESM::fourCC("TIAS"):
@@ -335,7 +335,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                     break;
                 }
 
-                reader.get(mTintLayers.back().preset);
+                reader.get(mTintLayers.back().mPreset);
                 break;
             }
             case ESM::fourCC("TETI"): // FO4 tint layer start
@@ -347,8 +347,8 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 }
 
                 TintLayer& layer = mTintLayers.emplace_back();
-                reader.get(layer.dataType);
-                reader.get(layer.index);
+                reader.get(layer.mDataType);
+                reader.get(layer.mIndex);
                 break;
             }
             case ESM::fourCC("TEND"):
@@ -362,14 +362,14 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 TintLayer& layer = mTintLayers.back();
                 std::uint8_t value;
                 reader.get(value);
-                layer.value = value;
+                layer.mValue = value;
                 if (subHdr.dataSize == 7)
                 {
-                    reader.get(layer.red);
-                    reader.get(layer.green);
-                    reader.get(layer.blue);
-                    reader.get(layer.alpha);
-                    reader.get(layer.preset);
+                    reader.get(layer.mRed);
+                    reader.get(layer.mGreen);
+                    reader.get(layer.mBlue);
+                    reader.get(layer.mAlpha);
+                    reader.get(layer.mPreset);
                 }
                 break;
             }
