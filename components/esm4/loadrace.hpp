@@ -253,7 +253,7 @@ namespace ESM4
         std::array<ESM::FormId, 2> mVNAM; // don't know what these are; 1 or 2 RACE FormIds
         std::array<ESM::FormId, 2> mDefaultHair; // male/female (HAIR FormId for TES4)
 
-        std::uint32_t mNumKeywords;
+        std::uint32_t mNumKeywords = 0;
         std::vector<ESM::FormId> mKeywords;
 
         ESM::FormId mMorphRace; // TES5, FO4
