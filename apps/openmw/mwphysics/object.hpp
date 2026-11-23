@@ -3,10 +3,13 @@
 
 #include "ptrholder.hpp"
 
+#include <atomic>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <type_traits>
 
 #include <LinearMath/btTransform.h>
 #include <osg/Matrixf>
@@ -20,9 +23,8 @@ namespace MWPhysics
 {
     class PhysicsTaskScheduler;
 
-    enum ScriptedCollisionType : char
+    enum ScriptedCollisionType : std::uint8_t
     {
-        ScriptedCollisionType_None = 0,
         ScriptedCollisionType_Actor = 1,
         // Note that this isn't 3, colliding with a player doesn't count as colliding with an actor
         ScriptedCollisionType_Player = 2
@@ -53,9 +55,16 @@ namespace MWPhysics
         bool animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform);
         bool collidedWith(ScriptedCollisionType type) const;
         void addCollision(ScriptedCollisionType type);
-        void resetCollisions();
 
     private:
+        struct alignas(std::uint64_t) ScriptedCollisionState
+        {
+            std::uint32_t mFrame = 0;
+            std::uint32_t mFlags = 0;
+        };
+        static_assert(sizeof(ScriptedCollisionState) == sizeof(std::uint64_t));
+        static_assert(std::has_unique_object_representations_v<ScriptedCollisionState>);
+
         std::shared_ptr<Resource::BulletShapeInstance> mShapeInstance;
         bool mSolid;
         btVector3 mScale;
@@ -65,7 +74,7 @@ namespace MWPhysics
         bool mTransformUpdatePending = false;
         mutable std::mutex mPositionMutex;
         PhysicsTaskScheduler* mTaskScheduler;
-        char mCollidedWith;
+        std::atomic<ScriptedCollisionState> mScriptedCollisions{ ScriptedCollisionState{} };
     };
 }
 

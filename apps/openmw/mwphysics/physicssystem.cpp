@@ -708,8 +708,8 @@ namespace MWPhysics
                 changed = false;
             }
         }
-        for (auto& [_, object] : mObjects)
-            object->resetCollisions();
+        // A hit published by a worker after this point counts toward the new render frame, even on a zero-step frame.
+        mTaskScheduler->advanceCollisionFrame();
 
 #ifndef BT_NO_PROFILE
         CProfileManager::Reset();
