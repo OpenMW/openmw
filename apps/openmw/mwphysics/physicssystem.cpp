@@ -106,7 +106,10 @@ namespace MWPhysics
 
         mCollisionConfiguration = std::make_unique<btDefaultCollisionConfiguration>();
         mDispatcher = std::make_unique<btCollisionDispatcher>(mCollisionConfiguration.get());
-        mBroadphase = std::make_unique<btDbvtBroadphase>();
+        auto broadphase = std::make_unique<btDbvtBroadphase>();
+        // Explicit collision queries use the trees directly, so we can skip building the pair cache.
+        broadphase->m_deferedcollide = true;
+        mBroadphase = std::move(broadphase);
 
         mCollisionWorld
             = std::make_unique<btCollisionWorld>(mDispatcher.get(), mBroadphase.get(), mCollisionConfiguration.get());
