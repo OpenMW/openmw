@@ -295,6 +295,8 @@ void CSMTools::Search::searchCell(const CSMWorld::IdTableBase* model, const QMod
     bool writable = model->flags(index) & Qt::ItemIsEditable;
     if (index.parent().isValid())
         writable = writable && (model->flags(index.parent()) & Qt::ItemIsEditable);
+    if (mType == Type_Id || mType == Type_IdRegEx)
+        writable = false;
 
     switch (mType)
     {

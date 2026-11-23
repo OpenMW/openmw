@@ -116,7 +116,9 @@ namespace CSMTools
         {
             const auto messages = searchRow(makeSearch());
             ASSERT_EQ(messages.size(), 2);
-            const std::string prefix = "R: " + std::to_string(CSMWorld::Columns::ColumnId_ScriptText);
+            const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
+            const std::string prefix
+                = (readOnly ? "r: " : "R: ") + std::to_string(CSMWorld::Columns::ColumnId_ScriptText);
             const std::string suffix = " " + std::to_string(CSMWorld::Columns::ColumnId_InfoList) + " 0 "
                 + std::to_string(mModel.findColumnIndex(CSMWorld::Columns::ColumnId_InfoList));
             EXPECT_EQ(messages[0].mHint, prefix + " 4 12" + suffix);
@@ -140,17 +142,20 @@ namespace CSMTools
                 ASSERT_TRUE(search.isHintValid(&mModel, mId, iter->mHint));
                 search.replace(undoStack, &mModel, mId, iter->mHint, "Replacement");
             }
-            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, "set Replacement to 1\nset Replacement to 2");
+            const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
             EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A response");
-            EXPECT_TRUE(searchRow(search).empty());
-            EXPECT_EQ(undoStack.count(), 2);
+            EXPECT_EQ(searchRow(search).size(), readOnly ? 2 : 0);
+            EXPECT_EQ(undoStack.count(), readOnly ? 0 : 2);
             undoStack.undo();
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, original);
             EXPECT_EQ(mInfos.getRecord(0).mState, state);
             undoStack.redo();
             undoStack.redo();
-            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, "set Replacement to 1\nset Replacement to 2");
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
         }
 
         TEST_P(SearchTest, replaces_script_using_utf16_offsets)
@@ -163,7 +168,10 @@ namespace CSMTools
             ASSERT_EQ(messages.size(), 1);
             QUndoStack undoStack;
             search.replace(undoStack, &mModel, mId, messages[0].mHint, "Replaced");
-            EXPECT_EQ(index.data().toString(), QString(original).replace("SearchTarget", "Replaced"));
+            const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
+            EXPECT_EQ(
+                index.data().toString(), readOnly ? original : QString(original).replace("SearchTarget", "Replaced"));
+            EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
             undoStack.undo();
             EXPECT_EQ(index.data().toString(), original);
         }
@@ -221,9 +229,10 @@ namespace CSMTools
             QUndoStack undoStack;
             search.replace(undoStack, &mModel, mId, messages[1].mHint, "OtherTarget");
             EXPECT_EQ(mInfos.getRecord(0).get().mSelects[0].mVariable, "ConditionTarget");
-            EXPECT_EQ(mInfos.getRecord(0).get().mSelects[1].mVariable, "OtherTarget");
+            EXPECT_EQ(mInfos.getRecord(0).get().mSelects[1].mVariable, "ConditionTarget");
             EXPECT_TRUE(search.isHintValid(&mModel, mId, messages[0].mHint));
-            EXPECT_FALSE(search.isHintValid(&mModel, mId, messages[1].mHint));
+            EXPECT_TRUE(search.isHintValid(&mModel, mId, messages[1].mHint));
+            EXPECT_EQ(undoStack.count(), 0);
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mSelects[1].mVariable, "ConditionTarget");
 
@@ -244,7 +253,7 @@ namespace CSMTools
         INSTANTIATE_TEST_SUITE_P(SearchModes, SearchTest,
             ::testing::Values(Search::Type_Text, Search::Type_TextRegEx, Search::Type_Id, Search::Type_IdRegEx));
 
-        TEST(Search, replaces_nested_field_in_mixed_record_types)
+        TEST(Search, does_not_replace_nested_id_field_in_mixed_record_types)
         {
             using namespace CSMWorld;
             IdCollection<ESM::MagicEffect> effects;
@@ -268,7 +277,9 @@ namespace CSMTools
             const auto message = *messages.begin();
             QUndoStack undoStack;
             search.replace(undoStack, &model, message.mId, message.mHint, "Replacement");
-            EXPECT_EQ(item.data().toString(), "Replacement");
+            EXPECT_EQ(message.mHint[0], 'r');
+            EXPECT_EQ(item.data().toString(), "SearchTarget");
+            EXPECT_EQ(undoStack.count(), 0);
             undoStack.undo();
             EXPECT_EQ(item.data().toString(), "SearchTarget");
 
@@ -279,12 +290,12 @@ namespace CSMTools
             ASSERT_EQ(std::distance(blockedMessages.begin(), blockedMessages.end()), 1);
             const auto blockedMessage = *blockedMessages.begin();
             EXPECT_EQ(blockedMessage.mHint[0], 'r');
-            EXPECT_FALSE(search.isHintValid(&model, message.mId, message.mHint));
+            EXPECT_TRUE(search.isHintValid(&model, message.mId, message.mHint));
             search.replace(undoStack, &model, blockedMessage.mId, blockedMessage.mHint, "Replacement");
             EXPECT_EQ(item.data().toString(), "SearchTarget");
         }
 
-        TEST(Search, replaces_item_in_levelled_lists_with_duplicate_parent_column_ids)
+        TEST(Search, identifies_item_in_levelled_lists_with_duplicate_parent_column_ids)
         {
             using namespace CSMWorld;
             IdCollection<ESM::MagicEffect> effects;
@@ -316,19 +327,19 @@ namespace CSMTools
             const auto message = *messages.begin();
             EXPECT_EQ(message.mId, UniversalId(UniversalId::Type_ItemLevelledList, "item_list"));
             EXPECT_EQ(message.mHint,
-                "R: " + std::to_string(Columns::ColumnId_LevelledItemId) + " 0 12 "
+                "r: " + std::to_string(Columns::ColumnId_LevelledItemId) + " 0 12 "
                     + std::to_string(Columns::ColumnId_LevelledList) + " 0 " + std::to_string(itemColumn));
             ASSERT_TRUE(search.isHintValid(&model, message.mId, message.mHint));
 
             QUndoStack undoStack;
             search.replace(undoStack, &model, message.mId, message.mHint, "Replacement");
-            EXPECT_EQ(item.data().toString(), "Replacement");
+            EXPECT_EQ(item.data().toString(), "SearchTarget");
             EXPECT_EQ(creature.data().toString(), "SearchTarget");
-            EXPECT_EQ(undoStack.count(), 1);
+            EXPECT_EQ(undoStack.count(), 0);
             undoStack.undo();
             EXPECT_EQ(item.data().toString(), "SearchTarget");
             undoStack.redo();
-            EXPECT_EQ(item.data().toString(), "Replacement");
+            EXPECT_EQ(item.data().toString(), "SearchTarget");
         }
 
         TEST(Search, searches_and_replaces_only_string_gmst_values)
