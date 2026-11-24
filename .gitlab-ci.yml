@@ -518,7 +518,7 @@ Fedora_GCC_Ninja:
     CXX: g++
     CCACHE_SIZE: 3G
     CMAKE_POLICY_VERSION_MINIMUM: 3.5
-    OPENMW_CXX_FLAGS: "-Werror"
+    OPENMW_CXX_FLAGS: "-Werror -Wno-error=sfinae-incomplete"
   timeout: 3h
   artifacts:
     paths:
