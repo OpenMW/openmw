@@ -486,7 +486,7 @@ Fedora_GCC_Ninja:
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
   stage: build
-  image: fedora:latest
+  image: fedora:45
   cache:
     key: Fedora_GCC_Ninja.v1.$CI_COMMIT_REF_PROTECTED
     paths:
