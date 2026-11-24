@@ -17,44 +17,15 @@ namespace Loading
         {
         }
 
-        void setLabel(const std::string& label, bool important) override
-        {
-            std::lock_guard<std::mutex> guard(mMutex);
-            mLabelUpdate = label;
-            mImportantLabel = important;
-        }
-
-        void setProgressRange(size_t range) override
-        {
-            std::lock_guard<std::mutex> guard(mMutex);
-            mRangeUpdate = range;
-            // The progress belongs to the previous range
-            mProgressUpdate = std::nullopt;
-        }
-
-        void setProgress(size_t value) override
-        {
-            std::lock_guard<std::mutex> guard(mMutex);
-            mProgressUpdate = value;
-        }
+        void setLabel(const std::string& label, bool important) override;
+        void setProgressRange(size_t range) override;
+        void setProgress(size_t value) override;
 
         void increaseProgress(size_t increase) override
         { /* not implemented */
         }
 
-        void update()
-        {
-            std::lock_guard<std::mutex> guard(mMutex);
-            if (mLabelUpdate)
-                mBaseListener.setLabel(*mLabelUpdate, mImportantLabel);
-            if (mRangeUpdate)
-                mBaseListener.setProgressRange(*mRangeUpdate);
-            if (mProgressUpdate)
-                mBaseListener.setProgress(*mProgressUpdate);
-            mLabelUpdate = std::nullopt;
-            mRangeUpdate = std::nullopt;
-            mProgressUpdate = std::nullopt;
-        }
+        void update();
 
     private:
         Listener& mBaseListener;
