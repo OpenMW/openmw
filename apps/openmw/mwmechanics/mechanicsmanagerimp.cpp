@@ -1167,7 +1167,10 @@ namespace MWMechanics
             if (!canSeeCrime(neighbor, victim, playerFollowers))
                 continue;
 
-            if ((MWBase::Environment::get().getWorld()->getLOS(player, neighbor) && awarenessCheck(player, neighbor)))
+            // victimAware is kept for pickpocketing and theft treatment
+            if ((neighbor == victim && victimAware)
+                || (MWBase::Environment::get().getWorld()->getLOS(player, neighbor)
+                    && awarenessCheck(player, neighbor)))
             {
                 // NPC will complain about theft even if he will do nothing about it
                 if (type == OT_Theft || type == OT_Pickpocket)
