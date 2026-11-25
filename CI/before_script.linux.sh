@@ -9,6 +9,7 @@ OPENMW_BUILD_BULLET=""
 OPENMW_BUILD_OSG=""
 OPENMW_BUILD_MYGUI=""
 OPENMW_BUILD_RECASTNAVIGATION=""
+OPENMW_USE_SYSTEM_GLM=""
 
 usage() {
     cat <<EOF
@@ -28,6 +29,8 @@ Options:
             Build recastnavigation from source.
         --build-mygui
             Build MyGUI from source.
+        --system-glm
+            Use System GLM
     -h, --help
             Show this help.
 EOF
@@ -49,7 +52,7 @@ while getopts ':CB:G:h-:' opt; do
             build-dir-suffix)       opt=B ;;
             generator)              opt=G ;;
             help)                   opt=h ;;
-            build-bullet|build-osg|build-mygui|build-recastnavigation)
+            build-bullet|build-osg|build-mygui|build-recastnavigation|system-glm)
                                     opt=$long ;;
             *) exit_with_error "Unknown option: --$long" ;;
         esac
@@ -73,6 +76,7 @@ while getopts ':CB:G:h-:' opt; do
         build-osg)              OPENMW_BUILD_OSG=true ;;
         build-mygui)            OPENMW_BUILD_MYGUI=true ;;
         build-recastnavigation) OPENMW_BUILD_RECASTNAVIGATION=true ;;
+        system-glm) OPENMW_USE_SYSTEM_GLM=true ;;
         h)  usage; exit 0 ;;
         :)  exit_with_error "-$OPTARG requires an argument" ;;   # silent-mode missing arg
         \?) exit_with_error "Unknown option: -$OPTARG" ;;
@@ -150,6 +154,12 @@ fi
 if [[ $OPENMW_BUILD_BULLET ]]; then
     CMAKE_CONF_OPTS+=(
         -DOPENMW_USE_SYSTEM_BULLET=OFF
+    )
+fi
+
+if [[ $OPENMW_USE_SYSTEM_GLM ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_GLM=ON
     )
 fi
 

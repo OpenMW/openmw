@@ -504,10 +504,11 @@ Fedora_GCC_Ninja:
         sqlite-devel libicu-devel yaml-cpp-devel
         collada-dom-devel libGL-devel libX11-devel
         libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
+        glm-devel
   script:
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation
+    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation --system-glm
     - cd build
     - cmake --build . -- -j $(nproc)
     - find . | grep '\.o$' | xargs rm -f
