@@ -1,5 +1,6 @@
 #include "loadingscreen.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <limits>
@@ -53,6 +54,8 @@ namespace MWGui
         getWidget(mSplashImage, "Splash");
 
         mProgressBar->setScrollViewPage(1);
+        // The track size is set by hand; a range below 2 would hide the track
+        mProgressBar->setScrollRange(2);
 
         findSplashScreens();
         addFrameCopyCallbacks();
@@ -244,35 +247,40 @@ namespace MWGui
 
     void LoadingScreen::setProgressRange(size_t range)
     {
-        mProgressBar->setScrollRange(range + 1);
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(0);
+        mProgressRange = range;
         mProgress = 0;
+        updateProgressBar();
     }
 
     void LoadingScreen::setProgress(size_t value)
     {
         // skip expensive update if there isn't enough visible progress
-        if (mProgressBar->getWidth() <= 0
-            || value - mProgress < mProgressBar->getScrollRange() / mProgressBar->getWidth())
+        if (mProgressBar->getWidth() <= 0 || value - mProgress < (mProgressRange + 1) / mProgressBar->getWidth())
             return;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(
-            static_cast<int>(value / (float)(mProgressBar->getScrollRange()) * mProgressBar->getLineSize()));
+        updateProgressBar();
         draw();
     }
 
     void LoadingScreen::increaseProgress(size_t increase)
     {
-        mProgressBar->setScrollPosition(0);
         size_t value = mProgress + increase;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setTrackSize(
-            static_cast<int>(value / (float)(mProgressBar->getScrollRange()) * mProgressBar->getLineSize()));
+        updateProgressBar();
         draw();
+    }
+
+    float LoadingScreen::getBarFill() const
+    {
+        return mProgress / static_cast<float>(mProgressRange + 1);
+    }
+
+    void LoadingScreen::updateProgressBar()
+    {
+        mProgressBar->setScrollPosition(0);
+        mProgressBar->setTrackSize(static_cast<int>(getBarFill() * mProgressBar->getLineSize()));
     }
 
     bool LoadingScreen::needToDrawLoadingScreen()
@@ -290,7 +298,7 @@ namespace MWGui
         {
             // bump the delay by the current progress - i.e. if during the initial delay the loading
             // has almost finished, no point showing the loading screen now
-            diff -= mProgress / static_cast<float>(mProgressBar->getScrollRange()) * 100.f;
+            diff -= getBarFill() * 100.f;
         }
 
         if (!mShowWallpaper && diff < initialDelay * 1000)

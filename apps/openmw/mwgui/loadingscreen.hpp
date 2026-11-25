@@ -68,6 +68,7 @@ namespace MWGui
         int mNestedLoadingCount;
 
         size_t mProgress;
+        std::size_t mProgressRange = 0;
 
         bool mShowWallpaper;
         double mOldIcoMin = 0.0;
@@ -88,6 +89,9 @@ namespace MWGui
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 
         void changeWallpaper();
+
+        float getBarFill() const;
+        void updateProgressBar();
 
         void draw();
     };
