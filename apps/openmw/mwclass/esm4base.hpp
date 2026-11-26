@@ -2,6 +2,7 @@
 #define GAME_MWCLASS_ESM4BASE_H
 
 #include <components/esm4/inventory.hpp>
+#include <components/esm4/loadsoun.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadtree.hpp>
 #include <components/misc/strings/algorithm.hpp>
@@ -18,6 +19,14 @@
 
 #include "classmodel.hpp"
 
+namespace ESM4
+{
+    struct Activator;
+    struct Light;
+    struct MovableStatic;
+    struct Terminal;
+}
+
 namespace MWClass
 {
 
@@ -31,6 +40,18 @@ namespace MWClass
 
         // A SpeedTree model is drawn as a unit-sized billboard that the tree's billboard size scales
         osg::Vec3f getTreeModelScale(const ESM4::Tree& tree);
+
+        template <class Record>
+        ESM::FormId getLoopingSound(const Record&)
+        {
+            return {};
+        }
+        ESM::FormId getLoopingSound(const ESM4::Activator& record);
+        ESM::FormId getLoopingSound(const ESM4::Light& record);
+        ESM::FormId getLoopingSound(const ESM4::MovableStatic& record);
+        ESM::FormId getLoopingSound(const ESM4::Terminal& record);
+
+        void playLoopingSound(const MWWorld::Ptr& ptr, ESM::FormId soundId);
 
         // We don't handle ESM4 player stats yet, so for resolving levelled object we use an arbitrary number.
         constexpr int sDefaultLevel = 5;
@@ -98,6 +119,7 @@ namespace MWClass
             MWPhysics::PhysicsSystem& physics) const override
         {
             insertObjectPhysics(ptr, model, rotation, physics);
+            ESM4Impl::playLoopingSound(ptr, ESM4Impl::getLoopingSound(*ptr.get<Record>()->mBase));
         }
 
         void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
@@ -120,6 +142,31 @@ namespace MWClass
 
             return model;
         }
+    };
+
+    class ESM4SoundMarker final : public MWWorld::RegisteredClass<ESM4SoundMarker>
+    {
+        friend MWWorld::RegisteredClass<ESM4SoundMarker>;
+        ESM4SoundMarker()
+            : MWWorld::RegisteredClass<ESM4SoundMarker>(ESM4::Sound::sRecordId)
+        {
+        }
+
+        MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override
+        {
+            return MWWorld::Ptr(cell.insert(ptr.get<ESM4::Sound>()), &cell);
+        }
+
+    public:
+        void insertObjectWithoutModel(const MWWorld::Ptr& ptr) const override
+        {
+            // Sound markers have no model, so we add the sound directly
+            ESM4Impl::playLoopingSound(ptr, ptr.get<ESM4::Sound>()->mBase->mId);
+        }
+
+        bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return false; }
+
+        std::string_view getName(const MWWorld::ConstPtr& ptr) const override { return {}; }
     };
 
     class ESM4Static final : public MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>

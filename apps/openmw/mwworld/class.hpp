@@ -93,6 +93,7 @@ namespace MWWorld
         ///< Add reference into a cell for rendering (default implementation: don't render anything).
         virtual void insertObjectPhysics(const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation,
             MWPhysics::PhysicsSystem& physics) const;
+        virtual void insertObjectWithoutModel(const Ptr& ptr) const;
 
         virtual std::string_view getName(const ConstPtr& ptr) const = 0;
         ///< \return name or ID; can return an empty string.

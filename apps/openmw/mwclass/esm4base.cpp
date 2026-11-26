@@ -5,8 +5,14 @@
 #include <MyGUI_TextIterator.h>
 #include <MyGUI_UString.h>
 
+#include <components/esm4/loadacti.hpp>
+#include <components/esm4/loadligh.hpp>
+#include <components/esm4/loadmstt.hpp>
+#include <components/esm4/loadterm.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
 #include <components/vfs/pathutil.hpp>
+
+#include "../mwbase/soundmanager.hpp"
 
 #include "../mwgui/tooltips.hpp"
 
@@ -66,5 +72,36 @@ namespace MWClass
     {
         if (rendering)
             scale = osg::componentMultiply(scale, ESM4Impl::getTreeModelScale(*ptr.get<ESM4::Tree>()->mBase));
+    }
+
+    ESM::FormId ESM4Impl::getLoopingSound(const ESM4::Activator& record)
+    {
+        return record.mLoopingSound;
+    }
+
+    ESM::FormId ESM4Impl::getLoopingSound(const ESM4::Light& record)
+    {
+        if (record.mData.flags & ESM4::Light::OffDefault)
+            return {};
+        return record.mSound;
+    }
+
+    ESM::FormId ESM4Impl::getLoopingSound(const ESM4::MovableStatic& record)
+    {
+        return record.mLoopingSound;
+    }
+
+    ESM::FormId ESM4Impl::getLoopingSound(const ESM4::Terminal& record)
+    {
+        return record.mLoopingSound;
+    }
+
+    void ESM4Impl::playLoopingSound(const MWWorld::Ptr& ptr, ESM::FormId soundId)
+    {
+        MWBase::SoundManager& sounds = *MWBase::Environment::get().getSoundManager();
+        const ESM::RefId id(soundId);
+        if (soundId.isZeroOrUnset() || !sounds.isESM4SoundLooping(id))
+            return;
+        sounds.playSound3D(ptr, id, 1.f, 1.f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
     }
 }
