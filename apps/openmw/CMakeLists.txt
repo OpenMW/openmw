@@ -181,7 +181,7 @@ target_link_libraries(openmw-lib
     ${OSGUTIL_LIBRARIES}
     ${OSG_LIBRARIES}
     Boost::program_options
-    ${OPENAL_LIBRARY}
+    OpenAL::OpenAL
     ${FFmpeg_LIBRARIES}
     ${MyGUI_LIBRARIES}
     SDL2::SDL2
@@ -230,7 +230,7 @@ if (NOT UNIX)
 endif()
 
 # Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
+if (LINUX)
     target_link_libraries(openmw-lib ${CMAKE_THREAD_LIBS_INIT})
 endif()
 
@@ -272,5 +272,5 @@ if (BUILD_WITH_CODE_COVERAGE)
 endif()
 
 if (NOT APPLE AND BUILD_OPENMW)
-    install(TARGETS openmw ${runtime_dependency_arguments})
+    install(TARGETS openmw RUNTIME_DEPENDENCY_SET openmw-dependencies)
 endif()

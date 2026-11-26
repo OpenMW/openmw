@@ -22,7 +22,7 @@ if (BUILD_WITH_CODE_COVERAGE)
 endif()
 
 if (NOT APPLE)
-    install(TARGETS niftest ${runtime_dependency_arguments})
+    install(TARGETS niftest RUNTIME_DEPENDENCY_SET openmw-dependencies)
 endif()
 
 if (MSVC AND PRECOMPILE_HEADERS_WITH_MSVC)

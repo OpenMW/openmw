@@ -114,7 +114,7 @@ fi
 
 if [[ -n $USE_WERROR ]]; then
     CMAKE_CONF_OPTS+=(
-        -D OPENMW_CXX_FLAGS="-Werror"
+        -D CMAKE_COMPILE_WARNING_AS_ERROR=TRUE
     )
 fi
 

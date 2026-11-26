@@ -63,14 +63,14 @@ openmw_add_qt_executable(openmw-launcher
 add_dependencies(openmw-launcher qm-files)
 
 if (NOT APPLE)
-    install(TARGETS openmw-launcher ${runtime_dependency_arguments})
+    install(TARGETS openmw-launcher RUNTIME_DEPENDENCY_SET openmw-dependencies)
 
     generate_deploy_script_for_qt_app(openmw-launcher)
 endif ()
 
 target_link_libraries(openmw-launcher PUBLIC
     SDL2::SDL2
-    ${OPENAL_LIBRARY}
+    OpenAL::OpenAL
     components_qt
 )
 
