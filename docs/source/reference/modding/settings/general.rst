@@ -106,7 +106,7 @@ General
 .. omw-setting::
    :title: ignored data names
    :type: string
-   :default: .git/, .vscode/, __MACOSX/, .git, .DS_Store, .gitkeep
+   :default: .git/, .vscode/, __MACOSX/, docs/, .git, .DS_Store, .gitkeep, README.txt, README.md, LICENSE.txt, LICENSE.md
 
    Comma-separated list of file and directory names to skip in data directories.
    Matching files are left out of the virtual file system, and the contents of matching directories are not read.
