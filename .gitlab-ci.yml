@@ -850,7 +850,7 @@ macOS26_Xcode26_arm64:
   - choco install git --force --params "/GitAndUnixToolsOnPath" -y
   - choco install 7zip -y
   - choco install ccache -y
-  - choco install cmake -y
+  - choco upgrade cmake -y
   - choco install vswhere -y
   - choco install ninja -y
   - choco install python -y
@@ -1116,7 +1116,7 @@ Windows_Ninja_CacheInit_RelWithDebInfo:
   - choco install git --force --params "/GitAndUnixToolsOnPath" -y
   - choco install 7zip -y
   - choco install ccache -y
-  - choco install cmake -y
+  - choco upgrade cmake -y
   - choco install vswhere -y
   - choco install python -y
   - choco install awscli -y --version=2.22.35
