@@ -30,6 +30,8 @@ namespace MWSound
 {
     class SoundBufferPool;
 
+    const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& soundRef, int depth = 0);
+
     class SoundBuffer
     {
     public:
