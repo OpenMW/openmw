@@ -113,29 +113,8 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
     endif()
     mark_as_advanced(DYNAMIC_OPENTHREADS DYNAMIC_OPENSCENEGRAPH)
 
-    if(WIN32)
-        # OSG here inherits C++17 language level because it doesn't specify its own.
-        #
-        # OSG's `using namespace std` interferes with Windows header files.
-        #
-        # See https://developercommunity.visualstudio.com/t/error-c2872-byte-ambiguous-symbol/93889
-        #
-        # An alternative way to work around this without changing the language level is:
-        #
-        # add_compile_definitions(_HAS_STD_BYTE=0)
-        #
-        # The standard is restored right after OSG is fetched, so it doesn't leak into Recast below.
-        if(DEFINED CMAKE_CXX_STANDARD)
-            set(_osg_saved_cxx_standard "${CMAKE_CXX_STANDARD}")
-            set(_osg_had_cxx_standard TRUE)
-        else()
-            set(_osg_had_cxx_standard FALSE)
-        endif()
-        set(CMAKE_CXX_STANDARD 11)
-
-        if(MSVC)
-            set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
-        endif()
+    if(MSVC)
+        set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
     endif()
 
     # OSGoS branch 3.6
@@ -146,14 +125,6 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
         SOURCE_DIR fetched/osg
     )
     FetchContent_MakeAvailable(osg)
-
-    if(WIN32)
-        if(_osg_had_cxx_standard)
-            set(CMAKE_CXX_STANDARD "${_osg_saved_cxx_standard}")
-        else()
-            unset(CMAKE_CXX_STANDARD)
-        endif()
-    endif()
 
     set(OPENSCENEGRAPH_INCLUDE_DIRS ${osg_SOURCE_DIR}/include ${osg_BINARY_DIR}/include PARENT_SCOPE)
     set(OSG_LIBRARIES OpenThreads osg PARENT_SCOPE)
