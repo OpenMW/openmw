@@ -39,21 +39,37 @@ namespace ESM4
     class Reader;
     class Writer;
 
+    enum SoundDescriptorType
+    {
+        SNDR_Type_Standard = 0x1EEF540A, // TES5, FO4
+        SNDR_Type_Compound = 0x54651A43, // FO4
+        SNDR_Type_AutoWeapon = 0xED157AE3, // FO4
+    };
+
+    enum SoundDescriptorLoopType : std::uint8_t
+    {
+        SNDR_LoopType_None = 0x00,
+        SNDR_LoopType_Loop = 0x08,
+        SNDR_LoopType_Envelope_Fast = 0x10,
+        SNDR_LoopType_Envelope_Slow = 0x20,
+    };
+
 #pragma pack(push, 1)
     struct LoopInfo
     {
-        std::uint16_t flags;
-        std::uint8_t unknown;
-        std::uint8_t rumble;
+        std::uint8_t mUnknown = 0;
+        SoundDescriptorLoopType mLoopType = SNDR_LoopType_None;
+        std::uint8_t mSidechain = 0;
+        std::uint8_t mRumble = 0;
     };
 
     struct SoundInfo
     {
-        std::int8_t frequencyAdjustment; // %, signed
-        std::uint8_t frequencyVariance; // %
-        std::uint8_t priority; // default 128
-        std::uint8_t dBVriance;
-        std::uint16_t staticAttenuation; // divide by 100 to get value in dB
+        std::int8_t mFrequencyAdjustment; // %, signed
+        std::int8_t mFrequencyVariance; // %
+        std::uint8_t mPriority; // default 128
+        std::uint8_t mDBVariance;
+        std::uint16_t mStaticAttenuation; // divide by 100 to get value in dB
     };
 #pragma pack(pop)
 
@@ -69,9 +85,12 @@ namespace ESM4
         ESM::FormId mOutputModel; // SOPM
         ESM::FormId mBaseDescriptor; // BNAM
 
-        std::string mSoundFile;
+        SoundDescriptorType mDescriptorType = SNDR_Type_Standard; // CRC32 hash
+        std::vector<ESM::FormId> mDescriptors;
+
+        std::vector<std::string> mAlternateSoundFiles;
         LoopInfo mLoopInfo;
-        SoundInfo mData;
+        SoundInfo mData{};
 
         TargetCondition mTargetCondition;
 

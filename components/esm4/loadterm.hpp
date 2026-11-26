@@ -53,7 +53,7 @@ namespace ESM4
 
         ESM::FormId mScriptId;
         ESM::FormId mPasswordNote;
-        ESM::FormId mSound;
+        ESM::FormId mLoopingSound;
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;

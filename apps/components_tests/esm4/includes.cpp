@@ -73,6 +73,7 @@
 #include <components/esm4/loadsgst.hpp>
 #include <components/esm4/loadslgm.hpp>
 #include <components/esm4/loadsndr.hpp>
+#include <components/esm4/loadsopm.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadtact.hpp>

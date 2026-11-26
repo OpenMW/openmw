@@ -62,8 +62,12 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                 reader.getFormId(mOutputModel);
                 break;
             case ESM::fourCC("ANAM"):
-                reader.getZString(mSoundFile);
+            {
+                std::string soundFile;
+                if (reader.getZString(soundFile))
+                    mAlternateSoundFiles.push_back(soundFile);
                 break;
+            }
             case ESM::fourCC("LNAM"):
                 reader.get(mLoopInfo);
                 break;
@@ -77,11 +81,20 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                     reader.skipSubRecordData();
                 break;
             }
+            case ESM::fourCC("CNAM"):
+                reader.get(mDescriptorType);
+                break;
+            case ESM::fourCC("DNAM"):
+            {
+                ESM::FormId descriptor;
+                reader.getFormId(descriptor);
+                if (descriptor.mIndex != 0)
+                    mDescriptors.push_back(descriptor);
+                break;
+            }
             case ESM::fourCC("CIS1"):
             case ESM::fourCC("CIS2"):
-            case ESM::fourCC("CNAM"): // CRC32 hash
-            case ESM::fourCC("DNAM"): // FO4
-            case ESM::fourCC("FNAM"): // unknown
+            case ESM::fourCC("FNAM"): // TES5 (form version <35) flags, FO4 file path
             case ESM::fourCC("INTV"): // FO4
             case ESM::fourCC("ITMC"): // FO4
             case ESM::fourCC("ITME"): // FO4
