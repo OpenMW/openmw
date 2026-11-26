@@ -3,6 +3,8 @@
 
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include <osg/Timer>
 #include <osg/ref_ptr>
@@ -36,6 +38,9 @@ namespace MWGui
         void setLabel(const std::string& label, bool important) override;
         void loadingOn() override;
         void loadingOff() override;
+        void setStages(const std::vector<Loading::Stage>& stages) override;
+        void startStage() override;
+        void startItem(const Loading::Item& item) override;
         void setProgressRange(size_t range) override;
         void setProgress(size_t value) override;
         void increaseProgress(size_t increase = 1) override;
@@ -47,6 +52,14 @@ namespace MWGui
         void copyNextFrame();
 
     private:
+        enum class TextPart
+        {
+            Stage,
+            Label,
+            Counter,
+            Item,
+        };
+
         void findSplashScreens();
         bool needToDrawLoadingScreen();
 
@@ -70,6 +83,21 @@ namespace MWGui
         size_t mProgress;
         std::size_t mProgressRange = 0;
 
+        std::vector<Loading::Stage> mStages;
+        std::size_t mStartedStages = 0;
+        float mStageBegin = 0.f;
+        float mStageEnd = 1.f;
+
+        std::string mLabel;
+
+        std::string mItemName;
+        std::size_t mItemIndex = 0;
+        std::size_t mItemCount = 0;
+
+        // The share of the progress bar filled by the current range of progress
+        float mRangeBegin = 0.f;
+        float mRangeEnd = 1.f;
+
         bool mShowWallpaper;
         double mOldIcoMin = 0.0;
         unsigned int mOldIcoMax = 0;
@@ -89,6 +117,9 @@ namespace MWGui
         std::unique_ptr<MyGUI::ITexture> mGuiTexture;
 
         void changeWallpaper();
+
+        std::string getText(const std::vector<TextPart>& parts) const;
+        void updateText();
 
         float getBarFill() const;
         void updateProgressBar();
