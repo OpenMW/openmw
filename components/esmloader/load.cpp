@@ -222,10 +222,13 @@ namespace EsmLoader
                 }
 
                 if (listener != nullptr)
-                {
-                    listener->setLabel(file);
-                    listener->setProgressRange(fileProgress);
-                }
+                    listener->startItem({
+                        .mName = file,
+                        .mIndex = i,
+                        .mCount = contentFiles.size(),
+                        .mBar = Loading::ItemBar::PerItem,
+                        .mRange = fileProgress,
+                    });
 
                 const Files::MultiDirCollection& collection = fileCollections.getCollection(extension);
 

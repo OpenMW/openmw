@@ -5,8 +5,6 @@
 
 #include <osg/Group>
 
-#include <MyGUI_TextIterator.h>
-
 #include <LinearMath/btAabbUtil2.h>
 
 #include <components/debug/debuglog.hpp>
@@ -26,6 +24,7 @@
 #include <components/esm4/loaddoor.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadwrld.hpp>
+#include <components/esmloader/load.hpp>
 
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
@@ -148,6 +147,11 @@ namespace MWWorld
 
     struct GameContentLoader : public ContentLoader
     {
+        explicit GameContentLoader(std::size_t fileCount)
+            : mFileCount(fileCount)
+        {
+        }
+
         void addLoader(std::string&& extension, ContentLoader& loader)
         {
             mLoaders.emplace(std::move(extension), &loader);
@@ -162,7 +166,13 @@ namespace MWWorld
                 const auto filename = filepath.filename();
                 Log(Debug::Info) << "Loading content file " << filename;
                 if (listener != nullptr)
-                    listener->setLabel(MyGUI::TextIterator::toTagsString(Files::pathToUnicodeString(filename)));
+                    listener->startItem({
+                        .mName = Files::pathToUnicodeString(filename),
+                        .mIndex = static_cast<std::size_t>(index),
+                        .mCount = mFileCount,
+                        .mBar = Loading::ItemBar::PerItem,
+                        .mRange = ::EsmLoader::fileProgress,
+                    });
                 it->second->load(filepath, index, listener);
             }
             else
@@ -175,6 +185,7 @@ namespace MWWorld
 
     private:
         std::map<std::string, ContentLoader*> mLoaders;
+        std::size_t mFileCount;
     };
 
     struct OMWScriptsLoader : public ContentLoader
@@ -2808,7 +2819,7 @@ namespace MWWorld
     void World::loadContentFiles(const Files::Collections& fileCollections, const std::vector<std::string>& content,
         ToUTF8::Utf8Encoder* encoder, Loading::Listener* listener)
     {
-        GameContentLoader gameContentLoader;
+        GameContentLoader gameContentLoader(content.size());
         EsmLoader esmLoader(mStore, mReaders, encoder, mGameFormats);
 
         gameContentLoader.addLoader(".esm", esmLoader);
