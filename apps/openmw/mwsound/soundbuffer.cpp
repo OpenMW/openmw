@@ -120,7 +120,7 @@ namespace MWSound
                 }
             }
         }
-        // TODO: soundRef.mDescriptorType ==  ESM4::SNDR_Type_AutoWeapon
+        // TODO: soundRef.mDescriptorType == ESM4::SNDR_Type_AutoWeapon
         return nullptr;
     }
 

@@ -807,7 +807,7 @@ namespace MWSound
         return false;
     }
 
-    bool SoundManager::isESM4SoundLooping(const ESM::RefId& soundId)
+    bool SoundManager::isESM4SoundLooping(const ESM::RefId& soundId) const
     {
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM4::SoundReference* soundRef = store.get<ESM4::SoundReference>().search(soundId);
@@ -1038,18 +1038,18 @@ namespace MWSound
 
         if (nextId == mCurrentAmbientSoundId)
             return;
-
         mCurrentAmbientSoundId = nextId;
 
         if (mCurrentAmbientSound != nullptr)
             mCurrentAmbientSound->setFade(sAmbientFadeOutDuration, 0.0f, Play_FadeExponential | Play_StopAtFadeEnd);
 
-        mCurrentAmbientSound = nextId.isZeroOrUnset()
-            ? nullptr
-            : playSound(ESM::RefId(nextId), 1.0f, 1.0f, Type::Sfx, PlayMode::Loop, 0.0f);
+        if (nextId.isZeroOrUnset())
+            mCurrentAmbientSound = nullptr;
+        else
+            mCurrentAmbientSound = playSound(ESM::RefId(nextId), 1.0f, 1.0f, Type::Sfx, PlayMode::Loop, 0.0f);
+
         if (mCurrentAmbientSound == nullptr)
             return;
-
         mCurrentAmbientSound->setFade(0.0f, 0.0f);
         mCurrentAmbientSound->setFade(sAmbientFadeInDuration, 1.0f, Play_FadeExponential);
     }
@@ -1213,7 +1213,10 @@ namespace MWSound
                     if (sound == mNearWaterSound)
                         mNearWaterSound = nullptr;
                     if (sound == mCurrentAmbientSound)
+                    {
                         mCurrentAmbientSound = nullptr;
+                        mCurrentAmbientSoundId = ESM::FormId();
+                    }
                     mSoundBuffers.release(*sndidx->second);
                     sndidx = snditer->second.mList.erase(sndidx);
                 }

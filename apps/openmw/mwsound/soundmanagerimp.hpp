@@ -285,7 +285,7 @@ namespace MWSound
         ///< @param soundId ID of the sound to fade out.
         ///< @param duration Time until volume reaches 0.
 
-        bool isESM4SoundLooping(const ESM::RefId& soundId) override;
+        bool isESM4SoundLooping(const ESM::RefId& soundId) const override;
 
         bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const override;
         ///< Is the given sound currently playing on the given object?

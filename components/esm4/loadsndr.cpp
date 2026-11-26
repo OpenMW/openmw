@@ -35,6 +35,7 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
 
     while (reader.getSubRecordHeader())
     {
@@ -92,9 +93,37 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                     mDescriptors.push_back(descriptor);
                 break;
             }
+            case ESM::fourCC("FNAM"):
+            {
+                switch (mGameFormat)
+                {
+                    case ESM::GameFormat::TES5:
+                    {
+                        if (reader.formVersion() < 35 && subHdr.dataSize == 4)
+                        {
+                            std::uint32_t flags = 0;
+                            reader.get(flags);
+                            if (flags & 0x10) // legacy form of the loop flag, others unknown
+                                mLoopInfo.mLoopType = SNDR_LoopType_Loop;
+                        }
+                        else
+                            reader.skipSubRecordData();
+                        break;
+                    }
+                    case ESM::GameFormat::FO4:
+                    {
+                        std::string fireRateSoundFile;
+                        reader.getZString(fireRateSoundFile); // multiple per record
+                        break;
+                    }
+                    default:
+                        reader.skipSubRecordData();
+                        break;
+                }
+                break;
+            }
             case ESM::fourCC("CIS1"):
             case ESM::fourCC("CIS2"):
-            case ESM::fourCC("FNAM"): // TES5 (form version <35) flags, FO4 file path
             case ESM::fourCC("INTV"): // FO4
             case ESM::fourCC("ITMC"): // FO4
             case ESM::fourCC("ITME"): // FO4
