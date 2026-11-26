@@ -60,6 +60,12 @@ namespace MWGui
             Item,
         };
 
+        struct TextBoxParts
+        {
+            MyGUI::TextBox* mTextBox;
+            std::vector<TextPart> mParts;
+        };
+
         void findSplashScreens();
         bool needToDrawLoadingScreen();
 
@@ -98,6 +104,8 @@ namespace MWGui
         float mRangeBegin = 0.f;
         float mRangeEnd = 1.f;
 
+        std::vector<TextBoxParts> mTextBoxParts;
+
         bool mShowWallpaper;
         double mOldIcoMin = 0.0;
         unsigned int mOldIcoMax = 0;
@@ -118,6 +126,7 @@ namespace MWGui
 
         void changeWallpaper();
 
+        void findTextBoxParts(MyGUI::Widget* widget);
         std::string getText(const std::vector<TextPart>& parts) const;
         void updateText();
 

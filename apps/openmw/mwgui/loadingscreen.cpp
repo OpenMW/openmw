@@ -20,6 +20,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/misc/strings/algorithm.hpp>
 #include <components/myguiplatform/myguirendermanager.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -62,6 +63,11 @@ namespace MWGui
 
         findSplashScreens();
         addFrameCopyCallbacks();
+
+        findTextBoxParts(mMainWidget);
+        // LoadingText shows everything but the counter unless the layout chooses its parts
+        if (!mLoadingText->isUserString("LoadingParts"))
+            mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -83,6 +89,38 @@ namespace MWGui
         }
         if (mSplashScreens.empty())
             Log(Debug::Warning) << "Warning: no splash screens found!";
+    }
+
+    void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget)
+    {
+        MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
+        while (widgets.next())
+        {
+            MyGUI::Widget* current = widgets.current();
+            findTextBoxParts(current);
+
+            MyGUI::TextBox* textBox = current->castType<MyGUI::TextBox>(false);
+            if (textBox == nullptr || !textBox->isUserString("LoadingParts"))
+                continue;
+
+            std::vector<std::string_view> names;
+            Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
+
+            TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
+            for (std::string_view name : names)
+            {
+                if (name == "Stage")
+                    textBoxParts.mParts.push_back(TextPart::Stage);
+                else if (name == "Label")
+                    textBoxParts.mParts.push_back(TextPart::Label);
+                else if (name == "Counter")
+                    textBoxParts.mParts.push_back(TextPart::Counter);
+                else if (name == "Item")
+                    textBoxParts.mParts.push_back(TextPart::Item);
+                else if (!name.empty())
+                    Log(Debug::Warning) << "Unknown part '" << name << "' of the loading text";
+            }
+        }
     }
 
     void LoadingScreen::setLabel(const std::string& label, bool important)
@@ -134,7 +172,8 @@ namespace MWGui
 
     void LoadingScreen::updateText()
     {
-        mLoadingText->setCaptionWithReplacing(getText({ TextPart::Stage, TextPart::Label, TextPart::Item }));
+        for (const TextBoxParts& textBoxParts : mTextBoxParts)
+            textBoxParts.mTextBox->setCaptionWithReplacing(getText(textBoxParts.mParts));
 
         int padding = mLoadingBox->getWidth() - mLoadingText->getWidth();
         MyGUI::IntSize size(mLoadingText->getTextSize().width + padding, mLoadingBox->getHeight());
