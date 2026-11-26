@@ -1,5 +1,6 @@
 #include "resourcehelpers.hpp"
 
+#include <initializer_list>
 #include <sstream>
 #include <string_view>
 
@@ -77,56 +78,43 @@ bool Misc::ResourceHelpers::changeExtensionToDds(std::string& path)
     return changeExtension(path, ".dds");
 }
 
-// If `ext` is not empty we first search file with extension `ext`, then if not found fallback to original extension.
+// Search for the supplied extension views (`exts`), then if not found fallback to original extension.
 VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
     std::span<const VFS::Path::NormalizedView> topLevelDirectories, VFS::Path::NormalizedView resPath,
-    const VFS::Manager& vfs, VFS::Path::ExtensionView ext)
+    const VFS::Manager& vfs, std::span<const VFS::Path::ExtensionView> exts)
 {
-    VFS::Path::Normalized correctedPath;
-
     // Handle top level directory
-    bool needsPrefix = true;
-
+    VFS::Path::Normalized correctedPath = topLevelDirectories.front() / resPath;
     for (const VFS::Path::NormalizedView potentialTopLevelDirectory : topLevelDirectories)
     {
         if (const std::size_t topLevelPos = findDirectory(resPath, potentialTopLevelDirectory);
             topLevelPos != std::string::npos)
         {
             correctedPath = VFS::Path::Normalized(resPath.value().substr(topLevelPos));
-            needsPrefix = false;
             break;
         }
     }
 
-    if (needsPrefix)
-        correctedPath = topLevelDirectories.front() / resPath;
-
-    const VFS::Path::Normalized origExt = correctedPath;
-
-    // replace extension if `ext` is specified (used for .tga -> .dds, .wav -> .mp3)
-    const bool isExtChanged = !ext.empty() && correctedPath.changeExtension(ext);
-
-    if (vfs.exists(correctedPath))
-        return correctedPath;
-
-    // fall back to original extension
-    if (isExtChanged && vfs.exists(origExt))
-        return origExt;
-
     // fall back to a resource in the top level directory if it exists
+    VFS::Path::Normalized fallback = topLevelDirectories.front() / correctedPath.filename();
+
+    for (const VFS::Path::Normalized* path : { &correctedPath, &fallback })
     {
-        const VFS::Path::Normalized fallback = topLevelDirectories.front() / correctedPath.filename();
-        if (vfs.exists(fallback))
-            return fallback;
+        VFS::Path::Normalized candidate = *path;
+        for (const VFS::Path::ExtensionView ext : exts)
+        {
+            if (!ext.empty() && candidate.changeExtension(ext) && vfs.exists(candidate))
+                return candidate;
+        }
+        if (vfs.exists(*path))
+            return *path;
     }
 
-    if (isExtChanged)
+    for (const VFS::Path::ExtensionView ext : exts)
     {
-        const VFS::Path::Normalized fallback = topLevelDirectories.front() / origExt.filename();
-        if (vfs.exists(fallback))
-            return fallback;
+        if (!ext.empty())
+            correctedPath.changeExtension(ext);
     }
-
     return correctedPath;
 }
 
@@ -137,12 +125,12 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
 VFS::Path::Normalized Misc::ResourceHelpers::correctTexturePath(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { textures, bookart } }, resPath, vfs, dds);
+    return correctResourcePath({ { textures, bookart } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { icons } }, resPath, vfs, dds);
+    return correctResourcePath({ { icons } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBigIconPath(
@@ -156,7 +144,7 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctBigIconPath(
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { bookart, textures } }, resPath, vfs, dds);
+    return correctResourcePath({ { bookart, textures } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(

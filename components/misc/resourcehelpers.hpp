@@ -20,14 +20,15 @@ namespace ESM
 
 namespace Misc
 {
-    // Workarounds for messy resource handling in vanilla morrowind
+    // Workarounds for messy resource handling in vanilla games
     // The below functions are provided on a opt-in basis, instead of built into the VFS,
     // so we have the opportunity to use proper resource handling for content created in OpenMW-CS.
     namespace ResourceHelpers
     {
         bool changeExtensionToDds(std::string& path);
         VFS::Path::Normalized correctResourcePath(std::span<const VFS::Path::NormalizedView> topLevelDirectories,
-            VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, VFS::Path::ExtensionView ext = {});
+            VFS::Path::NormalizedView resPath, const VFS::Manager& vfs,
+            std::span<const VFS::Path::ExtensionView> exts = {});
         VFS::Path::Normalized correctTexturePath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
         VFS::Path::Normalized correctIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
         VFS::Path::Normalized correctBigIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
