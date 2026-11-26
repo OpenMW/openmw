@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 
 #include <components/debug/debuglog.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
@@ -13,6 +14,22 @@
 
 namespace VFS
 {
+    namespace
+    {
+        void logInvalidIgnoredNames(const std::vector<std::string>& ignoredNames)
+        {
+            for (std::string_view name : ignoredNames)
+            {
+                std::string_view base = name;
+                if (base.ends_with('/'))
+                    base.remove_suffix(1);
+
+                if (base.empty() || base.find('/') != std::string_view::npos)
+                    Log(Debug::Warning) << "Ignored data name \"" << name
+                                        << "\" can't match anything: a single file or directory name is expected";
+            }
+        }
+    }
 
     void registerArchives(VFS::Manager* vfs, const Files::Collections& collections,
         const std::vector<std::string>& archives, bool useLooseFiles, const std::vector<std::string>& ignoredNames,
@@ -39,6 +56,8 @@ namespace VFS
 
         if (useLooseFiles)
         {
+            logInvalidIgnoredNames(ignoredNames);
+
             std::set<std::filesystem::path> seen;
             for (const auto& dataDir : dataDirs)
             {
