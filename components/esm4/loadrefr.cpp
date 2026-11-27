@@ -36,6 +36,7 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     mId = reader.hdr().record.getFormId();
     reader.adjustFormId(mId);
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
     mParent = reader.currCell();
 
     ESM::FormId mid;
@@ -247,25 +248,36 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("XLOC"):
             {
+                if (subHdr.dataSize != 12 && subHdr.dataSize < 16)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
                 mIsLocked = true;
-                std::int8_t dummy; // FIXME: very poor code
-
                 reader.get(mLockLevel);
-                reader.get(dummy);
-                reader.get(dummy);
-                reader.get(dummy);
-                ESM::FormId keyForm;
-                reader.getFormId(keyForm);
-                mKey = keyForm;
-                reader.get(dummy); // flag?
-                reader.get(dummy);
-                reader.get(dummy);
-                reader.get(dummy);
-                if (subHdr.dataSize == 16)
-                    reader.skipSubRecordData(4); // Oblivion (sometimes), flag?
-                else if (subHdr.dataSize == 20) // Skyrim, FO3
-                    reader.skipSubRecordData(8); // flag?
+                reader.skipSubRecordData(3); // unused
+                reader.getFormId(mKey);
 
+                std::uint8_t flags = 0;
+                if (mGameFormat == ESM::GameFormat::TES4)
+                {
+                    if (subHdr.dataSize >= 16)
+                        reader.skipSubRecordData(4);
+                    reader.get(flags);
+                    reader.skipSubRecordData(3); // unused
+                }
+                else
+                {
+                    reader.get(flags);
+                    reader.skipSubRecordData(3); // unused
+                    if (subHdr.dataSize >= 16)
+                        reader.skipSubRecordData(4);
+                }
+                mIsLeveledLock = (flags & 0x04) != 0; // other values unknown
+
+                std::int16_t remaining = subHdr.dataSize - 16;
+                if (remaining > 0)
+                    reader.skipSubRecordData(remaining); // unknown
                 break;
             }
             case ESM::fourCC("XCNT"):

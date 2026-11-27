@@ -56,9 +56,7 @@ namespace MWClass
         // FIXME: Lock state seems to be shared between both sides of a door in Skyrim, but not Oblivion?
 
         if (MWBase::Environment::get().getWindowManager()->getFullHelp())
-        {
             info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
-        }
         info.text = std::move(text);
 
         return info;
