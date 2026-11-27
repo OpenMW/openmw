@@ -229,11 +229,6 @@ if (NOT UNIX)
     target_link_libraries(openmw-lib ${SDL2MAIN_LIBRARY})
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (LINUX)
-    target_link_libraries(openmw-lib ${CMAKE_THREAD_LIBS_INIT})
-endif()
-
 if(APPLE AND BUILD_OPENMW)
     set(BUNDLE_RESOURCES_DIR "${APP_BUNDLE_DIR}/Contents/Resources")
 

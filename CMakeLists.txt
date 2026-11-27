@@ -445,10 +445,7 @@ if (NOT WIN32 AND BUILD_WIZARD) # windows users can just run the morrowind insta
     set(OPENMW_USE_UNSHIELD TRUE)
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (LINUX)
-    find_package (Threads)
-endif()
+find_package(Threads)
 
 # Look for stdint.h
 include(CheckIncludeFile)

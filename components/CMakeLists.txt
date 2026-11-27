@@ -607,6 +607,9 @@ if (APPLE)
 endif()
 
 target_link_libraries(components
+    # ensure flags like -pthreads are set if necessary
+    Threads::Threads
+
     # CMake's built-in OSG finder does not use pkgconfig, so we have to
     # manually ensure the order is correct for inter-library dependencies.
     # This only makes a difference with `-DOPENMW_USE_SYSTEM_OSG=ON -DOSG_STATIC=ON`.
@@ -676,11 +679,6 @@ endif()
 
 if (WIN32)
     target_link_libraries(components shlwapi)
-endif()
-
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (LINUX)
-    target_link_libraries(components ${CMAKE_THREAD_LIBS_INIT})
 endif()
 
 if (BUILD_WITH_CODE_COVERAGE)
