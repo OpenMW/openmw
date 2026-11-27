@@ -294,7 +294,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
     const int landTextureFilename = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
 
-    std::vector<QStringList> rows;
+    QList<QStringList> rows;
     rows.reserve(mBrushHistory.size());
 
     for (const ESM::RefId& brushTexture : mBrushHistory)

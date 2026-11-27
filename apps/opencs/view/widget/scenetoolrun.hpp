@@ -1,14 +1,19 @@
 #ifndef CSV_WIDGET_SCENETOOLRUN_H
 #define CSV_WIDGET_SCENETOOLRUN_H
 
+#include <map>
 #include <set>
 #include <string>
-#include <vector>
 
 #include "scenetool.hpp"
 
 class QObject;
 class QPoint;
+
+namespace CSMWorld
+{
+    class IdTable;
+}
 
 namespace CSVWidget
 {
@@ -20,9 +25,11 @@ namespace CSVWidget
         Q_OBJECT
 
         std::set<std::string> mProfiles;
+        std::map<std::string, bool> mManualProfiles;
         std::set<std::string>::iterator mSelected;
         QString mToolTip;
         SceneToolListPanel* mPanel;
+        CSMWorld::IdTable& mDebugProfiles;
 
     private:
         void adjustToolTips();
@@ -32,22 +39,16 @@ namespace CSVWidget
         void updatePanel();
 
     public:
-        SceneToolRun(SceneToolbar* parent, const QString& toolTip, const QString& icon,
-            const std::vector<std::string>& profiles);
+        SceneToolRun(
+            SceneToolbar* parent, const QString& toolTip, const QString& icon, CSMWorld::IdTable& debugProfiles);
 
         void showPanel(const QPoint& position) override;
 
         void activate() override;
 
-        /// \attention This function does not remove the profile from the profile selection
-        /// panel.
-        void removeProfile(const std::string& profile);
-
-        /// \attention This function doe not add the profile to the profile selection
-        /// panel. This only happens when the panel is re-opened.
-        ///
-        /// \note Adding profiles that are already listed is a no-op.
         void addProfile(const std::string& profile);
+
+        void updateProfiles();
 
     private slots:
 

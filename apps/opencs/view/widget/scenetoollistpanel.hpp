@@ -1,9 +1,8 @@
 #ifndef OPENCS_VIEW_WIDGET_SCENETOOLLISTPANEL_HPP
 #define OPENCS_VIEW_WIDGET_SCENETOOLLISTPANEL_HPP
 
-#include <vector>
-
 #include <QFrame>
+#include <QList>
 #include <QStringList>
 
 class QModelIndex;
@@ -25,7 +24,7 @@ namespace CSVWidget
         SceneToolListPanel(int textColumnCount, QWidget* parent);
 
         /// \note The panel closes when it is left without rows.
-        void setRows(const std::vector<QStringList>& rows);
+        void setRows(const QList<QStringList>& rows, const QStringList& toolTips = {});
 
         /// \note A panel without rows stays closed.
         void showAt(const QPoint& position);

@@ -31,7 +31,7 @@ CSVWidget::SceneToolListPanel::SceneToolListPanel(int textColumnCount, QWidget* 
     connect(mTable, &QTableWidget::clicked, this, &SceneToolListPanel::clicked);
 }
 
-void CSVWidget::SceneToolListPanel::setRows(const std::vector<QStringList>& rows)
+void CSVWidget::SceneToolListPanel::setRows(const QList<QStringList>& rows, const QStringList& toolTips)
 {
     const int rowCount = static_cast<int>(rows.size());
     const int removeColumn = mTable->columnCount() - 1;
@@ -41,7 +41,13 @@ void CSVWidget::SceneToolListPanel::setRows(const std::vector<QStringList>& rows
     for (int row = 0; row < rowCount; ++row)
     {
         for (int column = 0; column < removeColumn; ++column)
-            mTable->setItem(row, column, new QTableWidgetItem(rows[row].value(column)));
+        {
+            auto* item = new QTableWidgetItem(rows[row].value(column));
+            if (row < static_cast<int>(toolTips.size()))
+                item->setToolTip(toolTips[row]);
+
+            mTable->setItem(row, column, item);
+        }
 
         mTable->setItem(row, removeColumn,
             new QTableWidgetItem(QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton), ""));

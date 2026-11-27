@@ -308,9 +308,7 @@ namespace CSVRender
 
         virtual void runRequest(const std::string& profile);
 
-        void debugProfileDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight);
-
-        void debugProfileAboutToBeRemoved(const QModelIndex& parent, int start, int end);
+        void updateDebugProfiles();
 
         void editModeChanged(const std::string& id);
 
