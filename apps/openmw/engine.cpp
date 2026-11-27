@@ -964,9 +964,6 @@ void OMW::Engine::setWindowIcon()
 
 void OMW::Engine::prepareEngine()
 {
-    mStateManager = std::make_unique<MWState::StateManager>(mCfgMgr.getUserDataPath() / "saves", mContentFiles);
-    mEnvironment.setStateManager(*mStateManager);
-
     const bool stereoEnabled = Settings::stereo().mStereoEnabled || osg::DisplaySettings::instance().get()->getStereo();
     mStereoManager = std::make_unique<Stereo::Manager>(
         mViewer, stereoEnabled, Settings::camera().mNearClip, Settings::camera().mViewingDistance);
@@ -976,26 +973,37 @@ void OMW::Engine::prepareEngine()
 
     createWindow();
 
-    mVFS = std::make_unique<VFS::Manager>();
-
     StartupScreen(*mViewer, mWindow, mResDir).showWhile([&](Loading::Listener& listener) {
+        mStateManager = std::make_unique<MWState::StateManager>(mCfgMgr.getUserDataPath() / "saves", mContentFiles);
+        mEnvironment.setStateManager(*mStateManager);
+
+        mVFS = std::make_unique<VFS::Manager>();
         VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
             &mEncoder.get()->getStatelessEncoder(), &listener);
+
+        mResourceSystem = std::make_unique<Resource::ResourceSystem>(
+            mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder());
+        mResourceSystem->getSceneManager()->getShaderManager().setMaxTextureUnits(mGlMaxTextureImageUnits);
+        mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
+            false); // keep to Off for now to allow better state sharing
+        mResourceSystem->getSceneManager()->setFilterSettings(Settings::general().mTextureMagFilter,
+            Settings::general().mTextureMinFilter, Settings::general().mTextureMipmap,
+            static_cast<float>(Settings::general().mAnisotropy));
+        mEnvironment.setResourceSystem(*mResourceSystem);
+
+        mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
+        mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
+
+        mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
+        mL10nManager->setPreferredLocales(
+            Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
+        mEnvironment.setL10nManager(*mL10nManager);
+
+        mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
+        mEnvironment.setLuaManager(*mLuaManager);
     });
 
-    mResourceSystem = std::make_unique<Resource::ResourceSystem>(
-        mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder());
-    mResourceSystem->getSceneManager()->getShaderManager().setMaxTextureUnits(mGlMaxTextureImageUnits);
-    mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
-        false); // keep to Off for now to allow better state sharing
-    mResourceSystem->getSceneManager()->setFilterSettings(Settings::general().mTextureMagFilter,
-        Settings::general().mTextureMinFilter, Settings::general().mTextureMipmap,
-        static_cast<float>(Settings::general().mAnisotropy));
-    mEnvironment.setResourceSystem(*mResourceSystem);
-
-    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
-    mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
-
+    // The main thread draws the logo with the viewer in the meantime, so the viewer is only changed after that.
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(mWorkQueue,
         new SceneUtil::WriteScreenshotToFileOperation(mCfgMgr.getScreenshotPath(),
             Settings::general().mScreenshotFormat,
@@ -1005,13 +1013,6 @@ void OMW::Engine::prepareEngine()
     mScreenCaptureHandler = new osgViewer::ScreenCaptureHandler(mScreenCaptureOperation);
 
     mViewer->addEventHandler(mScreenCaptureHandler);
-
-    mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
-    mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
-    mEnvironment.setL10nManager(*mL10nManager);
-
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
-    mEnvironment.setLuaManager(*mLuaManager);
 
     // Create input and UI first to set up a bootstrapping environment for
     // showing a loading screen and keeping the window responsive while doing so
