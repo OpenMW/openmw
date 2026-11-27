@@ -11,6 +11,8 @@
 
 #include <exception>
 
+#include <osgUtil/RenderBin>
+
 #include <apps/opencs/model/doc/document.hpp>
 #include <apps/opencs/model/doc/documentmanager.hpp>
 #include <apps/opencs/view/doc/adjusterwidget.hpp>
@@ -38,6 +40,15 @@
 
 #include "view/doc/viewmanager.hpp"
 
+namespace
+{
+    class SkipDistortionCallback : public osgUtil::RenderBin::DrawCallback
+    {
+    public:
+        void drawImplementation(osgUtil::RenderBin*, osg::RenderInfo&, osgUtil::RenderLeaf*&) override {}
+    };
+}
+
 CS::Editor::Editor(int argc, char** argv)
     : mConfigVariables(readConfiguration())
     , mSettingsState(mCfgMgr)
@@ -57,6 +68,10 @@ CS::Editor::Editor(int argc, char** argv)
         mFileToLoad = argv[1];
         mDataDirs = config.first;
     }
+
+    osg::ref_ptr<osgUtil::RenderBin> distortionRenderBin = new osgUtil::RenderBin(osgUtil::RenderBin::TRAVERSAL_ORDER);
+    distortionRenderBin->setDrawCallback(new SkipDistortionCallback);
+    osgUtil::RenderBin::addRenderBinPrototype("Distortion", distortionRenderBin);
 
     NifOsg::Loader::setShowMarkers(true);
 
