@@ -447,28 +447,28 @@ namespace MWLua
                     { "Trespassing", MWBase::MechanicsManager::OffenseType::OT_Trespassing },
                     { "SleepingInOwnedBed", MWBase::MechanicsManager::OffenseType::OT_SleepingInOwnedBed },
                     { "Pickpocket", MWBase::MechanicsManager::OffenseType::OT_Pickpocket } }));
-        player["_runStandardCommitCrime"] = [](const Object& o, const sol::optional<Object> victim, int type,
-                                                std::string_view faction, int arg = 0, bool victimAware = false,
-                                                bool lethalHit = false) {
-            verifyPlayer(o);
-            if (victim.has_value() && !victim->ptrOrEmpty().isEmpty())
-                verifyNpc(victim->ptrOrEmpty().getClass());
-            if (!o.isGObject())
-                throw std::runtime_error("Only global scripts can commit crime");
-            if (type < 0 || type > MWBase::MechanicsManager::OffenseType::OT_Pickpocket)
-                throw std::runtime_error("Invalid offense type");
+        player["_runStandardCommitCrime"]
+            = [](const Object& o, const sol::optional<Object> victim, int type, std::string_view faction, int arg = 0,
+                  bool victimAware = false, bool lethalHit = false) {
+                  verifyPlayer(o);
+                  if (victim.has_value() && !victim->ptrOrEmpty().isEmpty())
+                      verifyNpc(victim->ptrOrEmpty().getClass());
+                  if (!o.isGObject())
+                      throw std::runtime_error("Only global scripts can commit crime");
+                  if (type < 0 || type > MWBase::MechanicsManager::OffenseType::OT_Pickpocket)
+                      throw std::runtime_error("Invalid offense type");
 
-            ESM::RefId factionId = parseFactionId(faction);
-            // If the faction is provided but not found, error out
-            if (faction != "" && factionId == ESM::RefId())
-                throw std::runtime_error("Faction does not exist");
+                  ESM::RefId factionId = parseFactionId(faction);
+                  // If the faction is provided but not found, error out
+                  if (faction != "" && factionId == ESM::RefId())
+                      throw std::runtime_error("Faction does not exist");
 
-            MWWorld::Ptr victimObj = nullptr;
-            if (victim.has_value())
-                victimObj = victim->ptrOrEmpty();
-            return MWBase::Environment::get().getMechanicsManager()->commitCrime(o.ptr(), victimObj,
-                static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware, lethalHit);
-        };
+                  MWWorld::Ptr victimObj = nullptr;
+                  if (victim.has_value())
+                      victimObj = victim->ptrOrEmpty();
+                  return MWBase::Environment::get().getMechanicsManager()->commitCrime(o.ptr(), victimObj,
+                      static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware, lethalHit);
+              };
 
         player["birthSigns"] = initBirthSignRecordBindings(context);
         player["getBirthSign"] = [](const Object& object) -> std::string {

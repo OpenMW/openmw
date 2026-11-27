@@ -710,7 +710,8 @@ namespace MWClass
             if (supportFriendlyFire && MWMechanics::friendlyHit(attacker, ptr, complain))
                 setOnPcHitMe = false;
             else
-                setOnPcHitMe = MWBase::Environment::get().getMechanicsManager()->actorAttacked(ptr, attacker, lethalHit);
+                setOnPcHitMe
+                    = MWBase::Environment::get().getMechanicsManager()->actorAttacked(ptr, attacker, lethalHit);
         }
 
         // Attacker and target store each other as hitattemptactor if they have no one stored yet

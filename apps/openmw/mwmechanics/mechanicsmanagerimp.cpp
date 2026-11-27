@@ -1251,9 +1251,8 @@ namespace MWMechanics
             && !actor.getClass().getCreatureStats(actor).getKnockedDown();
     }
 
-    bool MechanicsManager::reportCrime(
-        const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type, const ESM::RefId& factionId,
-        int arg, bool lethalHit)
+    bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
+        const ESM::RefId& factionId, int arg, bool lethalHit)
     {
         const MWWorld::Store<ESM::GameSetting>& store
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
