@@ -1135,7 +1135,7 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::commitCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-        const ESM::RefId& factionId, int arg, bool victimAware)
+        const ESM::RefId& factionId, int arg, bool victimAware, bool lethalHit)
     {
         // NOTE: victim may be empty
 
@@ -1181,14 +1181,15 @@ namespace MWMechanics
         }
 
         if (crimeSeen)
-            reportCrime(player, victim, type, factionId, arg);
+            reportCrime(player, victim, type, factionId, arg, lethalHit);
         else if (type == OT_Assault && !victim.isEmpty())
         {
             bool reported = false;
             // All victims with 100 Alarm can report their assault, not guards only.
             if (victim.getClass().isNpc()
                 && victim.getClass().getNpcStats(victim).getAiSetting(AiSetting::Alarm).getBase() >= 100
-                && !victim.getClass().getCreatureStats(victim).getAiSequence().hasPackage(AiPackageTypeId::Pursue))
+                && !victim.getClass().getCreatureStats(victim).getAiSequence().hasPackage(AiPackageTypeId::Pursue)
+                && !victim.getClass().getCreatureStats(victim).getKnockedDown() && !lethalHit)
             {
                 reported = reportCrime(player, victim, type, ESM::RefId(), arg);
             }
@@ -1247,7 +1248,8 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::reportCrime(
-        const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type, const ESM::RefId& factionId, int arg)
+        const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type, const ESM::RefId& factionId,
+        int arg, bool lethalHit)
     {
         const MWWorld::Store<ESM::GameSetting>& store
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
@@ -1336,7 +1338,7 @@ namespace MWMechanics
         // Tell everyone (including the original reporter) in alarm range
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers))
+            if (!canReportCrime(actor, victim, playerFollowers) || (actor == victim && lethalHit))
                 continue;
 
             // Will the witness report the crime?
@@ -1351,7 +1353,7 @@ namespace MWMechanics
 
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers))
+            if (!canReportCrime(actor, victim, playerFollowers) || (actor == victim && lethalHit))
                 continue;
 
             NpcStats& observerStats = actor.getClass().getNpcStats(actor);
@@ -1528,7 +1530,7 @@ namespace MWMechanics
         return reported;
     }
 
-    bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker)
+    bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker, bool lethalHit)
     {
         const MWWorld::Ptr& player = getPlayer();
         if (target == player || !attacker.getClass().isActor())
@@ -1539,7 +1541,7 @@ namespace MWMechanics
         const bool inCombat = seq.isInCombat(attacker);
 
         if (canCommitCrimeAgainst(target, attacker))
-            commitCrime(attacker, target, MWBase::MechanicsManager::OT_Assault);
+            commitCrime(attacker, target, MWBase::MechanicsManager::OT_Assault, ESM::RefId(), 0, false, lethalHit);
 
         if (!attacker.isEmpty()
             && (attacker.getClass().getCreatureStats(attacker).getAiSequence().isInCombat(target) || attacker == player)

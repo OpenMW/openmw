@@ -448,7 +448,8 @@ namespace MWLua
                     { "SleepingInOwnedBed", MWBase::MechanicsManager::OffenseType::OT_SleepingInOwnedBed },
                     { "Pickpocket", MWBase::MechanicsManager::OffenseType::OT_Pickpocket } }));
         player["_runStandardCommitCrime"] = [](const Object& o, const sol::optional<Object> victim, int type,
-                                                std::string_view faction, int arg = 0, bool victimAware = false) {
+                                                std::string_view faction, int arg = 0, bool victimAware = false,
+                                                bool lethalHit = false) {
             verifyPlayer(o);
             if (victim.has_value() && !victim->ptrOrEmpty().isEmpty())
                 verifyNpc(victim->ptrOrEmpty().getClass());
@@ -466,7 +467,7 @@ namespace MWLua
             if (victim.has_value())
                 victimObj = victim->ptrOrEmpty();
             return MWBase::Environment::get().getMechanicsManager()->commitCrime(o.ptr(), victimObj,
-                static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware);
+                static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware, lethalHit);
         };
 
         player["birthSigns"] = initBirthSignRecordBindings(context);

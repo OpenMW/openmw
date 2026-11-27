@@ -115,12 +115,13 @@ namespace MWMechanics
          * @param arg Depends on \a type, e.g. for Theft, the value of the item that was stolen.
          * @param victimAware Is the victim already aware of the crime?
          *                    If this parameter is false, it will be determined by a line-of-sight and awareness check.
+         * @param lethalHit Is this a lethal hit?
          * @return was the crime seen?
          */
         bool commitCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false) override;
+            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false, bool lethalHit = false) override;
         /// @return false if the attack was considered a "friendly hit" and forgiven
-        bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker) override;
+        bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false) override;
 
         /// Notify that actor was killed, add a murder bounty if applicable
         /// @note No-op for non-player attackers
@@ -251,7 +252,7 @@ namespace MWMechanics
             const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers);
 
         bool reportCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId, int arg = 0);
+            const ESM::RefId& factionId, int arg = 0, bool lethalHit = false);
     };
 }
 

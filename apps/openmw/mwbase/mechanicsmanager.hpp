@@ -136,10 +136,10 @@ namespace MWBase
          * @return was the crime seen?
          */
         virtual bool commitCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false)
+            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false, bool lethalHit = false)
             = 0;
         /// @return false if the attack was considered a "friendly hit" and forgiven
-        virtual bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker) = 0;
+        virtual bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false) = 0;
 
         /// Notify that actor was killed, add a murder bounty if applicable
         /// @note No-op for non-player attackers

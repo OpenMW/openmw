@@ -694,6 +694,13 @@ namespace MWClass
 
         bool setOnPcHitMe = true;
 
+        const float currentHealth = stats.getHealth().getCurrent();
+        const auto healthDamageIt = damages.find("health");
+        const float incomingHealthDamage = healthDamageIt != damages.end() ? healthDamageIt->second : 0.f;
+
+        const bool lethalHit
+            = successful && incomingHealthDamage >= 0.001f && currentHealth - incomingHealthDamage < 1.f;
+
         // NOTE: 'object' and/or 'attacker' may be empty.
         if (!attacker.isEmpty() && attacker.getClass().isActor() && !stats.getAiSequence().isInCombat(attacker))
         {
@@ -703,7 +710,7 @@ namespace MWClass
             if (supportFriendlyFire && MWMechanics::friendlyHit(attacker, ptr, complain))
                 setOnPcHitMe = false;
             else
-                setOnPcHitMe = MWBase::Environment::get().getMechanicsManager()->actorAttacked(ptr, attacker);
+                setOnPcHitMe = MWBase::Environment::get().getMechanicsManager()->actorAttacked(ptr, attacker, lethalHit);
         }
 
         // Attacker and target store each other as hitattemptactor if they have no one stored yet
