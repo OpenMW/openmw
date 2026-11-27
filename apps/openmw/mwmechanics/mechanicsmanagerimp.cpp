@@ -1194,16 +1194,20 @@ namespace MWMechanics
                 reported = reportCrime(player, victim, type, ESM::RefId(), arg);
             }
 
-            // set a crimeId for the victim if it doesn't have one yet, so that it can be used for murder reporting
-            // and to stop combat if the player surrenders to a guard
-            if (victim.getClass().isNpc() && victim.getClass().getNpcStats(victim).getCrimeId() == -1)
-                victim.getClass().getNpcStats(victim).setCrimeId(
-                    MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId());
-
             // TODO: combat should be started with an "unaware" flag, which makes the victim flee?
             if (!reported)
                 startCombat(victim, player, &playerFollowers);
         }
+
+        // set a crimeId for the victim if it doesn't have one yet, so that it can be used for murder reporting
+        // and to stop combat if the player surrenders to a guard
+        if (type == OT_Assault && !victim.isEmpty() && victim.getClass().isNpc()
+            && victim.getClass().getNpcStats(victim).getCrimeId() == -1)
+        {
+            victim.getClass().getNpcStats(victim).setCrimeId(
+                MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId());
+        }
+
         return crimeSeen;
     }
 
