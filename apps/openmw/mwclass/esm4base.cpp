@@ -1,5 +1,7 @@
 #include "esm4base.hpp"
 
+#include <cmath>
+
 #include <MyGUI_TextIterator.h>
 #include <MyGUI_UString.h>
 
@@ -52,6 +54,10 @@ namespace MWClass
     osg::Vec3f ESM4Impl::getTreeModelScale(const ESM4::Tree& tree)
     {
         if (!isSpeedTree(tree.mModel.getNormalized()))
+            return osg::Vec3f(1.f, 1.f, 1.f);
+        // A missing or broken BNAM would give a degenerate transform and divide paging's LOD distances by zero
+        const auto isValid = [](float v) { return std::isfinite(v) && v > 0.f; };
+        if (!isValid(tree.mBillboardWidth) || !isValid(tree.mBillboardHeight))
             return osg::Vec3f(1.f, 1.f, 1.f);
         return osg::Vec3f(tree.mBillboardWidth, tree.mBillboardWidth, tree.mBillboardHeight);
     }
