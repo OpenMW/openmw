@@ -4,10 +4,12 @@
 #include <QCloseEvent>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QOpenGLWidget>
 #include <QPointer>
 #include <QScreen>
 #include <QScrollArea>
+#include <QStyle>
 
 #include <algorithm>
 #include <filesystem>
@@ -64,11 +66,11 @@ namespace
 namespace CSVDoc
 {
     static void updateSubViewSize(QMainWindow& view, QMainWindow& subViewsWindow, QScrollArea* scroll,
-        std::string_view scrollbarMode, WidthUpdate update, const QRect& screen)
+        std::string_view scrollbarMode, WidthUpdate update, const QRect& screen, int manualMinimumWidth)
     {
         if (scrollbarMode == ScrollbarOnly)
         {
-            subViewsWindow.setMinimumWidth(0);
+            subViewsWindow.setMinimumWidth(manualMinimumWidth);
             return;
         }
 
@@ -76,7 +78,7 @@ namespace CSVDoc
 
         if (scrollbarMode == GrowOnly)
         {
-            subViewsWindow.setMinimumWidth(requiredWidth);
+            subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
             return;
         }
 
@@ -84,13 +86,13 @@ namespace CSVDoc
         {
             if (!scroll || update == WidthUpdate::Recalculate)
             {
-                subViewsWindow.setMinimumWidth(requiredWidth);
+                subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
                 return;
             }
 
             const int currentVisibleAreaWidth = scroll->viewport()->width();
             const int currentViewWidth = view.width();
-            subViewsWindow.setMinimumWidth(requiredWidth);
+            subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
 
             // When we increase a scroll area's width, we should also increase a main windows's width.
             // A new width can not be larger than a screen's width, and we should reserve a space for the outer frame.
@@ -113,6 +115,128 @@ namespace CSVDoc
 
         throw std::runtime_error("An invalid scrollbar mode detected: " + std::string(scrollbarMode));
     }
+}
+
+bool CSVDoc::View::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched != &mSubViewWindow || !mScroll)
+        return QMainWindow::eventFilter(watched, event);
+
+    if (mSeparatorResize && (!mSeparatorResize->mResizeLeft || !mSeparatorResize->mResizeRight))
+        mSeparatorResize.reset();
+
+    if (event->type() == QEvent::MouseButtonPress)
+    {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        mSeparatorResize.reset();
+
+        if (mouse->button() == Qt::LeftButton && mSubViewWindow.isSeparator(mouse->position().toPoint()))
+        {
+            const QPoint mousePosition = mouse->position().toPoint();
+            if (initSeparatorResize(mousePosition))
+                return true;
+        }
+    }
+    else if (event->type() == QEvent::MouseMove && mSeparatorResize)
+    {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->buttons() & Qt::LeftButton)
+        {
+            updateSeparatorResize(mouse->position().toPoint().x());
+            return true;
+        }
+    }
+    else if (event->type() == QEvent::MouseButtonRelease && mSeparatorResize)
+    {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton)
+        {
+            updateSeparatorResize(mouse->position().toPoint().x());
+            mSeparatorResize.reset();
+            return true;
+        }
+    }
+
+    return QMainWindow::eventFilter(watched, event);
+}
+
+bool CSVDoc::View::initSeparatorResize(const QPoint& mousePosition)
+{
+    SeparatorResize& resize = mSeparatorResize.emplace();
+    int leftEdge = -1;
+    int rightEdge = mSubViewWindow.width();
+
+    for (SubView* subView : mSubViews)
+    {
+        if (subView->isFloating() || !subView->isVisible())
+            continue;
+
+        const QRect rect(subView->mapTo(&mSubViewWindow, QPoint()), subView->size());
+        if (mousePosition.y() < rect.top() || mousePosition.y() > rect.bottom())
+            continue;
+
+        if (rect.right() < mousePosition.x() && rect.right() > leftEdge)
+        {
+            leftEdge = rect.right();
+            resize.mResizeLeft = subView;
+        }
+
+        if (rect.left() > mousePosition.x() && rect.left() < rightEdge)
+        {
+            rightEdge = rect.left();
+            resize.mResizeRight = subView;
+        }
+    }
+
+    const int separatorWidth
+        = mSubViewWindow.style()->pixelMetric(QStyle::PM_DockWidgetSeparatorExtent, nullptr, &mSubViewWindow);
+
+    if (resize.mResizeLeft && resize.mResizeRight && rightEdge - leftEdge - 1 <= separatorWidth)
+    {
+        resize.mResizeOrigin = mousePosition.x();
+        resize.mResizeLeftWidth = resize.mResizeLeft->width();
+        resize.mResizeRightWidth = resize.mResizeRight->width();
+        resize.mResizeWindowWidth = mSubViewWindow.width();
+        resize.mResizeStartExtraWidth = mManualExtraWidth;
+        return true;
+    }
+
+    mSeparatorResize.reset();
+
+    return false;
+}
+
+void CSVDoc::View::updateSeparatorResize(int position)
+{
+    if (!mSeparatorResize || !mSeparatorResize->mResizeLeft || !mSeparatorResize->mResizeRight || !mScroll)
+        return;
+
+    // Expand the left widget by reducing a width of a right one.
+    // Once the right one is at its minimum width, expand the scroll area instead.
+    const SeparatorResize& resize = *mSeparatorResize;
+    const int leftMin = std::max(resize.mResizeLeft->minimumWidth(), resize.mResizeLeft->minimumSizeHint().width());
+    const int rightMin = std::max(resize.mResizeRight->minimumWidth(), resize.mResizeRight->minimumSizeHint().width());
+    const int delta = std::max(position - resize.mResizeOrigin, leftMin - resize.mResizeLeftWidth);
+    const int rightShrinkAvailable = std::max(0, resize.mResizeRightWidth - rightMin);
+    const int addedWidth = std::max(0, delta - rightShrinkAvailable);
+    const int reclaimedWidth = std::clamp(-delta, 0, resize.mResizeStartExtraWidth);
+
+    const int widthChange = addedWidth - reclaimedWidth;
+    const int dockWidth = resize.mResizeWindowWidth + widthChange;
+    mManualExtraWidth = resize.mResizeStartExtraWidth + widthChange;
+
+    const bool scrollbarOnly = CSMPrefs::get()["Windows"]["mainwindow-scrollbar"].toString() == ScrollbarOnly;
+    const int layoutMinimum = mSubViewWindow.minimumSizeHint().width();
+
+    mManualMinimumWidth = mManualExtraWidth > 0 ? dockWidth : 0;
+    mSubViewWindow.setMinimumWidth(std::max(scrollbarOnly ? 0 : layoutMinimum, mManualMinimumWidth));
+    mSubViewWindow.resize(
+        std::max({ dockWidth, layoutMinimum, mScroll->viewport()->width() }), mSubViewWindow.height());
+
+    const QList<QDockWidget*> docks = { resize.mResizeLeft.data(), resize.mResizeRight.data() };
+    const int newLeftWidth = std::max(leftMin, resize.mResizeLeftWidth + delta);
+    const int newRightWidth = std::max(rightMin, resize.mResizeRightWidth - delta + widthChange);
+    mSubViewWindow.resizeDocks(docks, { newLeftWidth, newRightWidth }, Qt::Horizontal);
 }
 
 void CSVDoc::View::closeEvent(QCloseEvent* event)
@@ -567,6 +691,7 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, int tot
     openGLPlaceholder->hide();
 
     mSubViewWindow.setDockOptions(QMainWindow::AllowNestedDocks);
+    mSubViewWindow.installEventFilter(this);
 
     if (windows["mainwindow-scrollbar"].toString() == GrowOnly)
     {
@@ -776,6 +901,9 @@ void CSVDoc::View::settingChanged(const CSMPrefs::Setting* setting)
     else if (*setting == "Windows/mainwindow-scrollbar")
     {
         const std::string mode = setting->toString();
+        mSeparatorResize.reset();
+        mManualMinimumWidth = 0;
+        mManualExtraWidth = 0;
         if (mode != GrowOnly)
         {
             if (!mScroll)
@@ -1158,8 +1286,21 @@ void CSVDoc::View::updateWidth(bool grow)
 {
     const QRect screen = getWidgetScreen(pos())->geometry();
     const std::string scrollbarMode = CSMPrefs::get()["Windows"]["mainwindow-scrollbar"].toString();
-    updateSubViewSize(
-        *this, mSubViewWindow, mScroll, scrollbarMode, grow ? WidthUpdate::Grow : WidthUpdate::Recalculate, screen);
+    const bool releaseManualWidth = !grow && mManualMinimumWidth != 0;
+    if (!grow)
+    {
+        mManualMinimumWidth = 0;
+        mManualExtraWidth = 0;
+        mSeparatorResize.reset();
+    }
+
+    auto updateMode = grow ? WidthUpdate::Grow : WidthUpdate::Recalculate;
+    updateSubViewSize(*this, mSubViewWindow, mScroll, scrollbarMode, updateMode, screen, mManualMinimumWidth);
+    if (releaseManualWidth && mScroll)
+    {
+        const auto width = std::max(mScroll->viewport()->width(), mSubViewWindow.minimumSizeHint().width());
+        mSubViewWindow.resize(width, mSubViewWindow.height());
+    }
 }
 
 void CSVDoc::View::createScrollArea()
