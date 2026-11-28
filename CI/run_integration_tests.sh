@@ -12,9 +12,15 @@ if [[ ! -d example-suite ]]; then
     cd ..
 fi
 
+SHUFFLE_ARGS=()
+if [[ "${OPENMW_INTEGRATION_TESTS_RANDOM_SEED}" ]]; then
+    SHUFFLE_ARGS=(--shuffle --random_seed "${OPENMW_INTEGRATION_TESTS_RANDOM_SEED}")
+fi
+
 xvfb-run --auto-servernum --server-args='-screen 0 640x480x24x60' \
     uv run --script scripts/integration_tests.py \
         --verbose \
+        "${SHUFFLE_ARGS[@]}" \
         --omw ${OPENMW_BINARY:-build/install/bin/openmw} \
         --workdir integration_tests_output \
         --config example-suite \

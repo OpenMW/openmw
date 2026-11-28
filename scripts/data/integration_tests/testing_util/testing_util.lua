@@ -105,6 +105,18 @@ local function runTests(tests)
     core.quit()
 end
 
+local function shuffle(list, seed)
+    local state = math.floor(seed) % 2147483646 + 1
+    local function nextRandom(n)
+        state = (state * 16807) % 2147483647
+        return state % n + 1
+    end
+    for i = #list, 2, -1 do
+        local j = nextRandom(i)
+        list[i], list[j] = list[j], list[i]
+    end
+end
+
 function M.makeUpdateMenu()
     return makeTestCoroutine(function()
         local menu = require('openmw.menu')
@@ -127,7 +139,10 @@ function M.makeUpdateMenu()
                 end,
             })
         end
-        if testConfig.list == true then
+        if testConfig.shuffle then
+            shuffle(menuTestsOrder, testConfig.randomSeed)
+        end
+        if testConfig.list then
             for i, t in ipairs(menuTestsOrder) do
                 if testNameMatchesFilter(t.name) then
                     print('TEST_FOUND', i, t.name)
