@@ -45,14 +45,14 @@ namespace ESM4
         // SpeedTree parameters, TES4/FO3/FNV only
         struct Data
         {
-            float leafCurvature;
-            float minLeafAngle;
-            float maxLeafAngle;
-            float branchDimming;
-            float leafDimming;
-            std::int32_t shadowRadius;
-            float rockSpeed;
-            float rustleSpeed;
+            float mLeafCurvature;
+            float mMinLeafAngle;
+            float mMaxLeafAngle;
+            float mBranchDimming;
+            float mLeafDimming;
+            std::int32_t mShadowRadius;
+            float mRockSpeed;
+            float mRustleSpeed;
         };
 
         ESM::FormId mId; // from the header
