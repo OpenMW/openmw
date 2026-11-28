@@ -108,7 +108,11 @@ void main(void)
     vec4 viewPos = modelToView(vec4(aBillboardOrigin.xyz, 1.0));
     vec3 up = mat3(gl_ModelViewMatrix) * aBillboardUp;
     float width = length(mat3(gl_ModelViewMatrix) * vec3(aBillboardOrigin.w, 0.0, 0.0));
-    vec3 right = normalize(cross(up, -viewPos.xyz));
+    vec3 right = cross(up, -viewPos.xyz);
+    // Looking straight down the up axis leaves no facing direction, so fall back to the view's right axis
+    if (dot(right, right) <= 1e-6 * dot(up, up) * dot(viewPos.xyz, viewPos.xyz))
+        right = vec3(1.0, 0.0, 0.0) - up * (up.x / dot(up, up));
+    right = normalize(right);
     viewPos.xyz += right * (gl_Vertex.x * width) + up * gl_Vertex.z;
     gl_Position = viewToClip(viewPos);
     // Facing the camera, in model space so the normal matrix below takes it back to view space
