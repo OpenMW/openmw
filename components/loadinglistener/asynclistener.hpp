@@ -1,6 +1,7 @@
 #ifndef COMPONENTS_LOADINGLISTENER_ASYNCLISTENER_H
 #define COMPONENTS_LOADINGLISTENER_ASYNCLISTENER_H
 
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -21,7 +22,8 @@ namespace Loading
         void setLabel(const std::string& label, bool important) override;
         void setStages(const std::vector<Stage>& stages) override;
         void startStage() override;
-        void startItem(const Item& item) override;
+        void setItems(std::size_t count, ItemBar bar) override;
+        void startItem(const std::string& name, std::size_t range) override;
         void setProgressRange(size_t range) override;
         void setProgress(size_t value) override;
 
@@ -32,17 +34,12 @@ namespace Loading
         void update();
 
     private:
+        void addCall(std::function<void(Listener&)>&& call, bool startsRange = false);
+
         Listener& mBaseListener;
         std::mutex mMutex;
-        std::optional<std::vector<Stage>> mStagesUpdate;
-        // Number of the stages started since the last update
-        size_t mStartedStages = 0;
-        std::optional<std::string> mLabelUpdate;
-        bool mImportantLabel = false;
-        std::optional<Item> mItemUpdate;
-        // Whether the label was set before the item was started
-        bool mLabelBeforeItem = false;
-        std::optional<size_t> mRangeUpdate;
+        // The calls made since the last update, apart from the progress: only its last value is of use
+        std::vector<std::function<void(Listener&)>> mCalls;
         std::optional<size_t> mProgressUpdate;
     };
 }

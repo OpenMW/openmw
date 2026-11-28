@@ -127,11 +127,7 @@ namespace MWGui
     {
         mImportantLabel = important;
         mLabel = label;
-        mItemName.clear();
-        mItemCount = 0;
-
-        mRangeBegin = mStageBegin;
-        mRangeEnd = mStageEnd;
+        clearItems();
 
         updateText();
     }
@@ -160,7 +156,7 @@ namespace MWGui
                     break;
                 case TextPart::Counter:
                     if (mItemCount > 0)
-                        append(std::format("{}/{}", mItemIndex + 1, mItemCount));
+                        append(std::format("{}/{}", mStartedItems, mItemCount));
                     break;
                 case TextPart::Item:
                     append(MyGUI::TextIterator::toTagsString(mItemName).asUTF8());
@@ -186,6 +182,12 @@ namespace MWGui
         else
             mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
                 mMainWidget->getHeight() - mLoadingBox->getHeight() - 8);
+    }
+
+    void LoadingScreen::clearItems()
+    {
+        mItemName.clear();
+        setItems(0, Loading::ItemBar::PerItem);
     }
 
     void LoadingScreen::setVisible(bool visible)
@@ -364,8 +366,32 @@ namespace MWGui
 
     float LoadingScreen::getBarFill() const
     {
-        const float progress = mProgress / static_cast<float>(mProgressRange + 1);
-        return mRangeBegin + (mRangeEnd - mRangeBegin) * progress;
+        // The slice of the progress bar filled by the current range of progress
+        float begin = 0.f;
+        float end = 1.f;
+
+        float finishedWeight = 0.f;
+        float totalWeight = 0.f;
+        for (std::size_t i = 0; i < mStages.size(); ++i)
+        {
+            if (i + 1 < mStartedStages)
+                finishedWeight += mStages[i].mWeight;
+            totalWeight += mStages[i].mWeight;
+        }
+        if (mStartedStages > 0 && totalWeight > 0.f)
+        {
+            begin = finishedWeight / totalWeight;
+            end = (finishedWeight + mStages[mStartedStages - 1].mWeight) / totalWeight;
+        }
+
+        if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
+        {
+            const float itemSize = (end - begin) / mItemCount;
+            begin += itemSize * (std::min(mStartedItems, mItemCount) - 1);
+            end = begin + itemSize;
+        }
+
+        return begin + (end - begin) * mProgress / static_cast<float>(mProgressRange + 1);
     }
 
     void LoadingScreen::updateProgressBar()
@@ -383,14 +409,7 @@ namespace MWGui
 
         mStages = stages;
         mStartedStages = 0;
-        mStageBegin = 0.f;
-        mStageEnd = 1.f;
-
-        mItemName.clear();
-        mItemCount = 0;
-
-        mRangeBegin = 0.f;
-        mRangeEnd = 1.f;
+        clearItems();
     }
 
     void LoadingScreen::startStage()
@@ -398,50 +417,28 @@ namespace MWGui
         if (mNestedLoadingCount > 1 || mStartedStages == mStages.size())
             return;
 
-        float finishedWeight = 0.f;
-        float totalWeight = 0.f;
-        for (std::size_t i = 0; i < mStages.size(); ++i)
-        {
-            if (i < mStartedStages)
-                finishedWeight += mStages[i].mWeight;
-            totalWeight += mStages[i].mWeight;
-        }
-
-        if (totalWeight > 0.f)
-        {
-            mStageBegin = finishedWeight / totalWeight;
-            mStageEnd = (finishedWeight + mStages[mStartedStages].mWeight) / totalWeight;
-        }
-
         ++mStartedStages;
         setLabel({}, false);
         setProgressRange(0);
     }
 
-    void LoadingScreen::startItem(const Loading::Item& item)
+    void LoadingScreen::setItems(std::size_t count, Loading::ItemBar bar)
     {
-        mItemName = item.mName;
-        mItemIndex = item.mIndex;
-        mItemCount = item.mCount;
+        mItemCount = count;
+        mItemBar = bar;
+        mStartedItems = 0;
+    }
 
-        if (item.mBar == Loading::ItemBar::Shared && item.mCount > 0)
-        {
-            const std::size_t index = std::min(item.mIndex, item.mCount - 1);
-            const float stageSize = mStageEnd - mStageBegin;
-            mRangeBegin = mStageBegin + stageSize * index / item.mCount;
-            mRangeEnd = mStageBegin + stageSize * (index + 1) / item.mCount;
-        }
-        else
-        {
-            mRangeBegin = mStageBegin;
-            mRangeEnd = mStageEnd;
-        }
+    void LoadingScreen::startItem(const std::string& name, std::size_t range)
+    {
+        mItemName = name;
+        ++mStartedItems;
 
         updateText();
-        setProgressRange(item.mRange);
+        setProgressRange(range);
 
         // The item reports no progress, so nothing else would draw it
-        if (item.mRange == 0)
+        if (range == 0)
             draw();
     }
 

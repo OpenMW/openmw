@@ -4,47 +4,32 @@ namespace Loading
 {
     void AsyncListener::setLabel(const std::string& label, bool important)
     {
-        std::lock_guard<std::mutex> guard(mMutex);
-        mLabelUpdate = label;
-        mImportantLabel = important;
-        mLabelBeforeItem = false;
+        addCall([=](Listener& listener) { listener.setLabel(label, important); });
     }
 
     void AsyncListener::setStages(const std::vector<Stage>& stages)
     {
-        std::lock_guard<std::mutex> guard(mMutex);
-        mStagesUpdate = stages;
-        mStartedStages = 0;
-        mItemUpdate = std::nullopt;
+        addCall([=](Listener& listener) { listener.setStages(stages); });
     }
 
     void AsyncListener::startStage()
     {
-        std::lock_guard<std::mutex> guard(mMutex);
-        ++mStartedStages;
-        // The label, the item and the progress belong to the previous stage
-        mLabelUpdate = std::nullopt;
-        mItemUpdate = std::nullopt;
-        mRangeUpdate = std::nullopt;
-        mProgressUpdate = std::nullopt;
+        addCall([](Listener& listener) { listener.startStage(); }, true);
     }
 
-    void AsyncListener::startItem(const Item& item)
+    void AsyncListener::setItems(std::size_t count, ItemBar bar)
     {
-        std::lock_guard<std::mutex> guard(mMutex);
-        mItemUpdate = item;
-        mLabelBeforeItem = true;
-        // The progress belongs to the previous item
-        mRangeUpdate = std::nullopt;
-        mProgressUpdate = std::nullopt;
+        addCall([=](Listener& listener) { listener.setItems(count, bar); });
+    }
+
+    void AsyncListener::startItem(const std::string& name, std::size_t range)
+    {
+        addCall([=](Listener& listener) { listener.startItem(name, range); }, true);
     }
 
     void AsyncListener::setProgressRange(size_t range)
     {
-        std::lock_guard<std::mutex> guard(mMutex);
-        mRangeUpdate = range;
-        // The progress belongs to the previous range
-        mProgressUpdate = std::nullopt;
+        addCall([=](Listener& listener) { listener.setProgressRange(range); }, true);
     }
 
     void AsyncListener::setProgress(size_t value)
@@ -56,26 +41,20 @@ namespace Loading
     void AsyncListener::update()
     {
         std::lock_guard<std::mutex> guard(mMutex);
-        if (mStagesUpdate)
-            mBaseListener.setStages(*mStagesUpdate);
-        for (size_t i = 0; i < mStartedStages; ++i)
-            mBaseListener.startStage();
-        // The label set after the item clears its name, the one set before stays next to it
-        if (mLabelUpdate && mLabelBeforeItem)
-            mBaseListener.setLabel(*mLabelUpdate, mImportantLabel);
-        if (mItemUpdate)
-            mBaseListener.startItem(*mItemUpdate);
-        if (mLabelUpdate && !mLabelBeforeItem)
-            mBaseListener.setLabel(*mLabelUpdate, mImportantLabel);
-        if (mRangeUpdate)
-            mBaseListener.setProgressRange(*mRangeUpdate);
+        for (const std::function<void(Listener&)>& call : mCalls)
+            call(mBaseListener);
         if (mProgressUpdate)
             mBaseListener.setProgress(*mProgressUpdate);
-        mStagesUpdate = std::nullopt;
-        mStartedStages = 0;
-        mLabelUpdate = std::nullopt;
-        mItemUpdate = std::nullopt;
-        mRangeUpdate = std::nullopt;
+        mCalls.clear();
         mProgressUpdate = std::nullopt;
+    }
+
+    void AsyncListener::addCall(std::function<void(Listener&)>&& call, bool startsRange)
+    {
+        std::lock_guard<std::mutex> guard(mMutex);
+        mCalls.push_back(std::move(call));
+        // The progress belongs to the previous range
+        if (startsRange)
+            mProgressUpdate = std::nullopt;
     }
 }

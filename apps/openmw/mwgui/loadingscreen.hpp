@@ -40,7 +40,8 @@ namespace MWGui
         void loadingOff() override;
         void setStages(const std::vector<Loading::Stage>& stages) override;
         void startStage() override;
-        void startItem(const Loading::Item& item) override;
+        void setItems(std::size_t count, Loading::ItemBar bar) override;
+        void startItem(const std::string& name, std::size_t range) override;
         void setProgressRange(size_t range) override;
         void setProgress(size_t value) override;
         void increaseProgress(size_t increase = 1) override;
@@ -91,18 +92,13 @@ namespace MWGui
 
         std::vector<Loading::Stage> mStages;
         std::size_t mStartedStages = 0;
-        float mStageBegin = 0.f;
-        float mStageEnd = 1.f;
 
         std::string mLabel;
 
         std::string mItemName;
-        std::size_t mItemIndex = 0;
+        std::size_t mStartedItems = 0;
         std::size_t mItemCount = 0;
-
-        // The share of the progress bar filled by the current range of progress
-        float mRangeBegin = 0.f;
-        float mRangeEnd = 1.f;
+        Loading::ItemBar mItemBar = Loading::ItemBar::PerItem;
 
         std::vector<TextBoxParts> mTextBoxParts;
 
@@ -129,6 +125,7 @@ namespace MWGui
         void findTextBoxParts(MyGUI::Widget* widget);
         std::string getText(const std::vector<TextPart>& parts) const;
         void updateText();
+        void clearItems();
 
         float getBarFill() const;
         void updateProgressBar();

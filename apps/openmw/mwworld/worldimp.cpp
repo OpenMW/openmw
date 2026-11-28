@@ -147,11 +147,6 @@ namespace MWWorld
 
     struct GameContentLoader : public ContentLoader
     {
-        explicit GameContentLoader(std::size_t fileCount)
-            : mFileCount(fileCount)
-        {
-        }
-
         void addLoader(std::string&& extension, ContentLoader& loader)
         {
             mLoaders.emplace(std::move(extension), &loader);
@@ -166,13 +161,7 @@ namespace MWWorld
                 const auto filename = filepath.filename();
                 Log(Debug::Info) << "Loading content file " << filename;
                 if (listener != nullptr)
-                    listener->startItem({
-                        .mName = Files::pathToUnicodeString(filename),
-                        .mIndex = static_cast<std::size_t>(index),
-                        .mCount = mFileCount,
-                        .mBar = Loading::ItemBar::PerItem,
-                        .mRange = ::EsmLoader::fileProgress,
-                    });
+                    listener->startItem(Files::pathToUnicodeString(filename), ::EsmLoader::fileProgress);
                 it->second->load(filepath, index, listener);
             }
             else
@@ -185,7 +174,6 @@ namespace MWWorld
 
     private:
         std::map<std::string, ContentLoader*> mLoaders;
-        std::size_t mFileCount;
     };
 
     struct OMWScriptsLoader : public ContentLoader
@@ -2819,7 +2807,7 @@ namespace MWWorld
     void World::loadContentFiles(const Files::Collections& fileCollections, const std::vector<std::string>& content,
         ToUTF8::Utf8Encoder* encoder, Loading::Listener* listener)
     {
-        GameContentLoader gameContentLoader(content.size());
+        GameContentLoader gameContentLoader;
         EsmLoader esmLoader(mStore, mReaders, encoder, mGameFormats);
 
         gameContentLoader.addLoader(".esm", esmLoader);
@@ -2830,6 +2818,9 @@ namespace MWWorld
 
         OMWScriptsLoader omwScriptsLoader(mStore);
         gameContentLoader.addLoader(".omwscripts", omwScriptsLoader);
+
+        if (listener != nullptr)
+            listener->setItems(content.size(), Loading::ItemBar::PerItem);
 
         int idx = 0;
         for (const std::string& file : content)

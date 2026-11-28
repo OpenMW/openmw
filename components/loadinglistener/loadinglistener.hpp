@@ -27,20 +27,6 @@ namespace Loading
         Shared,
     };
 
-    /// @brief One of the things loaded one after another, such as content files
-    struct Item
-    {
-        /// Name of the item
-        std::string mName;
-        /// Position of the item among the items loaded one after another, starting from 0
-        std::size_t mIndex;
-        /// Number of the items loaded one after another
-        std::size_t mCount;
-        ItemBar mBar;
-        /// Range of progress inside the item, 0 if the item reports no progress
-        std::size_t mRange = 0;
-    };
-
     /// The stages are set and started by the owner of the whole loading sequence. The code doing the work inside
     /// a stage only starts items and reports progress, and works the same without the stages.
     class Listener
@@ -62,20 +48,18 @@ namespace Loading
         virtual void loadingOn() {}
         virtual void loadingOff() {}
 
-        /// Split the loading sequence into stages sharing the progress bar. Without the stages every range of
-        /// progress fills the whole bar. The stages belong to the outermost loading sequence: a nested one keeps
-        /// them and ignores its own setStages() and startStage(). Set them after loadingOn(), since a nested
-        /// sequence only ignores the calls made after its own loadingOn(). They last until the outermost
-        /// loadingOff().
+        /// Split the loading sequence into stages sharing the progress bar. Only the outermost sequence can set
+        /// them, after its loadingOn(); they last until its loadingOff().
         virtual void setStages(const std::vector<Stage>& stages) {}
-        /// Start the next one of the stages set by setStages(). The following items and ranges of progress fill
-        /// its share of the progress bar.
+        /// Start the next stage. The following items and progress fill its share of the progress bar.
         virtual void startStage() {}
-        /// Start an item and set the range of progress to the one of the item. The following progress fills the
-        /// share of the progress bar taken by the item. An item without a range of progress is drawn by startItem()
-        /// itself, as often as the frame rate of the loading screen allows; an item with a range is drawn by its
-        /// progress.
-        virtual void startItem(const Item& item) {}
+        /// Set the number of the items loaded one after another and how they fill the progress bar. It lasts until
+        /// the next label or stage; the items started without it are not counted and fill the bar one by one.
+        virtual void setItems(std::size_t count, ItemBar bar) {}
+        /// Start the next one of the things loaded one after another, such as content files, and set the range of
+        /// its progress. An item without a range is drawn right away, as often as the frame rate of the loading
+        /// screen allows.
+        virtual void startItem(const std::string& name, std::size_t range = 0) {}
 
         /// Set the total range of progress (e.g. the number of objects to load).
         virtual void setProgressRange(size_t range) {}
