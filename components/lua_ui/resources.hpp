@@ -1,6 +1,7 @@
 #ifndef OPENMW_LUAUI_RESOURCES
 #define OPENMW_LUAUI_RESOURCES
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -9,6 +10,7 @@
 
 #include <glm/vec2.hpp>
 
+#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace VFS
@@ -98,7 +100,7 @@ namespace LuaUi
 
         std::shared_ptr<CursorResource> findCursor(std::string_view name) const
         {
-            if (auto it = mCursors.find(std::string(name)); it != mCursors.end())
+            if (auto it = mCursors.find(name); it != mCursors.end())
                 return it->second;
             return nullptr;
         }
@@ -127,7 +129,8 @@ namespace LuaUi
 
     private:
         using TextureResources = std::vector<std::shared_ptr<TextureResource>>;
-        using CursorResources = std::unordered_map<std::string, std::shared_ptr<CursorResource>>;
+        using CursorResources = std::unordered_map<std::string, std::shared_ptr<CursorResource>,
+            Misc::StringUtils::StringHash, std::equal_to<>>;
         std::unordered_map<VFS::Path::Normalized, TextureResources, VFS::Path::Hash> mTextures;
         CursorResources mCursors;
         std::size_t mNextCursorId = 0;
