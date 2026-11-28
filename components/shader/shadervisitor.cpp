@@ -590,12 +590,14 @@ namespace Shader
             // Maybe we could also somehow (e.g. userdata) detect when the diffuse map has coverage-preserving mip maps
             // in the future
             if (mAdjustCoverageForAlphaTest && !reqs.mAlphaBlend)
+            {
                 defineMap["adjustCoverage"] = "1";
 
-            // Preventing alpha tested stuff shrinking as lower mip levels are used requires knowing the texture size
-            if (SceneUtil::getGLExtensions().isGpuShader4Supported)
-                defineMap["useGPUShader4"] = "1";
-            // We could fall back to a texture size uniform if EXT_gpu_shader4 is missing
+                // Preventing alpha tested stuff shrinking as lower mip levels are used requires knowing the texture size
+                if (SceneUtil::getGLExtensions().isGpuShader4Supported)
+                    defineMap["useGPUShader4"] = "1";
+                // We could fall back to a texture size uniform if EXT_gpu_shader4 is missing
+            }
         }
 
         bool isParticle = dynamic_cast<osgParticle::ParticleSystem*>(&node);
