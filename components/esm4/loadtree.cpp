@@ -64,6 +64,7 @@ void ESM4::Tree::load(ESM4::Reader& reader)
                     mSpeedTreeSeeds.resize(subHdr.dataSize / sizeof(std::uint32_t));
                     for (std::uint32_t& seed : mSpeedTreeSeeds)
                         reader.get(seed);
+                    reader.skipSubRecordData(subHdr.dataSize % sizeof(std::uint32_t));
                 }
                 else
                     reader.skipSubRecordData();
