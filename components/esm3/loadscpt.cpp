@@ -5,34 +5,22 @@
 #include <optional>
 #include <sstream>
 
+#include "esmreader.hpp"
+#include "esmwriter.hpp"
 #include <components/debug/debuglog.hpp>
 #include <components/misc/concepts.hpp>
 
-#include "esmreader.hpp"
-#include "esmwriter.hpp"
-
 namespace ESM
 {
+    template <Misc::SameAsWithoutCvref<Script::SCHD> T>
+    void decompose(T&& v, const auto& f)
+    {
+        f(v.mNumShorts, v.mNumLongs, v.mNumFloats, v.mScriptDataSize, v.mStringTableSize);
+    }
+
     namespace
     {
-        struct SCHD
-        {
-            /// Data from script-precompling in the editor.
-            /// \warning Do not use them. OpenCS currently does not precompile scripts.
-            std::uint32_t mNumShorts = 0;
-            std::uint32_t mNumLongs = 0;
-            std::uint32_t mNumFloats = 0;
-            std::uint32_t mScriptDataSize = 0;
-            std::uint32_t mStringTableSize = 0;
-        };
-
-        template <Misc::SameAsWithoutCvref<SCHD> T>
-        void decompose(T&& v, const auto& f)
-        {
-            f(v.mNumShorts, v.mNumLongs, v.mNumFloats, v.mScriptDataSize, v.mStringTableSize);
-        }
-
-        void loadVarNames(const SCHD& header, std::vector<std::string>& varNames, ESMReader& esm)
+        void loadVarNames(const Script::SCHD& header, std::vector<std::string>& varNames, ESMReader& esm)
         {
             uint32_t s = header.mStringTableSize;
 
@@ -111,7 +99,7 @@ namespace ESM
 
         mVarNames.clear();
 
-        std::optional<SCHD> header;
+        std::optional<Script::SCHD> header;
         while (esm.hasMoreSubs())
         {
             esm.getSubName();
@@ -175,7 +163,7 @@ namespace ESM
     {
         esm.startSubRecord("SCHD");
         esm.writeMaybeFixedSizeRefId(mId, 32);
-        esm.writeComposite(SCHD{
+        esm.writeComposite(Script::SCHD{
             .mNumShorts = mNumShorts,
             .mNumLongs = mNumLongs,
             .mNumFloats = mNumFloats,
