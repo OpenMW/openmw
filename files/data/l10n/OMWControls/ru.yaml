@@ -83,3 +83,70 @@ SmoothMoveLeft_description: "Движение влево с плавными п�
 
 SmoothMoveRight_name: "Плавно двигаться вправо"
 SmoothMoveRight_description: "Движение вправо с плавными переходами от ходьбы к бегу."
+
+# Действия, которые пока не перенесены в Lua
+Activate_name: "Активировать"
+Activate_description: "Запасная привязка для input.ACTIONS.Activate, пока ни на что не влияет."
+
+Console_name: "Консоль"
+Console_description: "Запасная привязка для input.ACTIONS.Console, пока ни на что не влияет."
+
+CycleSpellLeft_name: "Предыдущее заклинание"
+CycleSpellLeft_description: "Запасная привязка для input.ACTIONS.CycleSpellLeft, пока ни на что не влияет."
+
+CycleSpellRight_name: "Следующее заклинание"
+CycleSpellRight_description: "Запасная привязка для input.ACTIONS.CycleSpellRight, пока ни на что не влияет."
+
+CycleWeaponLeft_name: "Предыдущее оружие"
+CycleWeaponLeft_description: "Запасная привязка для input.ACTIONS.CycleWeaponLeft, пока ни на что не влияет."
+
+CycleWeaponRight_name: "Следующее оружие"
+CycleWeaponRight_description: "Запасная привязка для input.ACTIONS.CycleWeaponRight, пока ни на что не влияет."
+
+GameMenu_name: "Игровое меню"
+GameMenu_description: "Запасная привязка для input.ACTIONS.GameMenu, пока ни на что не влияет."
+
+QuickLoad_name: "Быстрая загрузка"
+QuickLoad_description: "Запасная привязка для input.ACTIONS.QuickLoad, пока ни на что не влияет."
+
+QuickSave_name: "Быстрое сохранение"
+QuickSave_description: "Запасная привязка для input.ACTIONS.QuickSave, пока ни на что не влияет."
+
+Screenshot_name: "Снимок экрана"
+Screenshot_description: "Запасная привязка для input.ACTIONS.Screenshot, пока ни на что не влияет."
+
+ToggleDebug_name: "Меню отладки"
+ToggleDebug_description: "Запасная привязка для input.ACTIONS.ToggleDebug, пока ни на что не влияет."
+
+ToggleHUD_name: "Переключить HUD"
+ToggleHUD_description: "Запасная привязка для input.ACTIONS.ToggleHUD, пока ни на что не влияет."
+
+TogglePostProcessorHUD_name: "Меню настроек постобработки"
+TogglePostProcessorHUD_description: "Запасная привязка для input.ACTIONS.TogglePostProcessorHUD, пока ни на что не влияет."
+
+QuickKey1_name: "Быстрая клавиша 1"
+QuickKey1_description: "Запасная привязка для input.ACTIONS.QuickKey1, пока ни на что не влияет."
+
+QuickKey2_name: "Быстрая клавиша 2"
+QuickKey2_description: "Запасная привязка для input.ACTIONS.QuickKey2, пока ни на что не влияет."
+
+QuickKey3_name: "Быстрая клавиша 3"
+QuickKey3_description: "Запасная привязка для input.ACTIONS.QuickKey3, пока ни на что не влияет."
+
+QuickKey4_name: "Быстрая клавиша 4"
+QuickKey4_description: "Запасная привязка для input.ACTIONS.QuickKey4, пока ни на что не влияет."
+
+QuickKey5_name: "Быстрая клавиша 5"
+QuickKey5_description: "Запасная привязка для input.ACTIONS.QuickKey5, пока ни на что не влияет."
+
+QuickKey6_name: "Быстрая клавиша 6"
+QuickKey6_description: "Запасная привязка для input.ACTIONS.QuickKey6, пока ни на что не влияет."
+
+QuickKey7_name: "Быстрая клавиша 7"
+QuickKey7_description: "Запасная привязка для input.ACTIONS.QuickKey7, пока ни на что не влияет."
+
+QuickKey8_name: "Быстрая клавиша 8"
+QuickKey8_description: "Запасная привязка для input.ACTIONS.QuickKey8, пока ни на что не влияет."
+
+QuickKey9_name: "Быстрая клавиша 9"
+QuickKey9_description: "Запасная привязка для input.ACTIONS.QuickKey9, пока ни на что не влияет."
