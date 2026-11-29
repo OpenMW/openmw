@@ -1,4 +1,4 @@
-﻿local testing = require('testing_util')
+local testing = require('testing_util')
 local matchers = require('matchers')
 local menu = require('openmw.menu')
 

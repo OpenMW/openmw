@@ -1,4 +1,4 @@
-﻿#include "worldspacedata.hpp"
+#include "worldspacedata.hpp"
 
 #include <components/bullethelpers/aabb.hpp>
 #include <components/debug/debugging.hpp>

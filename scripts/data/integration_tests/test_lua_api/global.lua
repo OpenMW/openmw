@@ -1,4 +1,4 @@
-﻿local testing = require('testing_util')
+local testing = require('testing_util')
 local core = require('openmw.core')
 local async = require('openmw.async')
 local util = require('openmw.util')
