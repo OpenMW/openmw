@@ -113,10 +113,14 @@ void main(void)
     if (dot(right, right) <= 1e-6 * dot(up, up) * dot(viewPos.xyz, viewPos.xyz))
         right = vec3(1.0, 0.0, 0.0) - up * (up.x / dot(up, up));
     right = normalize(right);
-    viewPos.xyz += right * (gl_Vertex.x * width) + up * gl_Vertex.z;
-    gl_Position = viewToClip(viewPos);
     // Facing the camera, in model space so the normal matrix below takes it back to view space
     passNormal = transpose(mat3(gl_ModelViewMatrix)) * normalize(cross(right, up));
+    // A mirrored view (water reflections) flips the front face, so mirror the card's winding along with it
+    mat3 modelView = mat3(gl_ModelViewMatrix);
+    if (dot(cross(modelView[0], modelView[1]), modelView[2]) < 0.0)
+        right = -right;
+    viewPos.xyz += right * (gl_Vertex.x * width) + up * gl_Vertex.z;
+    gl_Position = viewToClip(viewPos);
 #else
     gl_Position = modelToClip(gl_Vertex);
 
