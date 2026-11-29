@@ -1,6 +1,7 @@
 #include "statemanagerimp.hpp"
 
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <sstream>
 
@@ -211,6 +212,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
     MWBase::Environment::get().getLuaManager()->applyDelayedActions();
 
     MWState::Character* character = getCurrentCharacter();
+    std::filesystem::path temporaryPath;
 
     try
     {
@@ -330,12 +332,30 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
             throw std::runtime_error(
                 "Write operation failed (memory stream): " + std::generic_category().message(errno));
 
-        // All good, write to file
-        std::ofstream filestream(slot->mPath, std::ios::binary);
-        filestream << stream.rdbuf();
+        // All good, write to a temporary file first, so that a failed write doesn't trash the old save
+        temporaryPath = character->getPath() / "saving.tmp";
+        std::ofstream filestream(temporaryPath, std::ios::binary);
+
+        if (filestream.fail())
+            throw std::runtime_error(std::format("Failed to open '{}' for writing: {}",
+                Files::pathToUnicodeString(temporaryPath), std::generic_category().message(errno)));
+
+        // MSVC copies a streambuf byte by byte, and one huge write can be slow on Windows, so write in chunks
+        const std::string_view data = stream.view();
+        constexpr std::size_t chunkSize = 256 * 1024;
+        for (std::size_t offset = 0; offset < data.size() && filestream; offset += chunkSize)
+        {
+            const std::string_view chunk = data.substr(offset, chunkSize);
+            filestream.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        }
+
+        filestream.close();
 
         if (filestream.fail())
             throw std::runtime_error("Write operation failed (file stream): " + std::generic_category().message(errno));
+
+        // All good, replace the save file
+        std::filesystem::rename(temporaryPath, slot->mPath);
 
         Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
         mLastSavegame = slot->mPath;
@@ -356,6 +376,12 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         std::vector<std::string> buttons;
         buttons.emplace_back("#{Interface:OK}");
         MWBase::Environment::get().getWindowManager()->interactiveMessageBox(error.str(), buttons);
+
+        if (!temporaryPath.empty())
+        {
+            std::error_code ec;
+            std::filesystem::remove(temporaryPath, ec);
+        }
 
         // If no file was written, clean up the slot
         if (character && slot && !std::filesystem::exists(slot->mPath))
