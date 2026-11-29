@@ -320,6 +320,7 @@ Clang_Format:
   script:
     - CI/check_cmake_format.sh
     - CI/check_file_names.sh
+    - CI/check_bom.sh
     - CI/check_clang_format.sh
   timeout: 15m
 
