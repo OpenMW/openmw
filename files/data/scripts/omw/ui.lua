@@ -3,6 +3,7 @@ local util = require('openmw.util')
 local self = require('openmw.self')
 local core = require('openmw.core')
 local ambient = require('openmw.ambient')
+local auxUtil = require('openmw_aux.util')
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
@@ -58,10 +59,17 @@ local function updateHidden(mode, options)
     end
 end
 
+local function copyVisibleWindows(opts)
+    if not opts then return nil end
+    local windows = opts.windows
+    if not windows then return nil end
+    return auxUtil.shallowCopy(windows)
+end
+
 local function setMode(mode, options)
     local function impl()
         updateHidden(mode, options)
-        lastWindows[mode] = options and options.windows or nil
+        lastWindows[mode] = copyVisibleWindows(options)
         ui._setUiModeStack({mode}, options and options.target)
     end
     if mode then
@@ -76,7 +84,7 @@ end
 local function addMode(mode, options)
     local function impl()
         updateHidden(mode, options)
-        lastWindows[mode] = options and options.windows or nil
+        lastWindows[mode] = copyVisibleWindows(options)
         ui._setUiModeStack(modeStack, options and options.target)
     end
     modeStack[#modeStack + 1] = mode
