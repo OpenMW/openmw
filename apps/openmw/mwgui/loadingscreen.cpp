@@ -1,6 +1,8 @@
 #include "loadingscreen.hpp"
 
 #include <array>
+#include <atomic>
+#include <limits>
 
 #include <osgViewer/Viewer>
 
@@ -14,6 +16,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/myguiplatform/myguirendermanager.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
@@ -52,6 +55,7 @@ namespace MWGui
         mProgressBar->setScrollViewPage(1);
 
         findSplashScreens();
+        addFrameCopyCallbacks();
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -109,31 +113,48 @@ namespace MWGui
             return mTargetFrameRate;
     }
 
+    // The draw thread may still be drawing an older frame when a copy is requested, so the request is a frame number
     class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
     {
     public:
         CopyFramebufferToTextureCallback(osg::Texture2D* texture)
-            : mOneshot(true)
-            , mTexture(texture)
+            : mTexture(texture)
         {
         }
 
         void operator()(osg::RenderInfo& renderInfo) const override
         {
+            if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
+                return;
+
             const osg::Viewport* viewPort = renderInfo.getCurrentCamera()->getViewport();
             int w = static_cast<int>(viewPort->width());
             int h = static_cast<int>(viewPort->height());
             mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
-
-            mOneshot = false;
         }
 
-        void reset() { mOneshot = true; }
+        void request(unsigned int frame) { mFrame = frame; }
 
     private:
-        mutable bool mOneshot;
+        std::atomic<unsigned int> mFrame = std::numeric_limits<unsigned int>::max();
         osg::ref_ptr<osg::Texture2D> mTexture;
     };
+
+    void LoadingScreen::addFrameCopyCallbacks()
+    {
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
+        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        texture->setInternalFormat(GL_RGB);
+        texture->setResizeNonPowerOfTwoHint(false);
+        mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
+
+        osg::Camera* guiCamera = MyGUIPlatform::RenderManager::getInstance().getCamera();
+        mCopyBeforeGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPreDrawCallback(mCopyBeforeGui);
+        mCopyAfterGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPostDrawCallback(mCopyAfterGui);
+    }
 
     class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
     {
@@ -277,34 +298,16 @@ namespace MWGui
         return true;
     }
 
-    void LoadingScreen::setupCopyFramebufferToTextureCallback()
+    void LoadingScreen::showFrameCopy()
     {
         // Copy the current framebuffer onto a texture and display that texture as the background image
         // Note, we could also set the camera to disable clearing and have the background image transparent,
         // but then we get shaking effects on buffer swaps.
 
-        if (!mTexture)
-        {
-            mTexture = new osg::Texture2D;
-            mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setInternalFormat(GL_RGB);
-            mTexture->setResizeNonPowerOfTwoHint(false);
-        }
-
-        if (!mGuiTexture.get())
-        {
-            mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(mTexture);
-        }
-
-        if (!mCopyFramebufferToTextureCallback)
-        {
-            mCopyFramebufferToTextureCallback = new CopyFramebufferToTextureCallback(mTexture);
-        }
-
-        mViewer->getCamera()->removeInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mViewer->getCamera()->addInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mCopyFramebufferToTextureCallback->reset();
+        // The window may hold any of the previous frames, so a copy of the frame drawn right before this one is kept
+        const unsigned int frame = mViewer->getFrameStamp()->getFrameNumber();
+        if (mCopiedFrame != frame - 1)
+            mCopyBeforeGui->request(frame);
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -313,6 +316,12 @@ namespace MWGui
         // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
         mSceneImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
         mSceneImage->setVisible(true);
+    }
+
+    void LoadingScreen::copyNextFrame()
+    {
+        mCopiedFrame = mViewer->getFrameStamp()->getFrameNumber();
+        mCopyAfterGui->request(*mCopiedFrame);
     }
 
     void LoadingScreen::draw()
@@ -328,7 +337,7 @@ namespace MWGui
 
         if (!mShowWallpaper && mLastRenderTime < mLoadingOnTime)
         {
-            setupCopyFramebufferToTextureCallback();
+            showFrameCopy();
         }
 
         MWBase::Environment::get().getInputManager()->update(0, true, true);

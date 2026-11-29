@@ -389,6 +389,9 @@ namespace MWBase
 
         virtual void asyncPrepareSaveMap() = 0;
 
+        /// Use the next drawn frame as the background of the in-game loading screen that follows it
+        virtual void copyNextFrameToLoadingScreen() = 0;
+
         /// Sets the cull masks for all applicable views
         virtual void setCullMask(uint32_t mask) = 0;
 
