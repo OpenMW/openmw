@@ -37,7 +37,7 @@ namespace DetourNavigator
             return std::abs(lhs.x() - rhs.x()) + std::abs(lhs.y() - rhs.y());
         }
 
-        bool isAbsentTileTooClose(const TilePosition& position, int distance,
+        std::size_t countAbsentTilesCloserThan(const TilePosition& position, int distance,
             const std::set<std::tuple<AgentBounds, TilePosition>>& pushedTiles,
             const std::set<std::tuple<AgentBounds, TilePosition>>& presentTiles,
             const Misc::ScopeGuarded<std::set<std::tuple<AgentBounds, TilePosition>>>& processingTiles)
@@ -46,12 +46,12 @@ namespace DetourNavigator
                 return presentTiles.find(v) == presentTiles.end()
                     && getManhattanDistance(position, std::get<1>(v)) < distance;
             };
-            if (std::any_of(pushedTiles.begin(), pushedTiles.end(), isAbsentAndCloserThan))
-                return true;
-            if (const auto locked = processingTiles.lockConst();
-                std::any_of(locked->begin(), locked->end(), isAbsentAndCloserThan))
-                return true;
-            return false;
+            const auto isAbsentCloserThanAndNotPushed = [&](const std::tuple<AgentBounds, TilePosition>& v) {
+                return isAbsentAndCloserThan(v) && !pushedTiles.contains(v);
+            };
+            const auto pushed = std::ranges::count_if(pushedTiles, isAbsentAndCloserThan);
+            const auto locked = processingTiles.lockConst();
+            return static_cast<std::size_t>(pushed + std::ranges::count_if(*locked, isAbsentCloserThanAndNotPushed));
         }
 
         auto getAgentAndTile(const Job& job) noexcept
@@ -382,48 +382,34 @@ namespace DetourNavigator
         const int maxDistanceToPlayer = mSettings.get().mWaitUntilMinDistanceToPlayer;
         if (maxDistanceToPlayer <= 0)
             return;
-        const std::size_t initialJobsLeft = getTotalJobs();
-        std::size_t maxProgress = initialJobsLeft;
-        std::size_t prevJobsLeft = initialJobsLeft;
-        std::size_t jobsDone = 0;
-        std::size_t jobsLeft = 0;
         const TilePosition playerPosition = *mPlayerTile.lockConst();
+        std::size_t tilesLeft = 0;
         const auto isDone = [&] {
-            jobsLeft = mJobs.size();
-            if (jobsLeft == 0)
+            if (mJobs.empty())
                 return true;
-            return !isAbsentTileTooClose(playerPosition, maxDistanceToPlayer, mPushed, mPresentTiles, mProcessingTiles);
+            tilesLeft = countAbsentTilesCloserThan(
+                playerPosition, maxDistanceToPlayer, mPushed, mPresentTiles, mProcessingTiles);
+            return tilesLeft == 0;
         };
         std::unique_lock<std::mutex> lock(mMutex);
-        if (!isAbsentTileTooClose(playerPosition, maxDistanceToPlayer, mPushed, mPresentTiles, mProcessingTiles)
-            || mJobs.empty())
+        if (isDone())
             return;
+        std::size_t prevTilesLeft = tilesLeft;
         const Loading::ScopedLoad load(listener);
         if (listener != nullptr)
         {
             listener->setLabel("#{OMWEngine:BuildingNavigationMesh}");
-            listener->setProgressRange(maxProgress);
+            listener->setProgressRange(tilesLeft);
         }
         while (true)
         {
             mDone.wait_for(lock, std::chrono::milliseconds(20));
             if (isDone())
                 break;
-            if (listener == nullptr)
+            if (listener == nullptr || prevTilesLeft <= tilesLeft)
                 continue;
-            if (maxProgress < jobsLeft)
-            {
-                maxProgress = jobsLeft;
-                listener->setProgressRange(maxProgress);
-                listener->setProgress(jobsDone);
-            }
-            else if (jobsLeft < prevJobsLeft)
-            {
-                const std::size_t newJobsDone = prevJobsLeft - jobsLeft;
-                jobsDone += newJobsDone;
-                prevJobsLeft = jobsLeft;
-                listener->increaseProgress(newJobsDone);
-            }
+            listener->increaseProgress(prevTilesLeft - tilesLeft);
+            prevTilesLeft = tilesLeft;
         }
     }
 
@@ -774,12 +760,6 @@ namespace DetourNavigator
                           << changedTile << ")";
         if (locked->empty())
             mProcessed.notify_all();
-    }
-
-    std::size_t AsyncNavMeshUpdater::getTotalJobs() const
-    {
-        const std::scoped_lock lock(mMutex);
-        return mJobs.size();
     }
 
     void AsyncNavMeshUpdater::cleanupLastUpdates() noexcept
