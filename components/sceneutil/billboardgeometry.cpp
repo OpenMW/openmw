@@ -1,11 +1,53 @@
 #include "billboardgeometry.hpp"
 
+#include <algorithm>
+#include <limits>
+
 #include <osg/Group>
 #include <osg/Program>
 #include <osg/VertexAttribDivisor>
+#include <osgUtil/CullVisitor>
+
+#include "nodecallback.hpp"
 
 namespace SceneUtil
 {
+    namespace
+    {
+        // The instanced draw's bound covers the whole chunk, so small feature culling never drops it. Do the same test
+        // with the biggest card instead, scaled by the camera's LOD scale so a camera can ask for coarser detail.
+        class SmallBillboardsCullCallback
+            : public NodeCallback<SmallBillboardsCullCallback, osg::Node*, osgUtil::CullVisitor*>
+        {
+        public:
+            SmallBillboardsCullCallback(const osg::BoundingBox& box, float radius)
+                : mBox(box)
+                , mRadius(radius)
+            {
+            }
+
+            void operator()(osg::Node* node, osgUtil::CullVisitor* cv)
+            {
+                const osg::CullingSet& cullingSet = cv->getCurrentCullingSet();
+                if (cullingSet.getCullingMask() & osg::CullingSet::SMALL_FEATURE_CULLING)
+                {
+                    // Distance along the view of the nearest corner, scaled to pixels
+                    float nearest = std::numeric_limits<float>::max();
+                    for (unsigned int i = 0; i < 8; ++i)
+                        nearest = std::min(nearest, mBox.corner(i) * cullingSet.getPixelSizeVector());
+                    if (nearest > 0.f
+                        && mRadius < nearest * cv->getLODScale() * cullingSet.getSmallFeatureCullingPixelSize())
+                        return;
+                }
+                traverse(node, cv);
+            }
+
+        private:
+            osg::BoundingBox mBox;
+            float mRadius;
+        };
+    }
+
     BillboardGeometry::BillboardGeometry()
     {
         osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
@@ -58,8 +100,10 @@ namespace SceneUtil
         origins->reserve(instances.size());
         ups->reserve(instances.size());
         osg::BoundingBox box;
+        float radius = 0.f;
         for (const Instance& instance : instances)
         {
+            radius = std::max(radius, std::max(instance.mWidth, instance.mUp.length()) / 2);
             origins->push_back(osg::Vec4f(instance.mOrigin, instance.mWidth));
             ups->push_back(instance.mUp);
             const float halfWidth = instance.mWidth / 2;
@@ -81,6 +125,7 @@ namespace SceneUtil
         stateset->setAttribute(new osg::VertexAttribDivisor(sOriginAttribute, 1));
         stateset->setAttribute(new osg::VertexAttribDivisor(sUpAttribute, 1));
         group->addChild(geometry);
+        group->addCullCallback(new SmallBillboardsCullCallback(box, radius));
         return group;
     }
 }
