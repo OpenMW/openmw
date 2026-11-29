@@ -10,7 +10,6 @@ local WINDOW = ui._getAllWindowIds()
 local replacedWindows = {}
 local hiddenWindows = {}
 local modeStack = {}
-local hiddenFor = nil   -- mode hiddenWindows was last computed for
 local lastWindows = {}  -- mode -> last options.windows, re-applied when the mode is re-entered
 
 local modePause = {}
@@ -62,7 +61,6 @@ end
 local function setMode(mode, options)
     local function impl()
         updateHidden(mode, options)
-        hiddenFor = mode
         lastWindows[mode] = options and options.windows or nil
         ui._setUiModeStack({mode}, options and options.target)
     end
@@ -78,7 +76,6 @@ end
 local function addMode(mode, options)
     local function impl()
         updateHidden(mode, options)
-        hiddenFor = mode
         lastWindows[mode] = options and options.windows or nil
         ui._setUiModeStack(modeStack, options and options.target)
     end
@@ -128,11 +125,8 @@ local function onUiModeChanged(arg)
     end
     local mode = newStack[#newStack]
     if mode then
-        if hiddenFor ~= mode then
-            hiddenFor = mode
-            local remembered = lastWindows[mode]
-            updateHidden(mode, remembered and { windows = remembered } or nil)
-        end
+        local remembered = lastWindows[mode]
+        updateHidden(mode, remembered and { windows = remembered } or nil)
         for _, w in pairs(ui._getAllowedWindows(mode)) do
             local state = replacedWindows[w]
             if state and not hiddenWindows[w] then
@@ -140,9 +134,6 @@ local function onUiModeChanged(arg)
                 state.visible = true
             end
         end
-    else
-        --clear, so on next non-empty mode hidden windows are updated
-        hiddenFor = nil
     end
     local shouldPause = false
     for _, m in pairs(modeStack) do
