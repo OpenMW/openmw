@@ -6,12 +6,7 @@
 #include <cstdint>
 
 #include <osg/StateAttribute>
-
-namespace osg
-{
-    class Vec4f;
-    class Uniform;
-}
+#include <osg/Uniform>
 
 namespace SceneUtil
 {
@@ -57,31 +52,59 @@ namespace SceneUtil
 
         bool operator==(const Material& other) const;
 
-        void setDiffuse(const osg::Vec4f& diffuse) { mConfig.mDiffuse = diffuse; }
+        void setDiffuse(const osg::Vec4f& diffuse)
+        {
+            mConfig.mDiffuse = diffuse;
+            mDiffuse->set(diffuse);
+        }
 
         osg::Vec4f getDiffuse() const { return mConfig.mDiffuse; }
 
-        void setAmbient(const osg::Vec4f& ambient) { mConfig.mAmbient = ambient; }
+        void setAmbient(const osg::Vec4f& ambient)
+        {
+            mConfig.mAmbient = ambient;
+            mAmbient->set(ambient);
+        }
 
         osg::Vec4f getAmbient() const { return mConfig.mAmbient; }
 
-        void setSpecular(const osg::Vec4f& specular) { mConfig.mSpecular = specular; }
+        void setSpecular(const osg::Vec4f& specular)
+        {
+            mConfig.mSpecular = specular;
+            mSpecular->set(specular);
+        }
 
         osg::Vec4f getSpecular() const { return mConfig.mSpecular; }
 
-        void setEmission(const osg::Vec4f& emission) { mConfig.mEmission = emission; }
+        void setEmission(const osg::Vec4f& emission)
+        {
+            mConfig.mEmission = emission;
+            mEmission->set(emission);
+        }
 
         osg::Vec4f getEmission() const { return mConfig.mEmission; }
 
-        void setShininess(float shininess) { mConfig.mShininess = shininess; }
+        void setShininess(float shininess)
+        {
+            mConfig.mShininess = shininess;
+            mShininess->set(shininess);
+        }
 
         float getShininess() const { return mConfig.mShininess; }
 
-        void setEmissiveMultiplier(float mult) { mConfig.mEmissiveMult = mult; }
+        void setEmissiveMultiplier(float mult)
+        {
+            mConfig.mEmissiveMult = mult;
+            mEmissiveMult->set(mult);
+        }
 
         float getEmissiveMultiplier() const { return mConfig.mEmissiveMult; }
 
-        void setSpecularStrength(float strength) { mConfig.mSpecularStrength = strength; }
+        void setSpecularStrength(float strength)
+        {
+            mConfig.mSpecularStrength = strength;
+            mSpecularStrength->set(strength);
+        }
 
         float getSpecularStrength() const { return mConfig.mSpecularStrength; }
 
@@ -92,14 +115,32 @@ namespace SceneUtil
             mConfig.mAmbient[3] = clamped;
             mConfig.mSpecular[3] = clamped;
             mConfig.mEmission[3] = clamped;
+            mDiffuse->set(mConfig.mDiffuse);
+            mAmbient->set(mConfig.mAmbient);
+            mSpecular->set(mConfig.mSpecular);
+            mEmission->set(mConfig.mEmission);
         }
 
-        void setVertexColorMode(VertexColorModes mode) { mConfig.mVertexColorMode = mode; }
+        void setVertexColorMode(VertexColorModes mode)
+        {
+            mConfig.mVertexColorMode = mode;
+            mVertexColorMode->set(static_cast<int>(mode));
+        }
 
         VertexColorModes getVertexColorMode() const { return mConfig.mVertexColorMode; }
 
     private:
         MaterialConfig mConfig;
+        osg::ref_ptr<osg::Uniform> mDiffuse = new osg::Uniform("material.diffuse", mConfig.mDiffuse);
+        osg::ref_ptr<osg::Uniform> mAmbient = new osg::Uniform("material.ambient", mConfig.mAmbient);
+        osg::ref_ptr<osg::Uniform> mSpecular = new osg::Uniform("material.specular", mConfig.mSpecular);
+        osg::ref_ptr<osg::Uniform> mEmission = new osg::Uniform("material.emission", mConfig.mEmission);
+        osg::ref_ptr<osg::Uniform> mShininess = new osg::Uniform("material.shininess", mConfig.mShininess);
+        osg::ref_ptr<osg::Uniform> mEmissiveMult = new osg::Uniform("material.emissiveMult", mConfig.mEmissiveMult);
+        osg::ref_ptr<osg::Uniform> mSpecularStrength
+            = new osg::Uniform("material.specStrength", mConfig.mSpecularStrength);
+        osg::ref_ptr<osg::Uniform> mVertexColorMode
+            = new osg::Uniform("material.vertexColorMode", static_cast<int>(mConfig.mVertexColorMode));
     };
 
 }

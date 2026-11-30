@@ -21,33 +21,33 @@ namespace SceneUtil
 
     void Material::setStateSet(osg::StateSet* stateset, osg::StateAttribute::OverrideValue overrideValue) const
     {
-        auto addOrUpdate = [&](const char* name, osg::Uniform::Type type, const auto& value) {
-            osg::Uniform* uniform = stateset->getOrCreateUniform(name, type);
-            uniform->set(value);
-            stateset->addUniform(uniform, overrideValue);
-        };
-
-        addOrUpdate("material.diffuse", osg::Uniform::FLOAT_VEC4, mConfig.mDiffuse);
-        addOrUpdate("material.ambient", osg::Uniform::FLOAT_VEC4, mConfig.mAmbient);
-        addOrUpdate("material.specular", osg::Uniform::FLOAT_VEC4, mConfig.mSpecular);
-        addOrUpdate("material.emission", osg::Uniform::FLOAT_VEC4, mConfig.mEmission);
-        addOrUpdate("material.shininess", osg::Uniform::FLOAT, mConfig.mShininess);
-        addOrUpdate("material.emissiveMult", osg::Uniform::FLOAT, mConfig.mEmissiveMult);
-        addOrUpdate("material.specStrength", osg::Uniform::FLOAT, mConfig.mSpecularStrength);
-        addOrUpdate("material.vertexColorMode", osg::Uniform::INT, static_cast<int>(mConfig.mVertexColorMode));
+        stateset->addUniform(mDiffuse, overrideValue);
+        stateset->addUniform(mAmbient, overrideValue);
+        stateset->addUniform(mSpecular, overrideValue);
+        stateset->addUniform(mEmission, overrideValue);
+        stateset->addUniform(mShininess, overrideValue);
+        stateset->addUniform(mEmissiveMult, overrideValue);
+        stateset->addUniform(mSpecularStrength, overrideValue);
+        stateset->addUniform(mVertexColorMode, overrideValue);
     }
 
     void Material::updateStateSet(osg::StateSet* stateset) const
     {
-        stateset->getOrCreateUniform("material.diffuse", osg::Uniform::FLOAT_VEC4)->set(mConfig.mDiffuse);
-        stateset->getOrCreateUniform("material.ambient", osg::Uniform::FLOAT_VEC4)->set(mConfig.mAmbient);
-        stateset->getOrCreateUniform("material.specular", osg::Uniform::FLOAT_VEC4)->set(mConfig.mSpecular);
-        stateset->getOrCreateUniform("material.emission", osg::Uniform::FLOAT_VEC4)->set(mConfig.mEmission);
-        stateset->getOrCreateUniform("material.shininess", osg::Uniform::FLOAT)->set(mConfig.mShininess);
-        stateset->getOrCreateUniform("material.emissiveMult", osg::Uniform::FLOAT)->set(mConfig.mEmissiveMult);
-        stateset->getOrCreateUniform("material.specStrength", osg::Uniform::FLOAT)->set(mConfig.mSpecularStrength);
-        stateset->getOrCreateUniform("material.vertexColorMode", osg::Uniform::INT)
-            ->set(static_cast<int>(mConfig.mVertexColorMode));
+        auto replace = [&](const osg::ref_ptr<osg::Uniform>& uniform) {
+            osg::StateAttribute::OverrideValue overrideValue = osg::StateAttribute::ON;
+            if (const osg::StateSet::RefUniformPair* replaced = stateset->getUniformPair(uniform->getName()))
+                overrideValue = replaced->second;
+            stateset->addUniform(uniform, overrideValue);
+        };
+
+        replace(mDiffuse);
+        replace(mAmbient);
+        replace(mSpecular);
+        replace(mEmission);
+        replace(mShininess);
+        replace(mEmissiveMult);
+        replace(mSpecularStrength);
+        replace(mVertexColorMode);
     }
 
     int Material::compare(const StateAttribute& sa) const
