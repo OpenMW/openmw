@@ -1,6 +1,10 @@
+#include <components/misc/glmio.hpp>
+#include <components/misc/math.hpp>
 #include <components/misc/mathutil.hpp>
 
 #include <osg/io_utils>
+
+#include <glm/gtc/quaternion.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -14,6 +18,12 @@ MATCHER_P2(Vec3fEq, other, precision, "")
 {
     return std::abs(arg.x() - other.x()) < precision && std::abs(arg.y() - other.y()) < precision
         && std::abs(arg.z() - other.z()) < precision;
+}
+
+MATCHER_P2(GlmVec3Eq, other, precision, "")
+{
+    return std::abs(arg.x - other.x) < precision && std::abs(arg.y - other.y) < precision
+        && std::abs(arg.z - other.z) < precision;
 }
 
 namespace testing
@@ -39,16 +49,23 @@ namespace Misc
     {
         using namespace testing;
 
+        using EulerCase = std::pair<osg::Quat, osg::Vec3f>;
+
+        // The quaternion as a glm::quat. glm::quat is float, so this rounds the osg::Quat's doubles.
+        glm::quat toFloatQuat(const osg::Quat& q)
+        {
+            return Misc::Convert::toGlm(q);
+        }
+
+        // The same float-rounded rotation as an osg::Quat, so osg and glm overloads see identical input.
+        osg::Quat roundToFloat(const osg::Quat& q)
+        {
+            return Misc::Convert::toOsg(toFloatQuat(q));
+        }
+
         glm::dvec3 rotate(const osg::Quat& q, const glm::dvec3& v)
         {
             return glm::dquat(q.w(), q.x(), q.y(), q.z()) * v;
-        }
-
-        void expectNear(const glm::dvec3& actual, const glm::dvec3& expected, double precision)
-        {
-            EXPECT_NEAR(actual.x, expected.x, precision);
-            EXPECT_NEAR(actual.y, expected.y, precision);
-            EXPECT_NEAR(actual.z, expected.z, precision);
         }
 
         // Direction the angles returned by toEulerAnglesXZ point the local +Y axis at.
@@ -70,27 +87,14 @@ namespace Misc
             return { inverse * glm::dvec3(std::sin(z), std::cos(z), 0), inverse * glm::dvec3(0, 0, 1) };
         }
 
-        struct MiscToEulerAnglesXZQuatTest : TestWithParam<std::pair<osg::Quat, osg::Vec3f>>
+        void expectNear(const glm::dvec3& actual, const glm::dvec3& expected, double precision)
         {
-        };
-
-        TEST_P(MiscToEulerAnglesXZQuatTest, shouldReturnValueCloseTo)
-        {
-            const osg::Vec3f result = toEulerAnglesXZ(GetParam().first);
-            EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6))
-                << "toEulerAnglesXZ(" << GetParam().first << ") = " << result;
+            EXPECT_NEAR(actual.x, expected.x, precision);
+            EXPECT_NEAR(actual.y, expected.y, precision);
+            EXPECT_NEAR(actual.z, expected.z, precision);
         }
 
-        // The decomposition must describe the input rotation, also where the angles themselves are
-        // ill-conditioned.
-        TEST_P(MiscToEulerAnglesXZQuatTest, shouldReproduceForwardDirection)
-        {
-            const osg::Quat& quat = GetParam().first;
-            const glm::dvec3 forward = glm::normalize(rotate(quat, glm::dvec3(0, 1, 0)));
-            expectNear(forwardFromXZ(toEulerAnglesXZ(quat)), forward, 1e-6);
-        }
-
-        const std::pair<osg::Quat, osg::Vec3f> eulerAnglesXZQuat[] = {
+        const EulerCase eulerAnglesXZQuat[] = {
             {
                 osg::Quat(1, 0, 0, 0),
                 osg::Vec3f(0, 0, osg::PIf),
@@ -148,38 +152,80 @@ namespace Misc
                 osg::Quat(0.18257418583505536, 0.36514837167011072, 0.54772255750516607, -0.73029674334022143),
                 osg::Vec3f(-0.13373161852359771728515625, 0, 1.2277724742889404296875f),
             },
-            // Close to pitch = -pi/2, where yaw is derived from near-zero components of the forward vector.
-            // Expected values are the float64 evaluation of the input as given.
+        };
+
+        // Close to pitch = -pi/2, where yaw is derived from near-zero components of the forward vector.
+        // Expected values are the float64 evaluation of the input as given. Before the glm migration
+        // this case pinned float rounding noise (yaw 2.5199802), which a float implementation reproduced
+        // only without FMA contraction.
+        const EulerCase eulerAnglesXZQuatNearGimbal[] = {
             {
                 osg::Quat(0.246736, -0.662657, -0.662667, 0.246739),
                 osg::Vec3f(-1.5707809925079345703125f, 0, 2.5189907550811767578125f),
             },
         };
 
-        INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesXZQuatTest, ValuesIn(eulerAnglesXZQuat));
-
-        struct MiscToEulerAnglesZYXQuatTest : TestWithParam<std::pair<osg::Quat, osg::Vec3f>>
+        struct MiscToEulerAnglesXZQuatTest : TestWithParam<EulerCase>
         {
         };
 
-        TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReturnValueCloseTo)
+        TEST_P(MiscToEulerAnglesXZQuatTest, shouldReturnValueCloseTo)
         {
-            const osg::Vec3f result = toEulerAnglesZYX(GetParam().first);
-            EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6f))
-                << "toEulerAnglesZYX(" << GetParam().first << ") = " << result;
+            const osg::Vec3f result = toEulerAnglesXZ(GetParam().first);
+            EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6))
+                << "toEulerAnglesXZ(" << GetParam().first << ") = " << result;
         }
 
-        TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReproduceForwardAndUpDirections)
+        TEST_P(MiscToEulerAnglesXZQuatTest, glmOverloadsShouldMatchOsg)
+        {
+            const osg::Quat quat = roundToFloat(GetParam().first);
+            const osg::Vec3f expected = toEulerAnglesXZ(quat);
+            EXPECT_THAT(toEulerAnglesXZ(toFloatQuat(quat)), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-6f));
+        }
+
+        // The decomposition must describe the input rotation, also where the angles themselves are
+        // ill-conditioned.
+        TEST_P(MiscToEulerAnglesXZQuatTest, shouldReproduceForwardDirection)
         {
             const osg::Quat& quat = GetParam().first;
             const glm::dvec3 forward = glm::normalize(rotate(quat, glm::dvec3(0, 1, 0)));
-            const glm::dvec3 up = glm::normalize(rotate(quat, glm::dvec3(0, 0, 1)));
-            const auto [actualForward, actualUp] = forwardAndUpFromZYX(toEulerAnglesZYX(quat));
-            expectNear(actualForward, forward, 1e-6);
-            expectNear(actualUp, up, 1e-6);
+            expectNear(forwardFromXZ(toEulerAnglesXZ(quat)), forward, 1e-6);
+            expectNear(forwardFromXZ(Misc::Convert::toOsg(toEulerAnglesXZ(toFloatQuat(quat)))), forward, 1e-5);
         }
 
-        const std::pair<osg::Quat, osg::Vec3f> eulerAnglesZYXQuat[] = {
+        INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesXZQuatTest, ValuesIn(eulerAnglesXZQuat));
+        INSTANTIATE_TEST_SUITE_P(
+            FromQuatNearGimbal, MiscToEulerAnglesXZQuatTest, ValuesIn(eulerAnglesXZQuatNearGimbal));
+
+        struct MiscToEulerAnglesXZMatrixTest : TestWithParam<EulerCase>
+        {
+        };
+
+        // Matrices are float, and far from gimbal lock float precision is enough to agree with the
+        // quaternion overload.
+        TEST_P(MiscToEulerAnglesXZMatrixTest, shouldMatchQuatOverload)
+        {
+            const osg::Quat quat = roundToFloat(GetParam().first);
+            const osg::Vec3f expected = toEulerAnglesXZ(quat);
+            const osg::Matrixf matrix(quat);
+            EXPECT_THAT(toEulerAnglesXZ(matrix), Vec3fEq(expected, 1e-5f));
+            EXPECT_THAT(
+                toEulerAnglesXZ(Misc::Convert::toGlm(matrix)), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-5f));
+            EXPECT_THAT(
+                toEulerAnglesXZ(glm::mat4_cast(toFloatQuat(quat))), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-5f));
+        }
+
+        INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesXZMatrixTest, ValuesIn(eulerAnglesXZQuat));
+
+        TEST(MiscToEulerAnglesXZForwardTest, glmOverloadShouldMatchOsg)
+        {
+            osg::Vec3f forward(0.3f, -0.8f, 0.52f);
+            forward.normalize();
+            EXPECT_THAT(toEulerAnglesXZ(Misc::Convert::toGlm(forward)),
+                GlmVec3Eq(Misc::Convert::toGlm(toEulerAnglesXZ(forward)), 1e-7f));
+        }
+
+        const EulerCase eulerAnglesZYXQuat[] = {
             {
                 osg::Quat(1, 0, 0, 0),
                 osg::Vec3f(osg::PIf, 0, 0),
@@ -237,14 +283,152 @@ namespace Misc
                 osg::Quat(0.18257418583505536, 0.36514837167011072, 0.54772255750516607, -0.73029674334022143),
                 osg::Vec3f(0.78539812564849853515625f, 0.339836895465850830078125f, 1.428899288177490234375f),
             },
-            // Close to y = -pi/2, where x and z are derived from near-zero components of the up vector.
-            // Expected values are the float64 evaluation of the input as given.
+        };
+
+        // Close to y = -pi/2, where x and z are derived from near-zero components of the up vector and
+        // only their sum is well determined. Expected values are the float64 evaluation of the input as
+        // given. Before the glm migration this case pinned float rounding noise (0.0658620, -pi/2,
+        // 0.6470166), which a float implementation reproduced only without FMA contraction.
+        const EulerCase eulerAnglesZYXQuatNearGimbal[] = {
             {
                 osg::Quat(0.246736, -0.662657, 0.246739, -0.662667),
                 osg::Vec3f(0.067926056683063507080078125f, -1.57078218460083007812500f, 0.644952654838562011718750f),
             },
         };
 
+        struct MiscToEulerAnglesZYXQuatTest : TestWithParam<EulerCase>
+        {
+        };
+
+        TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReturnValueCloseTo)
+        {
+            const osg::Vec3f result = toEulerAnglesZYX(GetParam().first);
+            EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6f))
+                << "toEulerAnglesZYX(" << GetParam().first << ") = " << result;
+        }
+
+        TEST_P(MiscToEulerAnglesZYXQuatTest, glmOverloadsShouldMatchOsg)
+        {
+            const osg::Quat quat = roundToFloat(GetParam().first);
+            const osg::Vec3f expected = toEulerAnglesZYX(quat);
+            EXPECT_THAT(toEulerAnglesZYX(toFloatQuat(quat)), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-6f));
+        }
+
+        TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReproduceForwardAndUpDirections)
+        {
+            const osg::Quat& quat = GetParam().first;
+            const glm::dvec3 forward = glm::normalize(rotate(quat, glm::dvec3(0, 1, 0)));
+            const glm::dvec3 up = glm::normalize(rotate(quat, glm::dvec3(0, 0, 1)));
+            {
+                const auto [actualForward, actualUp] = forwardAndUpFromZYX(toEulerAnglesZYX(quat));
+                expectNear(actualForward, forward, 1e-6);
+                expectNear(actualUp, up, 1e-6);
+            }
+            {
+                const auto [actualForward, actualUp]
+                    = forwardAndUpFromZYX(Misc::Convert::toOsg(toEulerAnglesZYX(toFloatQuat(quat))));
+                expectNear(actualForward, forward, 1e-5);
+                expectNear(actualUp, up, 1e-5);
+            }
+        }
+
         INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesZYXQuatTest, ValuesIn(eulerAnglesZYXQuat));
+        INSTANTIATE_TEST_SUITE_P(
+            FromQuatNearGimbal, MiscToEulerAnglesZYXQuatTest, ValuesIn(eulerAnglesZYXQuatNearGimbal));
+
+        struct MiscToEulerAnglesZYXMatrixTest : TestWithParam<EulerCase>
+        {
+        };
+
+        TEST_P(MiscToEulerAnglesZYXMatrixTest, shouldMatchQuatOverload)
+        {
+            const osg::Quat quat = roundToFloat(GetParam().first);
+            const osg::Vec3f expected = toEulerAnglesZYX(quat);
+            const osg::Matrixf matrix(quat);
+            EXPECT_THAT(toEulerAnglesZYX(matrix), Vec3fEq(expected, 1e-5f));
+            EXPECT_THAT(
+                toEulerAnglesZYX(Misc::Convert::toGlm(matrix)), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-5f));
+            EXPECT_THAT(
+                toEulerAnglesZYX(glm::mat4_cast(toFloatQuat(quat))), GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-5f));
+        }
+
+        INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesZYXMatrixTest, ValuesIn(eulerAnglesZYXQuat));
+
+        TEST(MiscToEulerAnglesZYXForwardUpTest, glmOverloadShouldMatchOsg)
+        {
+            osg::Vec3f axis(1, 2, 3);
+            axis.normalize();
+            const osg::Quat quat(0.4, axis);
+            const osg::Vec3f forward = quat * osg::Vec3f(0, 1, 0);
+            const osg::Vec3f up = quat * osg::Vec3f(0, 0, 1);
+            EXPECT_THAT(toEulerAnglesZYX(Misc::Convert::toGlm(forward), Misc::Convert::toGlm(up)),
+                GlmVec3Eq(Misc::Convert::toGlm(toEulerAnglesZYX(forward, up)), 1e-7f));
+        }
+
+        TEST(MiscRotateVec2fTest, shouldRotateCounterclockwise)
+        {
+            const glm::vec2 result = rotateVec2f(glm::vec2(1, 0), osg::PI_2f);
+            EXPECT_NEAR(result.x, 0, 1e-7f);
+            EXPECT_NEAR(result.y, 1, 1e-7f);
+        }
+
+        TEST(MiscRotateVec2fTest, glmOverloadShouldMatchOsg)
+        {
+            for (const float angle : { 0.0f, 0.3f, -1.7f, 3.1f, 10.0f })
+            {
+                const osg::Vec2f expected = rotateVec2f(osg::Vec2f(2.5f, -1.25f), angle);
+                const glm::vec2 actual = rotateVec2f(glm::vec2(2.5f, -1.25f), angle);
+                EXPECT_EQ(actual.x, expected.x()) << angle;
+                EXPECT_EQ(actual.y, expected.y()) << angle;
+            }
+        }
+
+        TEST(MiscNormalizeAngleTest, shouldWrapToMinusPiPi)
+        {
+            EXPECT_NEAR(normalizeAngle(0), 0, 1e-12);
+            EXPECT_NEAR(normalizeAngle(osg::PI * 3 / 2), -osg::PI / 2, 1e-12);
+            EXPECT_NEAR(normalizeAngle(-osg::PI * 3 / 2), osg::PI / 2, 1e-12);
+            EXPECT_NEAR(normalizeAngle(osg::PI * 7), -osg::PI, 1e-12);
+            EXPECT_NEAR(normalizeAngle(1.0 + 4 * osg::PI), 1.0, 1e-12);
+        }
+
+        TEST(MiscGetVectorToLineTest, shouldBePerpendicularOffsetFromLine)
+        {
+            const glm::vec3 result = getVectorToLine(glm::vec3(0, 5, 3), glm::vec3(-1, 0, 0), glm::vec3(10, 0, 0));
+            EXPECT_THAT(result, GlmVec3Eq(glm::vec3(0, 3, -5), 1e-6f));
+            EXPECT_FLOAT_EQ(glm::length(result), std::sqrt(34.0f));
+        }
+
+        TEST(MiscGetVectorToLineTest, glmOverloadShouldMatchOsg)
+        {
+            const osg::Vec3f expected
+                = getVectorToLine(osg::Vec3f(1, 2, 3), osg::Vec3f(-4, 5, 0.5f), osg::Vec3f(7, -1, 2));
+            const glm::vec3 actual = getVectorToLine(glm::vec3(1, 2, 3), glm::vec3(-4, 5, 0.5f), glm::vec3(7, -1, 2));
+            EXPECT_THAT(actual, GlmVec3Eq(Misc::Convert::toGlm(expected), 1e-6f));
+        }
+
+        TEST(MiscGetVectorToLineTest, zeroLengthLineShouldGiveZeroLikeOsg)
+        {
+            const glm::vec3 result = getVectorToLine(glm::vec3(1, 2, 3), glm::vec3(4, 4, 4), glm::vec3(4, 4, 4));
+            EXPECT_EQ(result, glm::vec3(0));
+            EXPECT_EQ(getVectorToLine(osg::Vec3f(1, 2, 3), osg::Vec3f(4, 4, 4), osg::Vec3f(4, 4, 4)), osg::Vec3f());
+        }
+        TEST(MiscLength2Test, shouldMatchOsgLength2)
+        {
+            EXPECT_EQ(length2(glm::vec3(1, -2, 3)), osg::Vec3f(1, -2, 3).length2());
+            EXPECT_EQ(length2(glm::vec2(3, 4)), 25.0f);
+            EXPECT_EQ(length2(glm::dvec3(0.5, 0, -1)), 1.25);
+            EXPECT_EQ(length2(glm::ivec2(-3, 4)), 25);
+        }
+
+        TEST(MiscDistance2Test, shouldBeSymmetricSquaredDistance)
+        {
+            const glm::vec3 a(1, 2, 3);
+            const glm::vec3 b(4, -2, 3);
+            EXPECT_EQ(distance2(a, b), 25.0f);
+            EXPECT_EQ(distance2(b, a), 25.0f);
+            EXPECT_EQ(distance2(a, a), 0.0f);
+            EXPECT_EQ(distance2(a, b), (osg::Vec3f(1, 2, 3) - osg::Vec3f(4, -2, 3)).length2());
+        }
     }
 }
