@@ -87,7 +87,7 @@ namespace ESM4
         ESM::FormId mOutputModel; // SOPM
         ESM::FormId mBaseDescriptor; // BNAM
 
-        SoundDescriptorType mDescriptorType = SNDR_Type_Standard; // CRC32 hash
+        SoundDescriptorType mDescriptorType = SNDR_Type_Standard;
         std::vector<ESM::FormId> mDescriptors;
 
         std::vector<std::string> mAlternateSoundFiles;

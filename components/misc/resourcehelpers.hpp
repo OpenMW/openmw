@@ -26,9 +26,13 @@ namespace Misc
     namespace ResourceHelpers
     {
         bool changeExtensionToDds(std::string& path);
+
+        // Corrects the resource path by checking top-level directories and alternate extensions. A record's
+        // resource path can point at a subfolder or a different extension than what actually exists in VFS.
         VFS::Path::Normalized correctResourcePath(std::span<const VFS::Path::NormalizedView> topLevelDirectories,
             VFS::Path::NormalizedView resPath, const VFS::Manager& vfs,
             std::span<const VFS::Path::ExtensionView> exts = {});
+
         VFS::Path::Normalized correctTexturePath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
         VFS::Path::Normalized correctIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
         VFS::Path::Normalized correctBigIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);

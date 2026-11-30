@@ -78,13 +78,20 @@ bool Misc::ResourceHelpers::changeExtensionToDds(std::string& path)
     return changeExtension(path, ".dds");
 }
 
-// Search for the supplied extension views (`exts`), then if not found fallback to original extension.
 VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
     std::span<const VFS::Path::NormalizedView> topLevelDirectories, VFS::Path::NormalizedView resPath,
     const VFS::Manager& vfs, std::span<const VFS::Path::ExtensionView> exts)
 {
-    // Handle top level directory
     VFS::Path::Normalized correctedPath = topLevelDirectories.front() / resPath;
+    VFS::Path::Normalized fallback = topLevelDirectories.front() / resPath.filename();
+
+    // Correct the path relative to the top-level directories:
+    // 1. Resource path is truncated to the first top-level directory the path contains.
+    //   e.g. "data/sound/fx/wpn/foo.wav" becomes "sound/fx/wpn/foo.wav" when it cuts off "data/"
+    // 2. If a top-level directory isn't found, prefix the first one in the list.
+    //   e.g. "fx/wpn/foo.wav" becomes "sound/fx/wpn/foo.wav"
+    // 3. Use the filename in the first top-level directory as a fallback.
+    //   e.g. "data/sound/fx/wpn/foo.wav" becomes "sound/foo.wav"
     for (const VFS::Path::NormalizedView potentialTopLevelDirectory : topLevelDirectories)
     {
         if (const std::size_t topLevelPos = findDirectory(resPath, potentialTopLevelDirectory);
@@ -95,9 +102,10 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
         }
     }
 
-    // fall back to a resource in the top level directory if it exists
-    VFS::Path::Normalized fallback = topLevelDirectories.front() / correctedPath.filename();
-
+    // Check for the resource under preferred extensions at the corrected and fallback paths:
+    //   e.g. "sound/fx/wpn/foo.mp3" is found before "sound/fx/wpn/foo.wav"
+    //        "textures/act/foo.dds" is found before "textures/act/foo.tga"
+    // The original extension is checked after the preferred extensions at each path.
     for (const VFS::Path::Normalized* path : { &correctedPath, &fallback })
     {
         VFS::Path::Normalized candidate = *path;
@@ -110,11 +118,8 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
             return *path;
     }
 
-    for (const VFS::Path::ExtensionView ext : exts)
-    {
-        if (!ext.empty())
-            correctedPath.changeExtension(ext);
-    }
+    if (!exts.empty() && !exts.front().empty())
+        correctedPath.changeExtension(exts.front());
     return correctedPath;
 }
 
