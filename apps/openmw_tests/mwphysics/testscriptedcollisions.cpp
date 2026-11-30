@@ -58,7 +58,7 @@ osg::Geode {
             PhysicsSystem physics(&resources, nullptr, {});
             physics.addObject(ptr, mesh, {});
             ASSERT_NE(physics.getObject(ptr), nullptr);
-            auto* object = static_cast<Object*>(physics.getObject(ptr)->getCollisionObject()->getUserPointer());
+            auto* object = const_cast<Object*>(physics.getObject(ptr));
             NoFrameStats stats;
 
             EXPECT_FALSE(physics.isObjectCollidingWith(ptr, ScriptedCollisionType_Actor));
