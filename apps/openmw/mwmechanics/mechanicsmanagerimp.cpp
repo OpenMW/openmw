@@ -1631,10 +1631,8 @@ namespace MWMechanics
 
         if (!canCommit && victimStats.getCrimeId() == -1)
             return;
-
         // Simple check for who attacked first: if the player attacked first, a crimeId should be set
-        // Doesn't handle possible edge case where no one reported the assault, but in such a case,
-        // for bystanders it is not possible to tell who attacked first, anyway.
+
         commitCrime(player, victim, MWBase::MechanicsManager::OT_Murder);
     }
 
