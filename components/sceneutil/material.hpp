@@ -2,7 +2,6 @@
 #ifndef OPENMW_COMPONENTS_SCENEUTIL_MATERIAL_H
 #define OPENMW_COMPONENTS_SCENEUTIL_MATERIAL_H
 
-#include <algorithm>
 #include <cstdint>
 
 #include <osg/StateAttribute>
@@ -44,6 +43,8 @@ namespace SceneUtil
 
         Material(const Material& other, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
 
+        ~Material() override;
+
         META_StateAttribute(SceneUtil, Material, osg::StateAttribute::MATERIAL)
 
         void apply(osg::State& state) const override;
@@ -57,49 +58,50 @@ namespace SceneUtil
 
         bool operator==(const Material& other) const;
 
-        void setDiffuse(const osg::Vec4f& diffuse) { mConfig.mDiffuse = diffuse; }
+        void setDiffuse(const osg::Vec4f& diffuse);
 
         osg::Vec4f getDiffuse() const { return mConfig.mDiffuse; }
 
-        void setAmbient(const osg::Vec4f& ambient) { mConfig.mAmbient = ambient; }
+        void setAmbient(const osg::Vec4f& ambient);
 
         osg::Vec4f getAmbient() const { return mConfig.mAmbient; }
 
-        void setSpecular(const osg::Vec4f& specular) { mConfig.mSpecular = specular; }
+        void setSpecular(const osg::Vec4f& specular);
 
         osg::Vec4f getSpecular() const { return mConfig.mSpecular; }
 
-        void setEmission(const osg::Vec4f& emission) { mConfig.mEmission = emission; }
+        void setEmission(const osg::Vec4f& emission);
 
         osg::Vec4f getEmission() const { return mConfig.mEmission; }
 
-        void setShininess(float shininess) { mConfig.mShininess = shininess; }
+        void setShininess(float shininess);
 
         float getShininess() const { return mConfig.mShininess; }
 
-        void setEmissiveMultiplier(float mult) { mConfig.mEmissiveMult = mult; }
+        void setEmissiveMultiplier(float mult);
 
         float getEmissiveMultiplier() const { return mConfig.mEmissiveMult; }
 
-        void setSpecularStrength(float strength) { mConfig.mSpecularStrength = strength; }
+        void setSpecularStrength(float strength);
 
         float getSpecularStrength() const { return mConfig.mSpecularStrength; }
 
-        void setAlpha(float alpha)
-        {
-            float clamped = std::clamp(alpha, 0.f, 1.f);
-            mConfig.mDiffuse[3] = clamped;
-            mConfig.mAmbient[3] = clamped;
-            mConfig.mSpecular[3] = clamped;
-            mConfig.mEmission[3] = clamped;
-        }
+        void setAlpha(float alpha);
 
-        void setVertexColorMode(VertexColorModes mode) { mConfig.mVertexColorMode = mode; }
+        void setVertexColorMode(VertexColorModes mode);
 
         VertexColorModes getVertexColorMode() const { return mConfig.mVertexColorMode; }
 
     private:
         MaterialConfig mConfig;
+        osg::ref_ptr<osg::Uniform> mDiffuse;
+        osg::ref_ptr<osg::Uniform> mAmbient;
+        osg::ref_ptr<osg::Uniform> mSpecular;
+        osg::ref_ptr<osg::Uniform> mEmission;
+        osg::ref_ptr<osg::Uniform> mShininess;
+        osg::ref_ptr<osg::Uniform> mEmissiveMult;
+        osg::ref_ptr<osg::Uniform> mSpecularStrength;
+        osg::ref_ptr<osg::Uniform> mVertexColorMode;
     };
 
 }
