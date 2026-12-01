@@ -102,17 +102,26 @@ Assuming you used the filepath above, your ``.esm`` files will be located in ``~
 You can now run the OpenMW launcher, and from there run the installation wizard. Point it to your ``Morrowind.esm`` in the folder you extracted it to, and follow the instructions.
 
 ---------------------
-XBox Game Pass for PC
+Xbox Game Pass for PC
 ---------------------
 
-Default Morrowind Game Pass files are in a restricted WindowsApps folder 
+The Xbox App for PC installs games to the ``C:\XboxGames`` folder by default.
+To find the Morrowind files, open the "Manage" window of the game
+(three-dots menu -> "Manage"), switch to the "Files" tab and click "Browse".
+This opens the folder that holds all the installed games. Open the Morrowind folder there,
+find ``Morrowind.esm`` inside it and point the Installation Wizard to that file.
+
+.. note::
+	The Xbox App also offers the original Xbox console version of Morrowind
+	(Play Anywhere), which runs in an emulator and is not supported by OpenMW.
+	Install the PC version instead.
+
+Older installations may still be in a restricted WindowsApps folder
 that OpenMW cannot scan for content files in the usual way.
-However, in the Xbox App for PC, inside the Manage game settings
-(three-dots menu-> Manage), there is an option to enable advanced
-management options (or similar phrasing) for Morrowind. Choose this
-option and the app will prompt you to move the Morrowind files to a
-new folder. Once done you can find ``Morrowind.esm`` in the folder you 
-chose.
+For those, the "General" tab of the "Manage" window has an "Enable" button
+for advanced management features. Click it and the app will prompt you
+to move the Morrowind files to a new folder. Once the move is finished,
+you can find ``Morrowind.esm`` in the folder you chose.
 
 -----
 Steam
