@@ -5,8 +5,10 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <iomanip>
 #include <limits>
+#include <utility>
 
 MATCHER_P2(Vec3fEq, other, precision, "")
 {
@@ -37,6 +39,37 @@ namespace Misc
     {
         using namespace testing;
 
+        glm::dvec3 rotate(const osg::Quat& q, const glm::dvec3& v)
+        {
+            return glm::dquat(q.w(), q.x(), q.y(), q.z()) * v;
+        }
+
+        void expectNear(const glm::dvec3& actual, const glm::dvec3& expected, double precision)
+        {
+            EXPECT_NEAR(actual.x, expected.x, precision);
+            EXPECT_NEAR(actual.y, expected.y, precision);
+            EXPECT_NEAR(actual.z, expected.z, precision);
+        }
+
+        // Direction the angles returned by toEulerAnglesXZ point the local +Y axis at.
+        glm::dvec3 forwardFromXZ(const osg::Vec3f& angles)
+        {
+            const double x = angles.x();
+            const double z = angles.z();
+            return glm::dvec3(std::sin(z) * std::cos(x), std::cos(z) * std::cos(x), -std::sin(x));
+        }
+
+        // Inverse of the decomposition in toEulerAnglesZYX: it rotates by X then Y to bring up to +Z
+        // and forward into the XY plane at heading z.
+        std::pair<glm::dvec3, glm::dvec3> forwardAndUpFromZYX(const osg::Vec3f& angles)
+        {
+            const glm::dquat xy = glm::angleAxis(static_cast<double>(angles.y()), glm::dvec3(0, 1, 0))
+                * glm::angleAxis(static_cast<double>(angles.x()), glm::dvec3(1, 0, 0));
+            const glm::dquat inverse = glm::inverse(xy);
+            const double z = angles.z();
+            return { inverse * glm::dvec3(std::sin(z), std::cos(z), 0), inverse * glm::dvec3(0, 0, 1) };
+        }
+
         struct MiscToEulerAnglesXZQuatTest : TestWithParam<std::pair<osg::Quat, osg::Vec3f>>
         {
         };
@@ -46,6 +79,15 @@ namespace Misc
             const osg::Vec3f result = toEulerAnglesXZ(GetParam().first);
             EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6))
                 << "toEulerAnglesXZ(" << GetParam().first << ") = " << result;
+        }
+
+        // The decomposition must describe the input rotation, also where the angles themselves are
+        // ill-conditioned.
+        TEST_P(MiscToEulerAnglesXZQuatTest, shouldReproduceForwardDirection)
+        {
+            const osg::Quat& quat = GetParam().first;
+            const glm::dvec3 forward = glm::normalize(rotate(quat, glm::dvec3(0, 1, 0)));
+            expectNear(forwardFromXZ(toEulerAnglesXZ(quat)), forward, 1e-6);
         }
 
         const std::pair<osg::Quat, osg::Vec3f> eulerAnglesXZQuat[] = {
@@ -106,9 +148,11 @@ namespace Misc
                 osg::Quat(0.18257418583505536, 0.36514837167011072, 0.54772255750516607, -0.73029674334022143),
                 osg::Vec3f(-0.13373161852359771728515625, 0, 1.2277724742889404296875f),
             },
+            // Close to pitch = -pi/2, where yaw is derived from near-zero components of the forward vector.
+            // Expected values are the float64 evaluation of the input as given.
             {
                 osg::Quat(0.246736, -0.662657, -0.662667, 0.246739),
-                osg::Vec3f(-osg::PI_2f, 0, 2.5199801921844482421875f),
+                osg::Vec3f(-1.5707809925079345703125f, 0, 2.5189907550811767578125f),
             },
         };
 
@@ -120,12 +164,19 @@ namespace Misc
 
         TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReturnValueCloseTo)
         {
-            // Tolerance matches the XZ suite. At the gimbal-lock cases (y = +/- pi/2)
-            // the (x, z) decomposition is mathematically ambiguous, so pinning
-            // implementation-specific bit patterns is unsound.
             const osg::Vec3f result = toEulerAnglesZYX(GetParam().first);
             EXPECT_THAT(result, Vec3fEq(GetParam().second, 1e-6f))
                 << "toEulerAnglesZYX(" << GetParam().first << ") = " << result;
+        }
+
+        TEST_P(MiscToEulerAnglesZYXQuatTest, shouldReproduceForwardAndUpDirections)
+        {
+            const osg::Quat& quat = GetParam().first;
+            const glm::dvec3 forward = glm::normalize(rotate(quat, glm::dvec3(0, 1, 0)));
+            const glm::dvec3 up = glm::normalize(rotate(quat, glm::dvec3(0, 0, 1)));
+            const auto [actualForward, actualUp] = forwardAndUpFromZYX(toEulerAnglesZYX(quat));
+            expectNear(actualForward, forward, 1e-6);
+            expectNear(actualUp, up, 1e-6);
         }
 
         const std::pair<osg::Quat, osg::Vec3f> eulerAnglesZYXQuat[] = {
@@ -186,9 +237,11 @@ namespace Misc
                 osg::Quat(0.18257418583505536, 0.36514837167011072, 0.54772255750516607, -0.73029674334022143),
                 osg::Vec3f(0.78539812564849853515625f, 0.339836895465850830078125f, 1.428899288177490234375f),
             },
+            // Close to y = -pi/2, where x and z are derived from near-zero components of the up vector.
+            // Expected values are the float64 evaluation of the input as given.
             {
                 osg::Quat(0.246736, -0.662657, 0.246739, -0.662667),
-                osg::Vec3f(0.06586204469203948974609375f, -osg::PI_2f, 0.64701664447784423828125f),
+                osg::Vec3f(0.067926056683063507080078125f, -1.57078218460083007812500f, 0.644952654838562011718750f),
             },
         };
 
