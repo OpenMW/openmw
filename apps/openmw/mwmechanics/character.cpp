@@ -1305,10 +1305,6 @@ namespace MWMechanics
                 if (isWeaponOrToolType(mWeaponTypeId))
                     downSoundId = &newWeapon.getClass().getDownSoundId(newWeapon);
             }
-            // weapon->HtH switch: weapon is empty already, so we need to take sound from previous weapon
-            else if (!mWeapon.isEmpty() && weaponTypeId == ESM::WeaponType::HandToHand
-                && mWeaponTypeId != ESM::WeaponType::Spell)
-                downSoundId = &mWeapon.getClass().getDownSoundId(mWeapon);
 
             if (mWeapon != newWeapon)
             {
