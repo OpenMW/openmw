@@ -38,10 +38,11 @@ namespace Misc
     namespace Detail
     {
         // Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
+        // Mismatched return type is *intentional* - OSG implicitly narrows Vec3d to Vec3f.
 
         inline osg::Vec3f eulerAnglesXZ(const glm::dvec3& forward)
         {
-            return osg::Vec3f(-std::asin(forward.z), 0, std::atan2(forward.x, forward.y));
+            return osg::Vec3d(-std::asin(forward.z), 0, std::atan2(forward.x, forward.y));
         }
 
         inline osg::Vec3f eulerAnglesZYX(const glm::dvec3& forward, const glm::dvec3& up)
@@ -52,7 +53,7 @@ namespace Misc
             // Quat(x, X) * Quat(y, Y), so the operands are swapped here.
             const glm::dquat q = glm::angleAxis(y, glm::dvec3(0, 1, 0)) * glm::angleAxis(x, glm::dvec3(1, 0, 0));
             const glm::dvec3 forwardZ = q * forward;
-            return osg::Vec3f(x, y, std::atan2(forwardZ.x, forwardZ.y));
+            return osg::Vec3d(x, y, std::atan2(forwardZ.x, forwardZ.y));
         }
 
         inline glm::dvec3 forward(const glm::dquat& q)
