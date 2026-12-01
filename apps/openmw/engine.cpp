@@ -688,8 +688,6 @@ OMW::Engine::~Engine()
 void OMW::Engine::setDataDirs(const Files::PathContainer& dataDirs)
 {
     mDataDirs = dataDirs;
-    mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
-    mFileCollections = Files::Collections(mDataDirs);
 }
 
 // Add BSA archive
@@ -976,6 +974,10 @@ void OMW::Engine::prepareEngine()
     StartupScreen(*mViewer, mWindow, mResDir).showWhile([&](Loading::Listener& listener) {
         mStateManager = std::make_unique<MWState::StateManager>(mCfgMgr.getUserDataPath() / "saves", mContentFiles);
         mEnvironment.setStateManager(*mStateManager);
+
+        mCfgMgr.filterOutNonExistingPaths(mDataDirs);
+        mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
+        mFileCollections = Files::Collections(mDataDirs);
 
         mVFS = std::make_unique<VFS::Manager>();
         VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,

@@ -88,8 +88,6 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
     if (!local.empty())
         dataDirs.push_back(std::move(local));
 
-    cfgMgr.filterOutNonExistingPaths(dataDirs);
-
     engine.setResourceDir(variables["resources"]
                               .as<Files::MaybeQuotedPath>()
                               .u8string()); // This call to u8string is redundant, but required to build on MSVC 14.26
