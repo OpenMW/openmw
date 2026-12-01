@@ -1,4 +1,4 @@
-﻿#ifndef OPENMW_NAVMESHTOOL_WORLDSPACEDATA_H
+#ifndef OPENMW_NAVMESHTOOL_WORLDSPACEDATA_H
 #define OPENMW_NAVMESHTOOL_WORLDSPACEDATA_H
 
 #include <components/bullethelpers/collisionobject.hpp>
