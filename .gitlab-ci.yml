@@ -485,29 +485,50 @@ Ubuntu_GCC_tests_coverage:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
-.Ubuntu_GCC_FetchContent_Static_Deps:
-  extends: Ubuntu_GCC
+Fedora_GCC_Ninja:
+  tags: [saas-linux-medium-amd64]
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - "**/CMakeLists.txt"
-        - "cmake/**/*"
-        - "CI/**/*"
-        - ".gitlab-ci.yml"
+  stage: build
+  image: fedora:45
   cache:
-    key: Ubuntu_GCC_FetchContent_Static_Deps.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
+    key: Fedora_GCC_Ninja.v1.$CI_COMMIT_REF_PROTECTED
     paths:
-      - apt-cache/
       - ccache/
       - build/extern/fetched/
   before_script:
-    - CI/install_debian_deps.sh gcc openmw-deps openmw-deps-static
+    - dnf install -y -q --setopt=install_weak_deps=False
+        binutils gcc gcc-c++ ninja-build cmake ccache unzip git pkgconf-pkg-config ca-certificates
+        boost-devel freetype-devel SDL2-devel openal-soft-devel
+        libavcodec-free-devel libavformat-free-devel libavutil-free-devel
+        libswscale-free-devel libswresample-free-devel
+        qt6-qtbase-devel qt6-qttools-devel qt6-qtsvg qt6-qtsvg-devel
+        unshield-devel tinyxml-devel lz4-devel
+        libpng-devel libjpeg-turbo-devel luajit-devel
+        sqlite-devel libicu-devel yaml-cpp-devel
+        collada-dom-devel libGL-devel libX11-devel
+        libXcursor-devel libXft-devel libXext-devel libXrandr-devel libxkbcommon-devel libXinerama-devel
+        glm-devel
+  script:
+    - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
+    - ccache -z -M "${CCACHE_SIZE}"
+    - CI/before_script.linux.sh -C -G Ninja --build-bullet --build-osg --build-mygui --build-recastnavigation --system-glm
+    - cd build
+    - cmake --build . -- -j $(nproc)
+    - find . | grep '\.o$' | xargs rm -f
+    - cmake --install .
+    - ccache -svv
   variables:
-    CI_OPENMW_USE_STATIC_DEPS: 1
     CC: gcc
     CXX: g++
-    CXXFLAGS: -O0
+    CCACHE_SIZE: 3G
+    CMAKE_POLICY_VERSION_MINIMUM: 3.5
+    OPENMW_CXX_FLAGS: "-Werror -Wno-error=sfinae-incomplete -Wno-error=uninitialized -Wno-error=maybe-uninitialized"
   timeout: 3h
+  artifacts:
+    paths:
+      - "**/*.ninja_log"
+      - "**/CMakeCache.txt"
 
 Ubuntu_Clang:
   extends: .Ubuntu
@@ -1327,47 +1348,3 @@ Windows_MSBuild_CacheInit_RelWithDebInfo:
       - ccache
       policy: push
   when: manual
-
-.Ubuntu_AndroidNDK_arm64-v8a:
-  tags:
-    - saas-linux-medium-amd64
-  image: psi29a/android-ndk:focal-ndk22
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
-  variables:
-    CCACHE_SIZE: 3G
-  cache:
-    key: Ubuntu__Focal_AndroidNDK_r22b_arm64-v8a.v3
-    paths:
-      - apt-cache/
-      - ccache/
-      - build/extern/fetched/
-  before_script:
-    - CI/install_debian_deps.sh android
-  stage: build
-  script:
-    - df -h
-    - export CCACHE_BASEDIR="`pwd`"
-    - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
-    - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_install.android.sh
-    - CI/before_script.android.sh
-    - cd build
-    - cmake --build . -- -j $(nproc)
-    # - cmake --install .  # no one uses builds anyway, disable until 'no space left' is resolved
-    - ccache -svv
-    - df -h
-    - ls | grep -v -e '^extern$' -e '^install$' | xargs -I '{}' rm -rf './{}'
-    - cd ..
-    - df -h
-    - du -sh build/
-    # - du -sh build/install/ # no install dir because it's commented out above
-    - du -sh apt-cache/
-    - du -sh ccache/
-    - du -sh build/extern/fetched/
-  artifacts:
-    paths:
-      - build/install/
-      - "**/CMakeCache.txt"
-  # When CCache doesn't exist (e.g. first build on a fork), build takes more than 1h, which is the default for forks.
-  timeout: 1h30m

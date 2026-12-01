@@ -3,6 +3,12 @@
 set_directory_properties(PROPERTIES EXCLUDE_FROM_ALL on SYSTEM on)
 set(CMAKE_CXX_CLANG_TIDY "")
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    add_compile_options(/w)
+else()
+    add_compile_options(-w)
+endif()
+
 if(NOT OPENMW_USE_SYSTEM_BULLET)
 
     set(BUILD_BULLET3 OFF CACHE BOOL "")
@@ -107,23 +113,8 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
     endif()
     mark_as_advanced(DYNAMIC_OPENTHREADS DYNAMIC_OPENSCENEGRAPH)
 
-    if(WIN32)
-        # OSG here inherits C++17 language level because it doesn't specify its own.
-        #
-        # OSG's `using namespace std` interferes with Windows header files.
-        #
-        # See https://developercommunity.visualstudio.com/t/error-c2872-byte-ambiguous-symbol/93889
-        #
-        # An alternative way to work around this without changing the language level is:
-        #
-        # add_compile_definitions(_HAS_STD_BYTE=0)
-        #
-        # TODO: Put OSG into its own scope so that this does not leak into Recast below.
-        set(CMAKE_CXX_STANDARD 11)
-
-        if(MSVC)
-            set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
-        endif()
+    if(MSVC)
+        set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
     endif()
 
     # OSGoS branch 3.6

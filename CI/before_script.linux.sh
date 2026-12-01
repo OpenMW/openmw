@@ -4,47 +4,85 @@ set -xeo pipefail
 
 BUILD_DIR_SUFFIX=""
 USE_CCACHE=""
+GENERATOR=""
+OPENMW_BUILD_BULLET=""
+OPENMW_BUILD_OSG=""
+OPENMW_BUILD_MYGUI=""
+OPENMW_BUILD_RECASTNAVIGATION=""
+OPENMW_USE_SYSTEM_GLM=""
 
-while [ $# -gt 0 ]; do
-    ARGSTR=$1
-    shift
+usage() {
+    cat <<EOF
+Usage: $0 [options]
+Options:
+    -C, --ccache
+            Use ccache.
+    -B, --build-dir-suffix <string>
+            Suffix for build directory.
+    -G, --generator <string>
+            What generator to use, e.g. Ninja.
+        --build-bullet
+            Build Bullet from source.
+        --build-osg
+            Build OSG from source.
+        --build-recastnavigation
+            Build recastnavigation from source.
+        --build-mygui
+            Build MyGUI from source.
+        --system-glm
+            Use System GLM
+    -h, --help
+            Show this help.
+EOF
+}
 
-    if [ "${ARGSTR:0:1}" != "-" ]; then
-        echo "Unknown argument $ARGSTR"
-        echo "Try '$0 -h'"
-        exit 1
+exit_with_error() { echo "$*" >&2; usage >&2; exit 1; }
+
+while getopts ':CB:G:h-:' opt; do
+    if [[ $opt == - ]]; then
+        long=${OPTARG%%=*}
+        if [[ $OPTARG == *=* ]]; then
+            OPTARG=${OPTARG#*=}; has_val=1
+        else
+            OPTARG=; has_val=0
+        fi
+
+        case $long in
+            ccache)                 opt=C ;;
+            build-dir-suffix)       opt=B ;;
+            generator)              opt=G ;;
+            help)                   opt=h ;;
+            build-bullet|build-osg|build-mygui|build-recastnavigation|system-glm)
+                                    opt=$long ;;
+            *) exit_with_error "Unknown option: --$long" ;;
+        esac
+
+        if [[ $opt == [BG] ]]; then
+            if (( has_val == 0 )); then
+                (( OPTIND <= $# )) || exit_with_error "--$long requires an argument"
+                OPTARG=${!OPTIND}
+                OPTIND=$((OPTIND + 1))
+            fi
+        elif (( has_val )); then
+            exit_with_error "--$long does not take an argument"
+        fi
     fi
 
-    for (( i=1; i<${#ARGSTR}; i++ )); do
-        ARG=${ARGSTR:$i:1}
-        case $ARG in
-            B )
-                BUILD_DIR_SUFFIX=$1
-                shift ;;
-            C )
-                USE_CCACHE=true ;;
-
-            h )
-                cat <<EOF
-Usage: $0 [-Ch]
-Options:
-    -B <your string here>
-        Suffix for build directory
-    -C
-        Use ccache.
-    -h
-        Show this message.
-EOF
-                exit 0
-                ;;
-
-            * )
-                echo "Unknown argument $ARG."
-                echo "Try '$0 -h'"
-                exit 1 ;;
-        esac
-    done
+    case $opt in
+        C)  USE_CCACHE=true ;;
+        B)  BUILD_DIR_SUFFIX=$OPTARG ;;
+        G)  GENERATOR=$OPTARG ;;
+        build-bullet)           OPENMW_BUILD_BULLET=true ;;
+        build-osg)              OPENMW_BUILD_OSG=true ;;
+        build-mygui)            OPENMW_BUILD_MYGUI=true ;;
+        build-recastnavigation) OPENMW_BUILD_RECASTNAVIGATION=true ;;
+        system-glm) OPENMW_USE_SYSTEM_GLM=true ;;
+        h)  usage; exit 0 ;;
+        :)  exit_with_error "-$OPTARG requires an argument" ;;   # silent-mode missing arg
+        \?) exit_with_error "Unknown option: -$OPTARG" ;;
+    esac
 done
+shift $((OPTIND - 1))
 
 # setup our basic cmake build options
 declare -a CMAKE_CONF_OPTS=(
@@ -57,16 +95,6 @@ declare -a CMAKE_CONF_OPTS=(
 if [[ "${CMAKE_EXE_LINKER_FLAGS}" ]]; then
     CMAKE_CONF_OPTS+=(
         -DCMAKE_EXE_LINKER_FLAGS="${CMAKE_EXE_LINKER_FLAGS}"
-    )
-fi
-
-if [[ $CI_OPENMW_USE_STATIC_DEPS ]]; then
-    CMAKE_CONF_OPTS+=(
-        -DOPENMW_USE_SYSTEM_MYGUI=OFF
-        -DOPENMW_USE_SYSTEM_OSG=OFF
-        -DOPENMW_USE_SYSTEM_BULLET=OFF
-        -DOPENMW_USE_SYSTEM_SQLITE3=OFF
-        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
     )
 fi
 
@@ -102,6 +130,36 @@ else
         -DBUILD_SHARED_LIBS="${BUILD_SHARED_LIBS:-OFF}"
         -DUSE_SYSTEM_TINYXML=ON
         -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=ON
+    )
+fi
+
+if [[ $OPENMW_BUILD_RECASTNAVIGATION ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_RECASTNAVIGATION=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_MYGUI ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_MYGUI=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_OSG ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_OSG=OFF
+    )
+fi
+
+if [[ $OPENMW_BUILD_BULLET ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_BULLET=OFF
+    )
+fi
+
+if [[ $OPENMW_USE_SYSTEM_GLM ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DOPENMW_USE_SYSTEM_GLM=ON
     )
 fi
 
@@ -147,6 +205,12 @@ fi
 if [[ "${CUSTOM_CPACK_LABEL}" ]]; then
     CMAKE_CONF_OPTS+=(
         -DCUSTOM_CPACK_LABEL="${CUSTOM_CPACK_LABEL}"
+    )
+fi
+
+if [[ "${GENERATOR}" ]]; then
+    CMAKE_CONF_OPTS+=(
+        -G "${GENERATOR}"
     )
 fi
 
