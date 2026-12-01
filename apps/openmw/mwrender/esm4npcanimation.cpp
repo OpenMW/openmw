@@ -1,5 +1,7 @@
 #include "esm4npcanimation.hpp"
 
+#include <algorithm>
+
 #include <components/esm4/loadarma.hpp>
 #include <components/esm4/loadarmo.hpp>
 #include <components/esm4/loadclot.hpp>
@@ -32,8 +34,8 @@ namespace MWRender
         };
         const auto addParts = [&](const std::vector<ESM4::Race::BodyPart>& parts) {
             for (const ESM4::Race::BodyPart& part : parts)
-                if (!part.mesh.empty())
-                    modelPaths.insert(getMeshPath(part.mesh));
+                if (!part.mMesh.empty())
+                    modelPaths.insert(getMeshPath(part.mMesh));
         };
 
         for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
@@ -120,13 +122,13 @@ namespace MWRender
             // FO3 and FNV's 4th body part is the upper body texture
             if (i == 3 && (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV))
                 continue;
-            insertPart(bodyParts[i].mesh);
+            insertPart(bodyParts[i].mMesh);
         }
 
         // Oblivion genders share head parts, but later games have female-specific
         const bool femaleHead = isFemale && !race->mHeadPartsFemale.empty();
         for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race->mHeadPartsFemale : race->mHeadParts))
-            insertPart(bodyPart.mesh);
+            insertPart(bodyPart.mMesh);
         if (!traits.mHair.isZeroOrUnset())
         {
             const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
@@ -171,8 +173,12 @@ namespace MWRender
         std::vector<const ESM4::ArmorAddon*> armorAddons;
 
         auto findArmorAddons = [&](const ESM4::Armor* armor) {
-            for (ESM::FormId armaId : armor->mAddOns)
+            std::vector<std::pair<const ESM4::Armor::AddonRef*, const ESM4::ArmorAddon*>> compatibleAddons;
+
+            // Reduce to the subset of compatible addons
+            for (const ESM4::Armor::AddonRef& ref : armor->mAddonRefs)
             {
+                const ESM::FormId armaId = ref.mId;
                 if (armaId.isZeroOrUnset())
                     continue;
                 const ESM4::ArmorAddon* arma = store->get<ESM4::ArmorAddon>().search(armaId);
@@ -186,8 +192,32 @@ namespace MWRender
                     if (r == traits.mRace)
                         compatibleRace = true;
                 if (compatibleRace)
-                    armorAddons.push_back(arma);
+                    compatibleAddons.emplace_back(&ref, arma);
             }
+
+            // FIXME: If the armor has an object mod, use its addon index instead of the
+            // base index. There are armors that have a base of 0 and no group 0, so they
+            // won't be shown until we get the index from a future OMOD record loader.
+            const std::uint16_t targetIndex = armor->mBaseAddonIndex;
+            std::uint16_t activeGroup = 0;
+            if (targetIndex > 0)
+            {
+                for (const auto& [ref, arma] : compatibleAddons)
+                {
+                    if (ref->mIndex == targetIndex)
+                    {
+                        activeGroup = targetIndex;
+                        break;
+                    }
+                    if (ref->mIndex < targetIndex && ref->mIndex > activeGroup)
+                        activeGroup = ref->mIndex;
+                }
+            }
+
+            // Find addons for group 0 and the active group, if any
+            for (const auto& [ref, arma] : compatibleAddons)
+                if (ref->mIndex == 0 || ref->mIndex == activeGroup)
+                    armorAddons.push_back(arma);
         };
 
         for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))

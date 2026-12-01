@@ -37,6 +37,7 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
     mExtraFlags2 = 0;
     mData = 0;
     mType = 0;
@@ -102,9 +103,51 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
             case ESM::fourCC("PNAM"):
                 reader.get(mType);
                 break;
+            case ESM::fourCC("MODS"):
+            {
+                switch (mGameFormat)
+                {
+                    case ESM::GameFormat::FO3:
+                    case ESM::GameFormat::FNV:
+                    case ESM::GameFormat::TES5:
+                    {
+                        // Texture swaps
+                        constexpr std::uint32_t swapTail = sizeof(std::uint32_t) * 2; // set + index
+                        std::uint32_t remaining = subHdr.dataSize;
+                        std::uint32_t count = 0;
+                        if (remaining >= sizeof(count))
+                        {
+                            reader.get(count);
+                            remaining -= sizeof(count);
+                        }
+                        for (std::uint32_t i = 0; i < count && remaining >= sizeof(std::uint32_t); ++i)
+                        {
+                            std::uint32_t size;
+                            reader.get(size);
+                            remaining -= sizeof(size);
+                            if (remaining < swapTail || size > remaining - swapTail)
+                                break;
+
+                            TextureSwap& swap = mTextureSwaps.emplace_back();
+                            swap.mShape.resize(size);
+                            reader.get(swap.mShape.data(), size);
+                            reader.getFormId(swap.mTextureSet);
+                            reader.get(swap.mIndex);
+                            remaining -= size + swapTail;
+                        }
+                        if (remaining > 0)
+                            reader.skipSubRecordData(remaining);
+                        break;
+                    }
+                    case ESM::GameFormat::FO4: // FIXME: Material swaps
+                    default:
+                        reader.skipSubRecordData();
+                        break;
+                }
+                break;
+            }
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
-            case ESM::fourCC("MODS"):
             case ESM::fourCC("MODF"):
             case ESM::fourCC("ENLM"):
             case ESM::fourCC("XFLG"):

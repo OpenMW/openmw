@@ -33,6 +33,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
 namespace ESM4
@@ -44,6 +45,7 @@ namespace ESM4
     {
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
         std::uint64_t mExtraFlags2;
 
         std::string mEditorId;
@@ -73,6 +75,14 @@ namespace ESM4
         };
 
         std::vector<ESM::FormId> mExtraParts;
+
+        struct TextureSwap // FO3, FNV, TES5
+        {
+            std::string mShape; // target shape e.g. BeardGoatee:0
+            ESM::FormId mTextureSet; // new texture set
+            std::int32_t mIndex; // index in the model
+        };
+        std::vector<TextureSwap> mTextureSwaps;
 
         std::array<std::string, 3> mTriFile;
         ESM::FormId mBaseTexture;
