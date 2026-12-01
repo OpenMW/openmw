@@ -215,6 +215,8 @@ PushToCoverityBranch:
     - if: $CI_PROJECT_ID != "7107382"
       when: never
     - if: $CI_COMMIT_REF_NAME == "master"
+  variables:
+    GIT_DEPTH: "0"
   script:
     - git push $CI_REPOSITORY_URL HEAD:coverity
 
