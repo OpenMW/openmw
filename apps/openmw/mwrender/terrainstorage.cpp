@@ -1,9 +1,12 @@
 #include "terrainstorage.hpp"
 
+#include <components/bgsm/file.hpp>
+#include <components/debug/debuglog.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm4/loadltex.hpp>
 #include <components/esm4/loadtxst.hpp>
 #include <components/esm4/loadwrld.hpp>
+#include <components/resource/bgsmfilemanager.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwworld/esmstore.hpp"
@@ -125,5 +128,18 @@ namespace MWRender
     {
         const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
         return esmStore.get<ESM4::TextureSet>().search(txstId);
+    }
+
+    Bgsm::MaterialFilePtr TerrainStorage::getEsm4Material(VFS::Path::NormalizedView path) const
+    {
+        try
+        {
+            return mResourceSystem->getBgsmFileManager()->get(path);
+        }
+        catch (const std::exception& e)
+        {
+            Log(Debug::Warning) << "Failed to load material: " << e.what();
+            return nullptr;
+        }
     }
 }
