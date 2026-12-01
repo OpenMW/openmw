@@ -155,9 +155,6 @@ namespace SDLUtil
     void SDLCursorManager::_createCursorFromResource(std::string_view name, double rotDegrees, osg::Image* image,
         int hotspotX, int hotspotY, int cursorWidth, int cursorHeight)
     {
-        if (mCursorMap.find(name) != mCursorMap.end())
-            return;
-
         try
         {
             auto surface = decompress(image, rotDegrees, cursorWidth, cursorHeight);
@@ -167,7 +164,25 @@ namespace SDLUtil
             if (curs == nullptr)
                 throw std::runtime_error(std::string("Failed to create cursor: ") + SDL_GetError());
 
-            mCursorMap.emplace(name, curs);
+            auto [it, inserted] = mCursorMap.try_emplace(std::string(name), curs);
+            SDL_Cursor* previous = nullptr;
+            if (!inserted)
+            {
+                previous = it->second;
+                it->second = curs;
+            }
+
+            // This refreshes the selected cursor including when it uses the arrow fallback
+            // Essentially, this protects from when the current cursor (e.g. in a Lua UI pointer prop)
+            // is defined as some name but isn't actually a registered cursor, but then at some arbitrary
+            // point "arrow" (the default cursor) is overridden - it needs to be refreshed with _setGUICursor
+            // in that instance.
+            if (mCurrentCursor == name || (name == "arrow" && mCursorMap.find(mCurrentCursor) == mCursorMap.end()))
+                _setGUICursor(mCurrentCursor);
+
+            // Always free the previous cursor if it exists
+            if (previous)
+                SDL_FreeCursor(previous);
         }
         catch (std::exception& e)
         {

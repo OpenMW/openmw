@@ -174,7 +174,7 @@ namespace MWLua
 
         api["create"]
             = [luaManager = context.mLuaManager, menu](const sol::table& layout, sol::optional<sol::table> options) {
-                  auto element = LuaUi::Element::make(layout, menu, options);
+                  auto element = LuaUi::Element::make(layout, menu, options, luaManager->uiResourceManager());
                   luaManager->addAction([element] { element->create(); }, "Create UI");
                   return element;
               };
@@ -331,6 +331,7 @@ namespace MWLua
 
         api["cursor"] = [luaManager = context.mLuaManager, menu](const sol::table& options) {
             LuaUi::CursorData data;
+            data.mName = options.get_or("name", std::string());
             sol::object path = LuaUtil::getFieldOrNil(options, "path");
             if (path.is<std::string>())
                 data.mPath = VFS::Path::Normalized(path.as<std::string>());
@@ -366,22 +367,31 @@ namespace MWLua
 
             auto cursor = luaManager->uiResourceManager()->registerCursor(std::move(data));
             luaManager->addAction([cursor] {
-                MWBase::Environment::get().getWindowManager()->createLuaCursor(cursor->mName,
+                MWBase::Environment::get().getWindowManager()->createLuaCursor(cursor->resourceName(),
                     std::string(cursor->mPath), static_cast<int>(cursor->mSize.x), static_cast<int>(cursor->mSize.y),
                     static_cast<int>(cursor->mHotspot.x), static_cast<int>(cursor->mHotspot.y),
                     -cursor->mRotation * 180.0 / std::numbers::pi);
+                auto updateCursors = [](LuaUi::Element* element) {
+                    if (element->mRoot)
+                        element->mRoot->updateCursors();
+                };
+                LuaUi::Element::forEach(true, updateCursors);
+                LuaUi::Element::forEach(false, updateCursors);
+                LuaUi::WidgetExtension::refreshCursor();
             });
             return cursor;
         };
 
-        api["setCursor"] = [luaManager = context.mLuaManager](
-                               sol::optional<std::shared_ptr<LuaUi::CursorResource>> cursor) {
-            luaManager->addAction([cursor = std::move(cursor)] {
-                MWBase::Environment::get().getWindowManager()->setLuaCursorOverride(cursor ? (*cursor)->mName : "");
-            });
-        };
-        api["getCursor"] = [luaManager = context.mLuaManager, windowManager]() {
-            return luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
+        api["setCursor"]
+            = [luaManager = context.mLuaManager](sol::optional<std::shared_ptr<LuaUi::CursorResource>> cursor) {
+                  luaManager->addAction([cursor = std::move(cursor)] {
+                      MWBase::Environment::get().getWindowManager()->setLuaCursorOverride(
+                          cursor ? (*cursor)->resourceName() : "");
+                  });
+              };
+        api["getCursor"] = [luaManager = context.mLuaManager, windowManager, menu]() {
+            auto cursor = luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
+            return cursor && (!menu || cursor->mPersistent) ? cursor : nullptr;
         };
 
         api["screenSize"] = []() {
@@ -469,9 +479,11 @@ namespace MWLua
                 = sol::readonly_property([](const LuaUi::TextureResource& resource) { return resource.mSize; });
 
             auto cursorResource = context.sol().new_usertype<LuaUi::CursorResource>("CursorResource");
-            cursorResource[sol::meta_function::to_string] = [](const LuaUi::CursorResource& resource) {
-                return "CursorResource[" + resource.mPath.value() + "]";
-            };
+            cursorResource[sol::meta_function::equal_to] = &LuaUi::CursorResource::operator==;
+            cursorResource[sol::meta_function::to_string]
+                = [](const LuaUi::CursorResource& resource) { return "CursorResource[" + resource.mName + "]"; };
+            cursorResource["name"] = sol::readonly_property(
+                [](const LuaUi::CursorResource& resource) -> std::string_view { return resource.mName; });
             cursorResource["path"] = sol::readonly_property(
                 [](const LuaUi::CursorResource& resource) -> std::string_view { return resource.mPath; });
             cursorResource["size"]

@@ -18,6 +18,7 @@ file(GLOB UNITTEST_SRC_FILES
     lua/testserialization.cpp
     lua/teststorage.cpp
     lua/testuicontent.cpp
+    lua/testuiresources.cpp
     lua/testutilpackage.cpp
     lua/testyaml.cpp
 
