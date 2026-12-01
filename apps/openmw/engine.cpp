@@ -979,8 +979,8 @@ void OMW::Engine::prepareEngine()
     mVFS = std::make_unique<VFS::Manager>();
 
     StartupScreen(*mViewer, mWindow, mResDir).showWhile([&](Loading::Listener& listener) {
-        VFS::registerArchives(
-            mVFS.get(), mFileCollections, mArchives, true, &mEncoder.get()->getStatelessEncoder(), &listener);
+        VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
+            &mEncoder.get()->getStatelessEncoder(), &listener);
     });
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(

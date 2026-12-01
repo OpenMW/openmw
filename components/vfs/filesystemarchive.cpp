@@ -1,5 +1,6 @@
 #include "filesystemarchive.hpp"
 
+#include <algorithm>
 #include <filesystem>
 
 #include "pathutil.hpp"
@@ -8,11 +9,26 @@
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/misc/strings/algorithm.hpp>
 
 namespace VFS
 {
+    namespace
+    {
+        bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<std::string>& ignoredNames)
+        {
+            const std::string name = Files::pathToUnicodeString(entry.path().filename());
+            return std::ranges::any_of(ignoredNames, [&](std::string_view ignoredName) {
+                const bool directory = ignoredName.ends_with('/');
+                if (directory)
+                    ignoredName.remove_suffix(1);
+                return Misc::StringUtils::ciEqual(name, ignoredName) && entry.is_directory() == directory;
+            });
+        }
+    }
 
-    FileSystemArchive::FileSystemArchive(const std::filesystem::path& path, Loading::Listener* listener)
+    FileSystemArchive::FileSystemArchive(
+        const std::filesystem::path& path, const std::vector<std::string>& ignoredNames, Loading::Listener* listener)
         : mPath(path)
     {
         const auto str = mPath.u8string();
@@ -28,7 +44,12 @@ namespace VFS
         {
             const std::filesystem::directory_entry& entry = *it;
 
-            if (!entry.is_directory())
+            if (isIgnored(entry, ignoredNames))
+            {
+                Log(Debug::Verbose) << "Ignoring " << entry.path();
+                it.disable_recursion_pending();
+            }
+            else if (!entry.is_directory())
             {
                 const std::filesystem::path& filePath = entry.path();
                 const std::string proper = Files::pathToUnicodeString(filePath);

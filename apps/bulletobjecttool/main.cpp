@@ -21,6 +21,7 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/resource/sptfilemanager.hpp>
 #include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/version/version.hpp>
 #include <components/vfs/manager.hpp>
@@ -156,9 +157,10 @@ namespace
 
         VFS::Manager vfs;
 
-        VFS::registerArchives(&vfs, fileCollections, archives, true, &encoder.getStatelessEncoder());
-
         Settings::Manager::load(config);
+
+        VFS::registerArchives(&vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames,
+            &encoder.getStatelessEncoder());
 
         ESM::ReadersCache readers;
         EsmLoader::Query query;

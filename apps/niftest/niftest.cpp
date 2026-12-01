@@ -122,7 +122,7 @@ std::unique_ptr<VFS::Archive> makeArchive(const std::filesystem::path& path)
     if (isBSA(path))
         return VFS::makeBsaArchive(path, nullptr);
     if (std::filesystem::is_directory(path))
-        return std::make_unique<VFS::FileSystemArchive>(path);
+        return std::make_unique<VFS::FileSystemArchive>(path, std::vector<std::string>());
     return nullptr;
 }
 
