@@ -42,7 +42,7 @@
 -- @function [parent=#ui] setCursor
 -- @param #CursorResource cursor
 
---- Return the currently displayed Lua cursor resource, or `nil` when a native engine-controlled cursor is displayed.
+--- Return the currently displayed Lua cursor resource in this Lua context, including MENU cursors in PLAYER scripts, or `nil` when a native cursor or a PLAYER cursor in MENU scripts is displayed.
 -- @function [parent=#ui] getCursor
 -- @return #CursorResource cursor
 
@@ -388,7 +388,13 @@
 
 ---
 -- Register a hardware cursor backed by a texture in the virtual filesystem. Use the result as a widget's `props.cursor`, or pass it to @{#(ui).setCursor} to override all widget cursors.
--- Repeated calls with the same options will return the same CursorResource if it already has been registered.
+-- Registering the same name again replaces the cursor in the current Lua context (MENU or PLAYER), including for existing widgets and overrides.
+-- Cursor resources compare equal when their names and Lua contexts match.
+-- MENU cursors are also available to PLAYER layouts by name, unless overridden by a PLAYER registration.
+-- MENU cursors persist when starting a new game or loading a saved game; PLAYER cursors are cleared.
+-- A full Lua reload clears both contexts and reruns the MENU scripts to register their cursors again.
+-- OpenMW registers `arrow`, `hresize`, `vresize`, `dresize`, `dresize2`, and `drop_ground` in the MENU context.
+-- A widget's string `props.pointer` can refer to a registered cursor by name, with MENU registrations as a fallback in PLAYER layouts.
 -- @function [parent=#ui] cursor
 -- @param #CursorResourceOptions options
 -- @return #CursorResource
@@ -396,6 +402,7 @@
 -- local ui = require('openmw.ui')
 -- local vector2 = require('openmw.util').vector2
 -- local hand = ui.cursor {
+--     name = 'my_mod_hand',
 --     path = 'textures/my_mod/hand.dds',
 --     size = vector2(32, 32),
 --     hotspot = vector2(2, 1),
@@ -408,6 +415,7 @@
 
 --- A hardware cursor ready to be used by Lua UI widgets.
 -- @type CursorResource
+-- @field #string name Registered name of the cursor (read-only)
 -- @field #string path Path to the texture file
 -- @field openmw.util#Vector2 size Cursor size in pixels
 -- @field openmw.util#Vector2 hotspot Position in pixels within the cursor texture that tracks the mouse pointer
@@ -415,6 +423,7 @@
 
 --- Table with arguments passed to ui.cursor.
 -- @type CursorResourceOptions
+-- @field #string name Name to register in the current Lua context. Optional; a unique name is generated when omitted or empty
 -- @field #string path Path to the cursor texture file. Required
 -- @field openmw.util#Vector2 size Size of the cursor in pixels, at most 128 by 128. Required
 -- @field openmw.util#Vector2 hotspot Position in pixels within the cursor texture that tracks the mouse pointer. Required

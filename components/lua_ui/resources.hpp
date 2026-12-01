@@ -10,6 +10,7 @@
 
 #include <osg/Vec2f>
 
+#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace VFS
@@ -37,51 +38,22 @@ namespace LuaUi
         double mRotation = 0;
         std::string mName;
         bool mPersistent = false;
+
+        bool operator==(const CursorData& other) const
+        {
+            return mName == other.mName && mPersistent == other.mPersistent;
+        }
+
+        static std::string resourceName(std::string_view name, bool menu)
+        {
+            // MyGUI and SDL share a namespace, whereas Lua cursor names belong to MENU or PLAYER.
+            return std::string(menu ? "lua_menu_cursor_" : "lua_game_cursor_") + std::string(name);
+        }
+
+        std::string resourceName() const { return resourceName(mName, mPersistent); }
     };
 
     using CursorResource = CursorData;
-
-    struct CursorKey
-    {
-        VFS::Path::Normalized mPath;
-        int mWidth;
-        int mHeight;
-        int mHotspotX;
-        int mHotspotY;
-        double mRotation;
-        bool mPersistent;
-
-        explicit CursorKey(const CursorData& data)
-            : mPath(data.mPath)
-            , mWidth(static_cast<int>(data.mSize.x()))
-            , mHeight(static_cast<int>(data.mSize.y()))
-            , mHotspotX(static_cast<int>(data.mHotspot.x()))
-            , mHotspotY(static_cast<int>(data.mHotspot.y()))
-            , mRotation(data.mRotation)
-            , mPersistent(data.mPersistent)
-        {
-        }
-
-        bool operator==(const CursorKey&) const = default;
-    };
-
-    struct CursorKeyHash
-    {
-        std::size_t operator()(const CursorKey& key) const
-        {
-            std::size_t result = VFS::Path::Hash{}(key.mPath);
-            auto combine = [&result](auto value) {
-                result ^= std::hash<decltype(value)>{}(value) + 0x9e3779b9 + (result << 6) + (result >> 2);
-            };
-            combine(key.mWidth);
-            combine(key.mHeight);
-            combine(key.mHotspotX);
-            combine(key.mHotspotY);
-            combine(key.mRotation);
-            combine(key.mPersistent);
-            return result;
-        }
-    };
 
     class ResourceManager
     {
@@ -95,12 +67,14 @@ namespace LuaUi
 
         std::shared_ptr<CursorResource> registerCursor(CursorData data)
         {
-            CursorKey key(data);
-            if (auto it = mCursors.find(key); it != mCursors.end())
-                return it->second;
-            data.mName = "lua_cursor_" + std::to_string(++mNextCursorId);
+            if (data.mName.empty())
+            {
+                do
+                    data.mName = "lua_cursor_" + std::to_string(++mNextCursorId);
+                while (findCursor(data.mName, false));
+            }
             auto cursor = std::make_shared<CursorResource>(std::move(data));
-            mCursors.emplace(std::move(key), cursor);
+            mCursors.insert_or_assign(cursor->resourceName(), cursor);
             return cursor;
         }
 
@@ -109,7 +83,7 @@ namespace LuaUi
             std::vector<std::string> result;
             result.reserve(mCursors.size());
             for (const auto& [_, cursor] : mCursors)
-                result.push_back(cursor->mName);
+                result.push_back(cursor->resourceName());
             return result;
         }
 
@@ -119,19 +93,26 @@ namespace LuaUi
             for (const auto& [_, cursor] : mCursors)
             {
                 if (!cursor->mPersistent)
-                    result.push_back(cursor->mName);
+                    result.push_back(cursor->resourceName());
             }
             return result;
         }
 
         std::shared_ptr<CursorResource> findCursor(std::string_view name) const
         {
-            for (const auto& [_, cursor] : mCursors)
+            if (auto it = mCursors.find(name); it != mCursors.end())
+                return it->second;
+            return nullptr;
+        }
+
+        std::shared_ptr<CursorResource> findCursor(std::string_view name, bool menu) const
+        {
+            if (!menu)
             {
-                if (cursor->mName == name)
+                if (auto cursor = findCursor(CursorResource::resourceName(name, false)))
                     return cursor;
             }
-            return nullptr;
+            return findCursor(CursorResource::resourceName(name, true));
         }
 
         void clear()
@@ -148,7 +129,8 @@ namespace LuaUi
 
     private:
         using TextureResources = std::vector<std::shared_ptr<TextureResource>>;
-        using CursorResources = std::unordered_map<CursorKey, std::shared_ptr<CursorResource>, CursorKeyHash>;
+        using CursorResources = std::unordered_map<std::string, std::shared_ptr<CursorResource>,
+            Misc::StringUtils::StringHash, std::equal_to<>>;
         std::unordered_map<VFS::Path::Normalized, TextureResources, VFS::Path::Hash> mTextures;
         CursorResources mCursors;
         std::size_t mNextCursorId = 0;

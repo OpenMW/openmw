@@ -51,6 +51,12 @@ Properties
   * - cursor
     - `CursorResource <../openmw_ui.html##(CursorResource)>`_
     - Sets the cursor to be displayed when hovering over this widget.
+      Takes precedence over ``pointer`` when both are set.
+  * - pointer
+    - string
+    - The name of a registered ``ui.cursor``, displayed when hovering over this widget.
+      PLAYER layouts use a PLAYER registration when available, otherwise the MENU registration. If neither ``cursor`` nor ``pointer`` is set,
+      the cursor is inherited from the parent widget.
   * - text
     - string ('')
     - The text to display.
