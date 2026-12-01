@@ -131,9 +131,8 @@ macro (openmw_add_executable target)
 
     add_executable(${target} ${OMW_ADD_EXE_WIN32_VALUE} ${OMW_ADD_EXE_MACOSX_BUNDLE_VALUE} ${OMW_ADD_EXE_EXCLUDE_FROM_ALL_VALUE} ${OMW_ADD_EXE_UNPARSED_ARGUMENTS})
 
-    if (MSVC)
-        set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
-    endif (MSVC)
+    # can't use CMAKE_VS_DEBUGGER_WORKING_DIRECTORY because https://discourse.cmake.org/t/using-target-specific-generator-expressions-in-global-cmake-variables/8886
+    set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
 endmacro (openmw_add_executable)
 
 macro (openmw_add_qt_executable target)
@@ -156,13 +155,11 @@ macro (openmw_add_qt_executable target)
 
     qt_add_executable(${target} ${OMW_ADD_EXE_WIN32_VALUE} ${OMW_ADD_EXE_MACOSX_BUNDLE_VALUE} ${OMW_ADD_EXE_EXCLUDE_FROM_ALL_VALUE} ${OMW_ADD_EXE_UNPARSED_ARGUMENTS})
 
-    if (MSVC)
-        set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
-    endif (MSVC)
+    set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
 endmacro (openmw_add_qt_executable)
 
 function (generate_deploy_script_for_qt_app target)
-    if (UNIX AND NOT APPLE AND OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
+    if (LINUX AND OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
         if (Qt6Core_VERSION VERSION_LESS 6.10)
             message(FATAL_ERROR "Deployment of Qt on Linux requires at least 6.10 (for the INCLUDE_PLUGINS argument)")
         endif ()

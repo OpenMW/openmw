@@ -251,18 +251,11 @@ if (WIN32)
 endif()
 
 if (NOT APPLE AND BUILD_OPENCS)
-    install(TARGETS openmw-cs ${runtime_dependency_arguments})
+    install(TARGETS openmw-cs RUNTIME_DEPENDENCY_SET openmw-dependencies)
     INSTALL(FILES "$<TARGET_FILE_DIR:openmw-cs>/defaults-cs.bin" DESTINATION "${CMAKE_INSTALL_SYSCONFDIR}")
 
     generate_deploy_script_for_qt_app(openmw-cs)
 endif()
-
-if (MSVC)
-    # Debug version needs increased number of sections beyond 2^16
-    if (CMAKE_CL_64)
-        set (CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /bigobj")
-    endif (CMAKE_CL_64)
-endif (MSVC)
 
 if(APPLE AND BUILD_OPENCS)
     INSTALL(TARGETS openmw-cs BUNDLE DESTINATION "." COMPONENT Bundle)

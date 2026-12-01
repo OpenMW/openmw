@@ -1,16 +1,11 @@
-cmake_minimum_required(VERSION 3.16.0)
-
-#  set the timestamps of extracted contents to the time of extraction
-# remove if cmake version is >= 3.24
-if(POLICY CMP0135)
-    cmake_policy(SET CMP0135 NEW)
-endif()
+cmake_minimum_required(VERSION 3.28.0)
 
 project(OpenMW)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(OPENMW_GL4ES_MANUAL_INIT "Manually initialize gl4es. This is more reliable on platforms without a windowing system. Requires gl4es to be configured with -DNOEGL=ON -DNO_LOADER=ON -DNO_INIT_CONSTRUCTOR=ON." OFF)
 if(OPENMW_GL4ES_MANUAL_INIT)
@@ -27,15 +22,6 @@ endif ()
 
 option(DEPLOY_QT_TRANSLATIONS "Deploy standard Qt translations to resources folder. Needed when OpenMW applications are deployed with Qt libraries" ${DEPLOY_QT_TRANSLATIONS_DEFAULT})
 option(OPENMW_DEPLOY_RUNTIME_DEPENDENCIES "Deploy runtime dependency libraries. Needed when not relying on a system-wide insallation of these libraries existing" ${deploy_runtime_dependencies_default})
-
-set(runtime_dependency_arguments)
-if (OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
-    if (CMAKE_VERSION VERSION_LESS 3.21)
-        message(FATAL_ERROR "OPENMW_DEPLOY_RUNTIME_DEPENDENCIES requires at least CMake 3.21")
-    endif()
-    # when the version check is made obsolete, we can just pass this whether or not we're using it
-    set(runtime_dependency_arguments RUNTIME_DEPENDENCY_SET openmw-dependencies)
-endif ()
 
 # Apps and tools
 option(BUILD_OPENMW             "Build OpenMW" ON)
@@ -129,7 +115,6 @@ endif(EXISTS ${PROJECT_SOURCE_DIR}/.git)
 
 # Macros
 include(OpenMWMacros)
-include(WholeArchive)
 include(escape_regex_control_characters)
 
 # doxygen main page
@@ -207,6 +192,8 @@ if (CMAKE_GENERATOR MATCHES "Visual Studio")
             "UseMultiToolTask=true"
         )
     endif()
+
+    add_compile_options("$<$<NOT:$<BOOL:$<TARGET_PROPERTY:VS_NO_COMPILE_BATCHING>>>:/MP>")
 endif()
 
 if ((NOT CMAKE_GENERATOR MATCHES "Visual Studio") OR ("UseMultiToolTask=true" IN_LIST CMAKE_VS_GLOBALS))
@@ -216,11 +203,6 @@ if ((NOT CMAKE_GENERATOR MATCHES "Visual Studio") OR ("UseMultiToolTask=true" IN
 endif()
 
 if (MSVC)
-    option(OPENMW_MP_BUILD "Build OpenMW with /MP flag" OFF)
-    if (OPENMW_MP_BUILD)
-        add_compile_options(/MP)
-    endif()
-
     # \bigobj is required:
     #  1) for OPENMW_UNITY_BUILD;
     #  2) to compile lua bindings in components, openmw and tests, because sol3 is heavily templated.
@@ -228,21 +210,21 @@ if (MSVC)
     # https://docs.microsoft.com/en-us/cpp/build/reference/bigobj-increase-number-of-sections-in-dot-obj-file
     add_compile_options(/bigobj)
 
-    add_compile_options(/Zc:__cplusplus)
+    add_compile_options(/Zc:__cplusplus /GR)
+
+    add_compile_options("/utf-8")
 
     if (CMAKE_CXX_COMPILER_LAUNCHER OR CMAKE_C_COMPILER_LAUNCHER OR OPENMW_MSBUILD_COMPILER_OVERRIDE)
         if ((CMAKE_CXX_COMPILER_LAUNCHER OR CMAKE_C_COMPILER_LAUNCHER) AND CMAKE_GENERATOR MATCHES "Visual Studio")
             message(STATUS "A compiler launcher was specified, but will be unused by the current generator (${CMAKE_GENERATOR})")
         else()
-            foreach (config_lower ${CMAKE_CONFIGURATION_TYPES})
-                string(TOUPPER "${config_lower}" config)
-                if (CMAKE_C_COMPILER_LAUNCHER STREQUAL "ccache" OR OPENMW_MSBUILD_COMPILER_OVERRIDE STREQUAL "ccache")
-                    string(REPLACE "/Zi" "/Z7" CMAKE_C_FLAGS_${config} "${CMAKE_C_FLAGS_${config}}")
-                endif()
-                if (CMAKE_CXX_COMPILER_LAUNCHER STREQUAL "ccache" OR OPENMW_MSBUILD_COMPILER_OVERRIDE STREQUAL "ccache")
-                    string(REPLACE "/Zi" "/Z7" CMAKE_CXX_FLAGS_${config} "${CMAKE_CXX_FLAGS_${config}}")
-                endif()
-            endforeach()
+            if (CMAKE_C_COMPILER_LAUNCHER STREQUAL "ccache" OR
+                CMAKE_CXX_COMPILER_LAUNCHER STREQUAL "ccache" OR
+                OPENMW_MSBUILD_COMPILER_OVERRIDE STREQUAL "ccache"
+                )
+                set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+                set(CMAKE_VS_NO_COMPILE_BATCHING ON)
+            endif()
         endif()
     endif()
 endif()
@@ -254,7 +236,7 @@ set(CMAKE_INSTALL_SYSCONFDIR "${CMAKE_INSTALL_SYSCONFDIR}/${SYSCONFDIR_SUFFIX}")
 set(CMAKE_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/${DATADIR_SUFFIX}")
 
 # Set up common paths
-if (UNIX AND NOT APPLE)
+if (LINUX)
     set(OPENMW_LOCAL_INSTALL_DEFAULT OFF)
 else()
     set(OPENMW_LOCAL_INSTALL_DEFAULT ON)
@@ -269,13 +251,12 @@ endif()
 
 # absorb our changes into CMAKE_INSTALL_FULL_whatever variables
 foreach(dir BINDIR SYSCONFDIR LIBDIR DATADIR)
-    # when we cmake_minimum_required 3.20, dir becomes an argument
-    GNUInstallDirs_get_absolute_install_dir(CMAKE_INSTALL_FULL_${dir} CMAKE_INSTALL_${dir})
+    GNUInstallDirs_get_absolute_install_dir(CMAKE_INSTALL_FULL_${dir} CMAKE_INSTALL_${dir} ${dir})
 endforeach()
 
 if (APPLE)
     set(OPENMW_RESOURCE_FILES "../Resources/resources")
-elseif(UNIX)
+elseif(LINUX)
     # Paths
     SET(ICONDIR "${CMAKE_INSTALL_DATAROOTDIR}/pixmaps" CACHE PATH "Set icon dir")
     SET(LICDIR "${CMAKE_INSTALL_DATAROOTDIR}/licenses/openmw" CACHE PATH "Sets the openmw license directory to a non-default location.")
@@ -285,14 +266,10 @@ elseif(UNIX)
         set(GLOBAL_CONFIG_PATH "${CMAKE_INSTALL_FULL_SYSCONFDIR}" CACHE PATH "Set absolute config dir path for Global installs. This is baked into the binaries, so MUST be set to the final install path at build time.")
         set(OPENMW_RESOURCE_FILES "${CMAKE_INSTALL_FULL_DATADIR}/resources" CACHE PATH "Set absolute resources dir path for Global installs. This is baked into openmw.cfg, so MUST be set to the final install path at build time.")
     endif ()
-endif(APPLE)
+endif()
 
 if (WIN32)
     option(USE_DEBUG_CONSOLE "Whether a console should be displayed if OpenMW isn't launched from the command line. Does not affect the Release configuration." ON)
-endif()
-
-if(MSVC)
-    add_compile_options("/utf-8")
 endif()
 
 # Dependencies
@@ -468,10 +445,7 @@ if (NOT WIN32 AND BUILD_WIZARD) # windows users can just run the morrowind insta
     set(OPENMW_USE_UNSHIELD TRUE)
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
-    find_package (Threads)
-endif()
+find_package(Threads)
 
 # Look for stdint.h
 include(CheckIncludeFile)
@@ -584,7 +558,6 @@ set(SOL_CONFIG_DIR ${OpenMW_SOURCE_DIR}/extern/sol_config)
 include_directories(
     BEFORE SYSTEM
     ${MyGUI_INCLUDE_DIRS}
-    ${OPENAL_INCLUDE_DIR}
     ${OPENGL_INCLUDE_DIR}
     ${BULLET_INCLUDE_DIRS}
     ${LUA_INCLUDE_DIR}
@@ -676,9 +649,6 @@ if(OPENMW_LTO_BUILD)
         set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
     else()
         message(WARNING "Requested option OPENMW_LTO_BUILD not supported by this compiler: ${HAVE_IPO_OUTPUT}")
-        if(MSVC)
-            message(STATUS "Note: Flags used to be set manually for this setting with MSVC. We now rely on CMake for this. Upgrade CMake to at least 3.13 to re-enable this setting.")
-        endif()
     endif()
 endif()
 
@@ -687,14 +657,9 @@ if (APPLE)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -stdlib=libc++")
 endif()
 
-if (OPENMW_LOCAL_INSTALL AND UNIX AND NOT APPLE)
-    if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.20)
-        # file(RELATIVE_PATH ...) can't handle pure lexical relativity, but cmake_path only came with 3.20.0
-        cmake_path(RELATIVE_PATH CMAKE_INSTALL_LIBDIR BASE_DIRECTORY "${CMAKE_INSTALL_BINDIR}" OUTPUT_VARIABLE origin_relative_libdir)
-        set(CMAKE_INSTALL_RPATH "$ORIGIN/${origin_relative_libdir}")
-    else()
-        message(WARNING "CMake is too old to work out how to adjust RPATH, please do so manually or update to something newer than 2017.")
-    endif()
+if (OPENMW_LOCAL_INSTALL AND LINUX)
+    cmake_path(RELATIVE_PATH CMAKE_INSTALL_LIBDIR BASE_DIRECTORY "${CMAKE_INSTALL_BINDIR}" OUTPUT_VARIABLE origin_relative_libdir)
+    set(CMAKE_INSTALL_RPATH "$ORIGIN/${origin_relative_libdir}")
 endif()
 
 # Extern
@@ -706,7 +671,7 @@ if (BUILD_OPENCS OR BUILD_OPENCS_TESTS)
     add_subdirectory (extern/osgQt)
 endif()
 
-if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+if (CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     add_compile_options("/W4")
 
     set(WARNINGS_DISABLE
@@ -727,10 +692,6 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT
     foreach(d ${WARNINGS_EXTRA})
         add_compile_options("/w1${d}")
     endforeach(d)
-
-    if(OPENMW_MSVC_WERROR)
-        add_compile_options("/WX")
-    endif()
 else ()
     add_compile_options("-Wall" "-Wextra" "-Wundef" "-Wextra-semi" "-Wno-unused-parameter" "-pedantic" "-Wno-long-long" "-Wnon-virtual-dtor" "-Wunused" "-Wshadow")
 
@@ -862,7 +823,7 @@ if(APPLE)
     set(CUSTOM_CPACK_OS_NAME "macOS")
 elseif(WIN32)
     set(CUSTOM_CPACK_OS_NAME "Windows")
-elseif(UNIX)
+elseif(LINUX)
     set(CUSTOM_CPACK_OS_NAME "Linux")
 else()
     set(CUSTOM_CPACK_OS_NAME "${CMAKE_SYSTEM_NAME}")
@@ -879,7 +840,7 @@ endif()
 set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${_custom_cpack_label}-${CUSTOM_CPACK_OS_NAME}-${CUSTOM_CPACK_ARCHITECTURE}")
 
 if (NOT APPLE AND OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
-    if (UNIX)
+    if (LINUX)
         set(pre_exclude_regexes
             ^libopenal.so.*
         )
@@ -918,9 +879,6 @@ endif ()
 
 # Apple bundling
 if (APPLE)
-    if(CMAKE_VERSION VERSION_LESS 3.19)
-        message(FATAL_ERROR "macOS packaging requires CMake 3.19 or higher to sign macOS app bundles.")
-    endif()
     if(CMAKE_OSX_ARCHITECTURES AND NOT (CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64" OR CMAKE_OSX_ARCHITECTURES STREQUAL "arm64"))
         message(FATAL_ERROR "Only x86_64 OR arm64 is accepted for CMAKE_OSX_ARCHITECTURES")
     endif()

@@ -124,11 +124,6 @@ if (WIN32)
     target_sources(components-tests PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
-    target_link_libraries(components-tests ${CMAKE_THREAD_LIBS_INIT})
-endif()
-
 if (BUILD_WITH_CODE_COVERAGE)
     target_compile_options(components-tests PRIVATE --coverage)
     target_link_libraries(components-tests gcov)

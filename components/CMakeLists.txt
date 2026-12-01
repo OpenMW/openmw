@@ -327,7 +327,7 @@ add_component_dir (files
     istreamptr streamwithbuffer utils binarystream
     )
 
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+if(NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set_source_files_properties(files/configfileparser.cpp PROPERTIES COMPILE_FLAGS -Wno-shadow)
 endif()
 
@@ -607,6 +607,9 @@ if (APPLE)
 endif()
 
 target_link_libraries(components
+    # ensure flags like -pthreads are set if necessary
+    Threads::Threads
+
     # CMake's built-in OSG finder does not use pkgconfig, so we have to
     # manually ensure the order is correct for inter-library dependencies.
     # This only makes a difference with `-DOPENMW_USE_SYSTEM_OSG=ON -DOSG_STATIC=ON`.
@@ -678,11 +681,6 @@ if (WIN32)
     target_link_libraries(components shlwapi)
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
-    target_link_libraries(components ${CMAKE_THREAD_LIBS_INIT})
-endif()
-
 if (BUILD_WITH_CODE_COVERAGE)
     target_compile_options(components PRIVATE --coverage)
     target_link_libraries(components gcov)
@@ -698,27 +696,7 @@ target_compile_definitions(components PUBLIC
 )
 
 if(OSG_STATIC)
-    if(CMAKE_VERSION VERSION_LESS 3.24)
-        unset(_osg_plugins_static_files)
-        add_library(components_osg_plugins INTERFACE)
-        foreach(_plugin ${USED_OSG_PLUGINS})
-            string(TOUPPER ${_plugin} _plugin_uc)
-            if(OPENMW_USE_SYSTEM_OSG)
-                list(APPEND _osg_plugins_static_files ${${_plugin_uc}_LIBRARY})
-            else()
-                list(APPEND _osg_plugins_static_files $<TARGET_FILE:${${_plugin_uc}_LIBRARY}>)
-                target_link_libraries(components_osg_plugins INTERFACE $<TARGET_PROPERTY:${${_plugin_uc}_LIBRARY},LINK_LIBRARIES>)
-                add_dependencies(components_osg_plugins ${${_plugin_uc}_LIBRARY})
-            endif()
-        endforeach()
-        # We use --whole-archive because OSG plugins use registration.
-        get_whole_archive_options(_opts ${_osg_plugins_static_files})
-        target_link_options(components_osg_plugins INTERFACE ${_opts})
-        target_link_libraries(components components_osg_plugins)
-    else()
-        target_link_libraries(components "$<LINK_LIBRARY:WHOLE_ARCHIVE,${USED_OSG_PLUGINS}>")
-    endif()
-
+    target_link_libraries(components "$<LINK_LIBRARY:WHOLE_ARCHIVE,${USED_OSG_PLUGINS}>")
     target_link_libraries(components ${COLLADA_DOM_LIBRARIES})
 
     if(OPENMW_USE_SYSTEM_OSG)
