@@ -42,12 +42,12 @@ namespace MWLua
         void onViewportResized(int width, int height) { callEngineHandlers(mViewportResizedHandlers, width, height); }
 
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
-        void uiModeChanged(ObjectId arg, bool byLuaAction)
+        void uiModeChanged(ObjectId arg)
         {
             if (arg.isZeroOrUnset())
-                callEngineHandlers(mUiModeChanged, byLuaAction);
+                callEngineHandlers(mUiModeChanged);
             else
-                callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
+                callEngineHandlers(mUiModeChanged, LObject(arg));
         }
 
     private:
