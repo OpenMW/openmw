@@ -391,7 +391,7 @@ namespace MWLua
               };
         api["getCursor"] = [luaManager = context.mLuaManager, windowManager, menu]() {
             auto cursor = luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
-            return cursor && (!menu || cursor->mPersistent) ? cursor : nullptr;
+            return cursor && (!menu || cursor->mPersistent) ? std::move(cursor) : nullptr;
         };
 
         api["screenSize"] = []() {
