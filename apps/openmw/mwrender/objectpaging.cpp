@@ -84,6 +84,9 @@ namespace MWRender
         template <typename Record>
         VFS::Path::Normalized getEsm4Model(const Record& record)
         {
+            if (record == nullptr || MWClass::ESM4Impl::isFlaggedMarker(*record))
+                return {};
+            // TODO: There should be a better way to hide unflagged markers
             if (MWClass::ESM4Impl::isMarkerModel(record->mModel.getOriginal()))
                 return {};
             return record->mModel.getNormalized();
@@ -282,7 +285,7 @@ namespace MWRender
             void handleCallbacks(const osg::Node* node, osg::Node* cloned) const
             {
                 for (const osg::Callback* callback = node->getCullCallback(); callback != nullptr;
-                     callback = callback->getNestedCallback())
+                    callback = callback->getNestedCallback())
                 {
                     if (node->getCullCallback()->getNestedCallback())
                     {

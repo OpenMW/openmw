@@ -60,7 +60,13 @@ namespace MWClass
             return res;
         }
 
-        // TODO: Figure out a better way to find markers and LOD meshes
+        template <typename Record>
+        bool isFlaggedMarker(const Record& record)
+        {
+            if constexpr (requires { record.isFlaggedMarker(); })
+                return record.isFlaggedMarker();
+            return false;
+        }
         inline bool isMarkerModel(std::string_view model)
         {
             return Misc::StringUtils::ciStartsWith(model, "marker");
@@ -112,9 +118,11 @@ namespace MWClass
 
         VFS::Path::NormalizedView getModel(const MWWorld::ConstPtr& ptr) const override
         {
+            if (ptr.isEmpty() || ESM4Impl::isFlaggedMarker(*ptr.get<Record>()->mBase))
+                return {};
             const VFS::Path::NormalizedView model = getClassModel<Record>(ptr);
 
-            // TODO: There should be a better way to hide markers
+            // TODO: There should be a better way to hide unflagged markers
             if (ESM4Impl::isMarkerModel(model.value()) || ESM4Impl::isLodModel(model.value()))
                 return {};
 
