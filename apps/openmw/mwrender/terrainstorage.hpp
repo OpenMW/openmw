@@ -26,6 +26,7 @@ namespace MWRender
 
         const ESM4::LandTexture* getEsm4LandTexture(ESM::RefId ltexId) const override;
         const ESM4::TextureSet* getEsm4TextureSet(ESM::RefId txstId) const override;
+        Bgsm::MaterialFilePtr getEsm4Material(VFS::Path::NormalizedView path) const override;
 
         bool hasData(ESM::ExteriorCellLocation cellLocation) override;
 

@@ -7,6 +7,7 @@
 #include <osg/Image>
 #include <osg/Plane>
 
+#include <components/bgsm/file.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/util.hpp>
@@ -724,7 +725,7 @@ namespace ESMTerrain
                 return getLayerInfo(VFS::Path::join(landscape, ltex->mTextureFile)); // TES4
             }
             if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture))
-                return getTextureSetLayerInfo(*txst); // TES5
+                return getTextureSetLayerInfo(*txst); // FO3, FNV, TES5, FO4
             else
                 Log(Debug::Warning) << "TextureSet not found: " << ltex->mTexture.toString();
         }
@@ -735,16 +736,44 @@ namespace ESMTerrain
 
     Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)
     {
-        Terrain::LayerInfo info;
-
-        assert(!txst.mDiffuse.empty() && "getlayerInfo: empty diffuse map");
-
         constexpr VFS::Path::NormalizedView textures("textures");
 
-        info.mDiffuseMap = VFS::Path::join(textures, txst.mDiffuse);
+        Terrain::LayerInfo info;
 
-        if (!txst.mNormalMap.empty())
-            info.mNormalMap = VFS::Path::join(textures, txst.mNormalMap);
+        Bgsm::MaterialFilePtr material;
+        if (!txst.mMaterial.empty())
+            material = getEsm4Material(
+                Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS));
+
+        // FO4.exe takes the normal and diffuse maps from the material if it exists.
+        // It doesn't use the texture set's maps as a fallback when it has a material.
+        if (material)
+        {
+            if (material->mShaderType == Bgsm::ShaderType::Lighting)
+            {
+                const auto& bgsm = static_cast<const Bgsm::BGSMFile&>(*material);
+                if (!bgsm.mDiffuseMap.empty())
+                    info.mDiffuseMap = VFS::Path::join(textures, bgsm.mDiffuseMap);
+                if (!bgsm.mNormalMap.empty())
+                    info.mNormalMap = VFS::Path::join(textures, bgsm.mNormalMap);
+            }
+            else if (material->mShaderType == Bgsm::ShaderType::Effect)
+            {
+                // BGEM's diffuse maps are used, but not their normal maps.
+                const auto& bgem = static_cast<const Bgsm::BGEMFile&>(*material);
+                if (!bgem.mBaseMap.empty())
+                    info.mDiffuseMap = VFS::Path::join(textures, bgem.mBaseMap);
+            }
+        }
+        else
+        {
+            if (!txst.mDiffuse.empty())
+                info.mDiffuseMap = VFS::Path::join(textures, txst.mDiffuse);
+            if (!txst.mNormalMap.empty())
+                info.mNormalMap = VFS::Path::join(textures, txst.mNormalMap);
+        }
+        if (info.mDiffuseMap.empty())
+            Log(Debug::Warning) << "Texture set " << txst.mEditorId << " has no diffuse map";
 
         // FIXME: this flag indicates height info in alpha channel of normal map
         //        but the normal map alpha channel has specular info instead
