@@ -210,7 +210,7 @@ if (MSVC)
     # https://docs.microsoft.com/en-us/cpp/build/reference/bigobj-increase-number-of-sections-in-dot-obj-file
     add_compile_options(/bigobj)
 
-    add_compile_options(/Zc:__cplusplus /GR)
+    add_compile_options(/Zc:__cplusplus /Zc:inline /GR)
 
     add_compile_options("/utf-8")
 

@@ -1008,7 +1008,7 @@ Windows_Ninja_RelWithDebInfo_GroupOne:
       - deps
       - MSVC2022_64_Ninja/deps/Qt
     - key:
-        prefix: ninja-2022-RelWithDebInfo-GroupOne-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: ninja-2022-RelWithDebInfo-GroupOne-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
@@ -1030,7 +1030,7 @@ Windows_Ninja_RelWithDebInfo_GroupTwo:
       - deps
       - MSVC2022_64_Ninja/deps/Qt
     - key:
-        prefix: ninja-2022-RelWithDebInfo-GroupTwo-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: ninja-2022-RelWithDebInfo-GroupTwo-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
@@ -1114,14 +1114,14 @@ Windows_Ninja_CacheInit_RelWithDebInfo:
       - MSVC2022_64_Ninja/deps/Qt
       policy: push
     - key:
-        prefix: ninja-2022-RelWithDebInfo-GroupOne-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: ninja-2022-RelWithDebInfo-GroupOne-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
       - ccache
       policy: push
     - key:
-        prefix: ninja-2022-RelWithDebInfo-GroupTwo-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: ninja-2022-RelWithDebInfo-GroupTwo-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
@@ -1271,7 +1271,7 @@ Windows_MSBuild_RelWithDebInfo_GroupOne:
       - deps
       - MSVC2022_64/deps/Qt
     - key:
-        prefix: msbuild-2022-RelWithDebInfo-GroupOne-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: msbuild-2022-RelWithDebInfo-GroupOne-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
@@ -1293,7 +1293,7 @@ Windows_MSBuild_RelWithDebInfo_GroupTwo:
       - deps
       - MSVC2022_64/deps/Qt
     - key:
-        prefix: msbuild-2022-RelWithDebInfo-GroupTwo-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: msbuild-2022-RelWithDebInfo-GroupTwo-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
@@ -1339,14 +1339,14 @@ Windows_MSBuild_CacheInit_RelWithDebInfo:
       - MSVC2022_64/deps/Qt
       policy: push
     - key:
-        prefix: msbuild-2022-RelWithDebInfo-GroupOne-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: msbuild-2022-RelWithDebInfo-GroupOne-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
       - ccache
       policy: push
     - key:
-        prefix: msbuild-2022-RelWithDebInfo-GroupTwo-v3-$CI_COMMIT_REF_PROTECTED
+        prefix: msbuild-2022-RelWithDebInfo-GroupTwo-v4-$CI_COMMIT_REF_PROTECTED
         files:
           - CI/deps_versions.msvc.sh
       paths:
