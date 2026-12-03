@@ -209,6 +209,8 @@ namespace ESM4
 
         inline bool isEsm4() const { return true; }
 
+        inline bool isMasterFile() const { return (mHeader.mFlags & Rec_ESM) != 0; }
+
         const std::vector<ESM::MasterData>& getGameFiles() const { return mHeader.mMaster; }
 
         inline int getRecordCount() const { return mHeader.mData.records; }

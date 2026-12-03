@@ -142,7 +142,7 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("RNAM"): // TES5, FO4
             {
                 constexpr std::uint32_t refSize = 8;
-                if (subHdr.dataSize < refSize)
+                if (subHdr.dataSize < refSize || !reader.isMasterFile())
                 {
                     reader.skipSubRecordData();
                     break;
