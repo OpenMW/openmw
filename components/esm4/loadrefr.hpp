@@ -117,6 +117,8 @@ namespace ESM4
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
 
+        bool isFlaggedFullLOD() const;
+
         void blank();
 
         static constexpr ESM::RecNameInts sRecordId = ESM::REC_REFR4;

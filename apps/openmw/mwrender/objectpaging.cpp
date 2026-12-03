@@ -515,6 +515,7 @@ namespace MWRender
             osg::Vec3f mPosition;
             osg::Vec3f mRotation;
             osg::Vec3f mScale;
+            bool mHasFullLOD = false; // TES5, FO4
 
             // For the bound and LOD distances
             float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
@@ -571,6 +572,7 @@ namespace MWRender
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
                 .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
+                .mHasFullLOD = value.isFlaggedFullLOD(),
             };
         }
 
@@ -801,24 +803,28 @@ namespace MWRender
             {
                 const VFS::Manager& vfs = *mSceneManager->getVFS();
                 const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
+                const bool usesRecordLOD = gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4;
 
-                std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
-                LODNameCacheKey key;
-                if (gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4)
-                    key = { ref.mRefId.toString(), lod }; // two records can share a model, with different LODs
-                else
-                    key = { model, lod };
+                if (!(usesRecordLOD && ref.mHasFullLOD))
+                {
+                    std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
+                    LODNameCacheKey key;
+                    if (usesRecordLOD)
+                        key = { ref.mRefId.toString(), lod }; // two records can share a model, with different LODs
+                    else
+                        key = { model, lod };
 
-                LODNameCache::const_iterator found = mLODNameCache.lower_bound(key);
-                if (found != mLODNameCache.end() && found->first == key)
-                    model = found->second;
-                else
-                    model = mLODNameCache
-                                .emplace_hint(found, std::move(key),
-                                    getDistantModel(type, ref.mRefId, gameFormat, store, model, lod, vfs))
-                                ->second;
-                if (model.empty())
-                    continue;
+                    LODNameCache::const_iterator found = mLODNameCache.lower_bound(key);
+                    if (found != mLODNameCache.end() && found->first == key)
+                        model = found->second;
+                    else
+                        model = mLODNameCache
+                                    .emplace_hint(found, std::move(key),
+                                        getDistantModel(type, ref.mRefId, gameFormat, store, model, lod, vfs))
+                                    ->second;
+                    if (model.empty())
+                        continue;
+                }
             }
 
             osg::ref_ptr<const osg::Node> cnode = mSceneManager->getTemplate(model, false);

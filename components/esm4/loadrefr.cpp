@@ -28,6 +28,7 @@
 
 #include <stdexcept>
 
+#include "common.hpp"
 #include "reader.hpp"
 // #include "writer.hpp"
 
@@ -381,6 +382,12 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     }
     // if (mFormId == 0x0016B74B) // base is TACT vCasinoUltraLuxeRadio in cell ULCasino
     // std::cout << "REFR SCRO " << formIdToString(sid) << std::endl;
+}
+
+bool ESM4::Reference::isFlaggedFullLOD() const
+{
+    return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
+        && (mFlags & ESM4::Rec_IsFullLOD) != 0;
 }
 
 // void ESM4::Reference::save(ESM4::Writer& writer) const
