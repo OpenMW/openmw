@@ -113,6 +113,8 @@ namespace MWRender
                     }
                     return {};
                 }
+                case ESM::REC_TREE4:
+                    return model; // FIXME: Remove when we start loading .btt files
                 default:
                     return {};
             }
