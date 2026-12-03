@@ -390,6 +390,11 @@ bool ESM4::Reference::isFlaggedFullLOD() const
         && (mFlags & ESM4::Rec_IsFullLOD) != 0;
 }
 
+bool ESM4::Reference::isFlaggedHasDistantLOD() const
+{
+    return (mFlags & ESM4::Rec_HasDistantLOD) != 0;
+}
+
 // void ESM4::Reference::save(ESM4::Writer& writer) const
 //{
 // }

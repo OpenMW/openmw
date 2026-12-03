@@ -87,8 +87,11 @@ namespace MWRender
             const MWWorld::ESMStore& store, const VFS::Path::Normalized& model, unsigned char lod,
             const VFS::Manager& vfs)
         {
-            if (gameFormat != ESM::GameFormat::TES5 && gameFormat != ESM::GameFormat::FO4)
+            // Use name patterns to guess the LOD mesh's name
+            if (gameFormat < ESM::GameFormat::TES5)
                 return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
+
+            // Get LOD mesh paths and flags directly from the record
             switch (type)
             {
                 case ESM::REC_STAT4:
@@ -115,7 +118,9 @@ namespace MWRender
                     return {};
                 }
                 case ESM::REC_TREE4:
-                    return model; // FIXME: Remove when we start loading .btt files
+                    if (gameFormat == ESM::GameFormat::TES5)
+                        return model; // FIXME: Remove when we start loading .btt files
+                    return {};
                 default:
                     return {};
             }
@@ -520,6 +525,7 @@ namespace MWRender
             osg::Vec3f mPosition;
             osg::Vec3f mRotation;
             osg::Vec3f mScale;
+            bool mHasDistantLOD = false; // ESM4
             bool mHasFullLOD = false; // TES5, FO4
             bool mIsLargeRef = false; // TES5, FO4
 
@@ -578,6 +584,7 @@ namespace MWRender
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
                 .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
+                .mHasDistantLOD = value.isFlaggedHasDistantLOD(),
                 .mHasFullLOD = value.isFlaggedFullLOD(),
             };
         }
@@ -795,11 +802,13 @@ namespace MWRender
                 continue;
 
             bool isStandIn = false;
+            bool hasDistantLOD = ref.mHasDistantLOD;
             if (type == ESM::REC_STAT4)
             {
                 // FIXME: LOD markers should be hidden again when we start reading .bto files
                 const ESM4::Static* stat = store.get<ESM4::Static>().searchStatic(ref.mRefId);
                 isStandIn = stat->isFlaggedMarker() && stat->isFlaggedHasDistantLOD();
+                hasDistantLOD = hasDistantLOD || stat->isFlaggedHasDistantLOD(); // combine ref and base
             }
             if (activeGrid && isStandIn)
                 continue;
@@ -824,13 +833,18 @@ namespace MWRender
             {
                 const VFS::Manager& vfs = *mSceneManager->getVFS();
                 const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
-                const bool usesRecordLOD = gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4;
+                const bool useRecordLOD = gameFormat >= ESM::GameFormat::TES5;
+                const bool useFullModel = useRecordLOD && !isStandIn && (ref.mHasFullLOD || ref.mIsLargeRef);
 
-                if (!(usesRecordLOD && !isStandIn && (ref.mHasFullLOD || ref.mIsLargeRef)))
+                // Earlier ESM4 games use the distant LOD flag with the name pattern
+                if (gameFormat >= ESM::GameFormat::TES4 && gameFormat <= ESM::GameFormat::FNV && !hasDistantLOD)
+                    continue;
+
+                if (!useFullModel)
                 {
                     std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
                     LODNameCacheKey key;
-                    if (usesRecordLOD)
+                    if (useRecordLOD)
                         key = { ref.mRefId.toString(), lod }; // two records can share a model, with different LODs
                     else
                         key = { model, lod };

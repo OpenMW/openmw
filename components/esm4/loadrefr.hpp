@@ -118,6 +118,7 @@ namespace ESM4
         // void save(ESM4::Writer& writer) const;
 
         bool isFlaggedFullLOD() const;
+        bool isFlaggedHasDistantLOD() const;
 
         void blank();
 

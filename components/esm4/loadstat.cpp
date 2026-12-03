@@ -112,8 +112,7 @@ void ESM4::Static::load(ESM4::Reader& reader)
 
 bool ESM4::Static::isFlaggedHasDistantLOD() const
 {
-    return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
-        && (mFlags & ESM4::Rec_HasDistantLOD) != 0;
+    return (mFlags & ESM4::Rec_HasDistantLOD) != 0;
 }
 
 bool ESM4::Static::isFlaggedMarker() const
