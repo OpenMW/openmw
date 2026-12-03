@@ -138,7 +138,8 @@ void ESM4::Activator::load(ESM4::Reader& reader)
 
 bool ESM4::Activator::isFlaggedMarker() const
 {
-    return mGameFormat >= ESM::GameFormat::TES5 && (mFlags & ESM4::Rec_Marker) != 0;
+    return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
+        && (mFlags & ESM4::Rec_Marker) != 0;
 }
 
 // void ESM4::Activator::blank()

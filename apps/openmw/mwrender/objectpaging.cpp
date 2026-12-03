@@ -14,6 +14,7 @@
 #include <osgParticle/ParticleSystemUpdater>
 #include <osgUtil/IncrementalCompileOperation>
 
+#include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/loadacti.hpp>
@@ -78,6 +79,42 @@ namespace MWRender
 
                 default:
                     return false;
+            }
+        }
+
+        VFS::Path::Normalized getDistantModel(int type, ESM::RefId id, const ESM::GameFormat gameFormat,
+            const MWWorld::ESMStore& store, const VFS::Path::Normalized& model, unsigned char lod,
+            const VFS::Manager& vfs)
+        {
+            if (gameFormat != ESM::GameFormat::TES5 && gameFormat != ESM::GameFormat::FO4)
+                return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
+            switch (type)
+            {
+                case ESM::REC_STAT4:
+                {
+                    const ESM4::Static* record = store.get<ESM4::Static>().searchStatic(id);
+                    if (record != nullptr && record->isFlaggedHasDistantLOD())
+                    {
+                        // mLOD starts at 4 cells, so subtracting 2 from the lod level maps it to the correct indexes
+                        const int last = static_cast<int>(record->mLOD.size()) - 1;
+                        const int target = std::min(static_cast<int>(lod) - 2, last);
+
+                        // Find the first LOD level at or more detailed than the target
+                        for (int level = target; level >= 0; --level)
+                        {
+                            if (record->mLOD[level].empty())
+                                continue;
+                            VFS::Path::Normalized path
+                                = Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(record->mLOD[level]));
+                            if (vfs.exists(path))
+                                return path;
+                        }
+                        return model;
+                    }
+                    return {};
+                }
+                default:
+                    return {};
             }
         }
 
@@ -762,17 +799,26 @@ namespace MWRender
 
             if (!activeGrid)
             {
+                const VFS::Manager& vfs = *mSceneManager->getVFS();
+                const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
+
                 std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
-                LODNameCacheKey key{ model, lod };
+                LODNameCacheKey key;
+                if (gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4)
+                    key = { ref.mRefId.toString(), lod }; // two records can share a model, with different LODs
+                else
+                    key = { model, lod };
+
                 LODNameCache::const_iterator found = mLODNameCache.lower_bound(key);
                 if (found != mLODNameCache.end() && found->first == key)
                     model = found->second;
                 else
                     model = mLODNameCache
                                 .emplace_hint(found, std::move(key),
-                                    Misc::ResourceHelpers::getLODMeshName(world.getGameFormats()[refNum.mContentFile],
-                                        model, *mSceneManager->getVFS(), lod))
+                                    getDistantModel(type, ref.mRefId, gameFormat, store, model, lod, vfs))
                                 ->second;
+                if (model.empty())
+                    continue;
             }
 
             osg::ref_ptr<const osg::Node> cnode = mSceneManager->getTemplate(model, false);
