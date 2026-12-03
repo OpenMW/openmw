@@ -124,7 +124,9 @@ namespace MWRender
         template <typename Record>
         VFS::Path::Normalized getEsm4Model(const Record& record)
         {
-            if (record == nullptr || MWClass::ESM4Impl::isFlaggedMarker(*record))
+            if (record == nullptr)
+                return {};
+            if (MWClass::ESM4Impl::isFlaggedMarker(*record) && !MWClass::ESM4Impl::isFlaggedHasDistantLOD(*record))
                 return {};
             // TODO: There should be a better way to hide unflagged markers
             if (MWClass::ESM4Impl::isMarkerModel(record->mModel.getOriginal()))
@@ -791,6 +793,17 @@ namespace MWRender
             VFS::Path::Normalized model = getModel(type, ref.mRefId, store);
             if (model.empty())
                 continue;
+
+            bool isStandIn = false;
+            if (type == ESM::REC_STAT4)
+            {
+                // FIXME: LOD markers should be hidden again when we start reading .bto files
+                const ESM4::Static* stat = store.get<ESM4::Static>().searchStatic(ref.mRefId);
+                isStandIn = stat->isFlaggedMarker() && stat->isFlaggedHasDistantLOD();
+            }
+            if (activeGrid && isStandIn)
+                continue;
+
             model = Misc::ResourceHelpers::correctMeshPath(model);
 
             if (activeGrid && type != ESM::REC_STAT && type != ESM::REC_STAT4)
@@ -813,7 +826,7 @@ namespace MWRender
                 const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
                 const bool usesRecordLOD = gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4;
 
-                if (!(usesRecordLOD && (ref.mHasFullLOD || ref.mIsLargeRef)))
+                if (!(usesRecordLOD && !isStandIn && (ref.mHasFullLOD || ref.mIsLargeRef)))
                 {
                     std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
                     LODNameCacheKey key;

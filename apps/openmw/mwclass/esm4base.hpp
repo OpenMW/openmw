@@ -61,12 +61,21 @@ namespace MWClass
         }
 
         template <typename Record>
+        bool isFlaggedHasDistantLOD(const Record& record)
+        {
+            if constexpr (requires { record.isFlaggedHasDistantLOD(); })
+                return record.isFlaggedHasDistantLOD();
+            return false;
+        }
+
+        template <typename Record>
         bool isFlaggedMarker(const Record& record)
         {
             if constexpr (requires { record.isFlaggedMarker(); })
                 return record.isFlaggedMarker();
             return false;
         }
+
         inline bool isMarkerModel(std::string_view model)
         {
             return Misc::StringUtils::ciStartsWith(model, "marker");
