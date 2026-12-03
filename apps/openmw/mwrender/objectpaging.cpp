@@ -29,6 +29,7 @@
 #include <components/esm4/loadfurn.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadtree.hpp>
+#include <components/esm4/loadwrld.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
@@ -518,6 +519,7 @@ namespace MWRender
             osg::Vec3f mRotation;
             osg::Vec3f mScale;
             bool mHasFullLOD = false; // TES5, FO4
+            bool mIsLargeRef = false; // TES5, FO4
 
             // For the bound and LOD distances
             float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
@@ -651,6 +653,7 @@ namespace MWRender
         {
             std::map<ESM::RefNum, PagedCellRef> refs;
             const auto& store = MWBase::Environment::get().getWorld()->getStore();
+            const ESM4::World* world = store.get<ESM4::World>().search(worldspace);
             for (int cellX = startCell.x(); cellX < startCell.x() + size; ++cellX)
             {
                 for (int cellY = startCell.y(); cellY < startCell.y() + size; ++cellY)
@@ -684,6 +687,9 @@ namespace MWRender
                             pagedRef.mScale = osg::componentMultiply(pagedRef.mScale,
                                 MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj)));
                         }
+                        pagedRef.mIsLargeRef = world != nullptr
+                            && std::binary_search(
+                                world->mLargeReferences.begin(), world->mLargeReferences.end(), ref4->mId);
                         refs.insert_or_assign(ref4->mId, pagedRef);
                     }
                 }
@@ -807,7 +813,7 @@ namespace MWRender
                 const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
                 const bool usesRecordLOD = gameFormat == ESM::GameFormat::TES5 || gameFormat == ESM::GameFormat::FO4;
 
-                if (!(usesRecordLOD && ref.mHasFullLOD))
+                if (!(usesRecordLOD && (ref.mHasFullLOD || ref.mIsLargeRef)))
                 {
                     std::lock_guard<std::mutex> lock(mLODNameCacheMutex);
                     LODNameCacheKey key;
