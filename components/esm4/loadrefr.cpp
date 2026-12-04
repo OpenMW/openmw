@@ -149,21 +149,16 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 reader.skipSubRecordData();
                 break;
             }
-            case ESM::fourCC("XLOD"):
+            case ESM::fourCC("XLOD"): // only TES4 and FO3
             {
-                // 12 bytes
+                // Seems to be terrain normals. xEdit calls them "Distant LOD DATA" with unknown fields.
+                // Not used in xLODGen, and changes don't produce any observable difference in-game.
                 if (subHdr.dataSize == 12)
                 {
                     float data, data2, data3;
                     reader.get(data);
                     reader.get(data2);
                     reader.get(data3);
-                    // bool hasVisibleWhenDistantFlag = (mFlags & 0x00008000) != 0; // currently unused
-                    //  some are trees, e.g. 000E03B6, mBaseObj 00022F32, persistent, visible when distant
-                    //  some are doors, e.g. 000270F7, mBaseObj 000CD338, persistent, initially disabled
-                    //  (this particular one is an Oblivion Gate)
-                    // std::cout << "REFR XLOD " << std::hex << (int)data << " " << (int)data2 << " " << (int)data3 <<
-                    // std::endl;
                     break;
                 }
                 // std::cout << "REFR XLOD dataSize: " << subHdr.dataSize << std::endl;// FIXME
