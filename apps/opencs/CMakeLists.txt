@@ -70,7 +70,8 @@ opencs_units (view/world
     cellcreator pathgridcreator referenceablecreator startscriptcreator referencecreator scenesubview
     infocreator scriptedit dialoguesubview previewsubview regionmap dragrecordtable nestedtable
     dialoguespinbox recordbuttonbar tableeditidaction scripterrortable extendedcommandconfigurator
-    bodypartcreator landcreator tableheadermouseeventhandler
+    bodypartcreator landcreator tableheadermouseeventhandler objectswindowsubview refidtypeproxymodel
+    tablesubviewbase
     )
 
 opencs_units (view/world

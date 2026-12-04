@@ -94,9 +94,11 @@ namespace CSVWorld
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
     public:
-        Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document);
+        Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
+            CSMWorld::IdTableProxyModel* proxyModel = nullptr);
         ///< \param createAndDelete Allow creation and deletion of records.
         /// \param sorting Allow changing order of rows in the view via column headers.
+        /// \param proxyModel Proxy model to use instead of the default one. The table takes ownership.
 
         virtual void setEditLock(bool locked);
 

@@ -10,6 +10,7 @@
 #include "globalcreator.hpp"
 #include "infocreator.hpp"
 #include "landcreator.hpp"
+#include "objectswindowsubview.hpp"
 #include "pathgridcreator.hpp"
 #include "previewsubview.hpp"
 #include "referenceablecreator.hpp"
@@ -67,7 +68,7 @@ void CSVWorld::addSubViewFactories(CSVDoc::SubViewFactoryManager& manager)
         new CSVDoc::SubViewFactoryWithCreator<TableSubView, CreatorFactory<CellCreator>>);
 
     manager.add(CSMWorld::UniversalId::Type_Referenceables,
-        new CSVDoc::SubViewFactoryWithCreator<TableSubView, CreatorFactory<ReferenceableCreator>>);
+        new CSVDoc::SubViewFactoryWithCreator<ObjectsWindowSubView, CreatorFactory<ReferenceableCreator>>);
 
     manager.add(CSMWorld::UniversalId::Type_References,
         new CSVDoc::SubViewFactoryWithCreator<TableSubView, ReferenceCreatorFactory>);

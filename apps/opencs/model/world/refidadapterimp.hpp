@@ -60,6 +60,14 @@ namespace CSMWorld
             , mBlocked(nullptr)
         {
         }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            columns.push_back(mId);
+            columns.push_back(mModified);
+            columns.push_back(mType);
+            columns.push_back(mBlocked);
+        }
     };
 
     /// \brief Base adapter for all refereceable record types
@@ -176,6 +184,13 @@ namespace CSMWorld
             , mPersistence(nullptr)
         {
         }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            BaseColumns::getColumns(columns);
+            columns.push_back(mModel);
+            columns.push_back(mPersistence);
+        }
     };
 
     /// \brief Adapter for IDs with models (all but levelled lists)
@@ -250,6 +265,13 @@ namespace CSMWorld
             , mScript(nullptr)
         {
         }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            ModelColumns::getColumns(columns);
+            columns.push_back(mName);
+            columns.push_back(mScript);
+        }
     };
 
     /// \brief Adapter for IDs with names (all but levelled lists and statics)
@@ -321,6 +343,14 @@ namespace CSMWorld
             , mValue(nullptr)
         {
         }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            NameColumns::getColumns(columns);
+            columns.push_back(mIcon);
+            columns.push_back(mWeight);
+            columns.push_back(mValue);
+        }
     };
 
     /// \brief Adapter for IDs that can go into an inventory
@@ -389,6 +419,12 @@ namespace CSMWorld
         const RefIdColumn* mEffects;
 
         PotionColumns(const InventoryColumns& columns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            InventoryColumns::getColumns(columns);
+            columns.push_back(mEffects);
+        }
     };
 
     class PotionRefIdAdapter : public InventoryRefIdAdapter<ESM::Potion>
@@ -410,6 +446,12 @@ namespace CSMWorld
         const RefIdColumn* mEffects;
 
         IngredientColumns(const InventoryColumns& columns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            InventoryColumns::getColumns(columns);
+            columns.push_back(mEffects);
+        }
     };
 
     class IngredientRefIdAdapter : public InventoryRefIdAdapter<ESM::Ingredient>
@@ -473,6 +515,13 @@ namespace CSMWorld
             , mEnchantment(nullptr)
             , mEnchantmentPoints(nullptr)
         {
+        }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            InventoryColumns::getColumns(columns);
+            columns.push_back(mEnchantment);
+            columns.push_back(mEnchantmentPoints);
         }
     };
 
@@ -543,6 +592,13 @@ namespace CSMWorld
             , mQuality(nullptr)
             , mUses(nullptr)
         {
+        }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            InventoryColumns::getColumns(columns);
+            columns.push_back(mQuality);
+            columns.push_back(mUses);
         }
     };
 
@@ -625,6 +681,21 @@ namespace CSMWorld
             , mDestinations(nullptr)
             , mAiPackages(nullptr)
         {
+        }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            NameColumns::getColumns(columns);
+            columns.push_back(mHello);
+            columns.push_back(mFlee);
+            columns.push_back(mFight);
+            columns.push_back(mAlarm);
+            columns.push_back(mInventory);
+            columns.push_back(mSpells);
+            columns.push_back(mDestinations);
+            columns.push_back(mAiPackages);
+            for (const auto& [column, flag] : mServices)
+                columns.push_back(column);
         }
     };
 
@@ -812,6 +883,20 @@ namespace CSMWorld
         const RefIdColumn* mBloodType;
 
         CreatureColumns(const ActorColumns& actorColumns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            ActorColumns::getColumns(columns);
+            columns.push_back(mType);
+            columns.push_back(mScale);
+            columns.push_back(mOriginal);
+            columns.push_back(mAttributes);
+            columns.push_back(mAttacks);
+            columns.push_back(mMisc);
+            columns.push_back(mBloodType);
+            for (const auto& [column, flag] : mFlags)
+                columns.push_back(column);
+        }
     };
 
     class CreatureRefIdAdapter : public ActorRefIdAdapter<ESM::Creature>
@@ -851,6 +936,18 @@ namespace CSMWorld
         std::map<const RefIdColumn*, unsigned int> mFlags;
 
         LightColumns(const InventoryColumns& columns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            InventoryColumns::getColumns(columns);
+            columns.push_back(mTime);
+            columns.push_back(mRadius);
+            columns.push_back(mColor);
+            columns.push_back(mSound);
+            columns.push_back(mEmitterType);
+            for (const auto& [column, flag] : mFlags)
+                columns.push_back(column);
+        }
     };
 
     class LightRefIdAdapter : public InventoryRefIdAdapter<ESM::Light>
@@ -894,6 +991,23 @@ namespace CSMWorld
         const RefIdColumn* mGender;
 
         NpcColumns(const ActorColumns& actorColumns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            ActorColumns::getColumns(columns);
+            columns.push_back(mRace);
+            columns.push_back(mClass);
+            columns.push_back(mFaction);
+            columns.push_back(mHair);
+            columns.push_back(mHead);
+            columns.push_back(mAttributes);
+            columns.push_back(mSkills);
+            columns.push_back(mMisc);
+            columns.push_back(mBloodType);
+            columns.push_back(mGender);
+            for (const auto& [column, flag] : mFlags)
+                columns.push_back(column);
+        }
     };
 
     class NpcRefIdAdapter : public ActorRefIdAdapter<ESM::NPC>
@@ -921,6 +1035,23 @@ namespace CSMWorld
         std::map<const RefIdColumn*, unsigned int> mFlags;
 
         WeaponColumns(const EnchantableColumns& columns);
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            EnchantableColumns::getColumns(columns);
+            columns.push_back(mType);
+            columns.push_back(mHealth);
+            columns.push_back(mSpeed);
+            columns.push_back(mReach);
+            columns.push_back(mChop[0]);
+            columns.push_back(mChop[1]);
+            columns.push_back(mSlash[0]);
+            columns.push_back(mSlash[1]);
+            columns.push_back(mThrust[0]);
+            columns.push_back(mThrust[1]);
+            for (const auto& [column, flag] : mFlags)
+                columns.push_back(column);
+        }
     };
 
     class WeaponRefIdAdapter : public EnchantableRefIdAdapter<ESM::Weapon>
@@ -2063,6 +2194,13 @@ namespace CSMWorld
             , mLevList(nullptr)
             , mNestedListLevList(nullptr)
         {
+        }
+
+        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        {
+            BaseColumns::getColumns(columns);
+            columns.push_back(mLevList);
+            columns.push_back(mNestedListLevList);
         }
     };
 

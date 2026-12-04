@@ -4,6 +4,7 @@
 #include <QCloseEvent>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QOpenGLWidget>
 #include <QPointer>
 #include <QScreen>
 #include <QScrollArea>
@@ -25,7 +26,7 @@
 #include "../world/scenesubview.hpp"
 #include "../world/scriptsubview.hpp"
 #include "../world/subviews.hpp"
-#include "../world/tablesubview.hpp"
+#include "../world/tablesubviewbase.hpp"
 
 #include "../tools/subviews.hpp"
 
@@ -560,6 +561,11 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, int tot
 
     resize(width, height);
 
+    // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
+    // the window and makes it blink when the first 3D view (e.g. a preview) is added to it.
+    QOpenGLWidget* openGLPlaceholder = new QOpenGLWidget(this);
+    openGLPlaceholder->hide();
+
     mSubViewWindow.setDockOptions(QMainWindow::AllowNestedDocks);
 
     if (windows["mainwindow-scrollbar"].toString() == GrowOnly)
@@ -733,10 +739,9 @@ void CSVDoc::View::addSubView(const CSMWorld::UniversalId& id, const std::string
 
     connect(view, &SubView::updateSubViewIndices, this, &View::updateSubViewIndices);
 
-    CSVWorld::TableSubView* tableView = dynamic_cast<CSVWorld::TableSubView*>(view);
-    if (tableView)
+    if (auto* tableView = dynamic_cast<CSVWorld::TableSubViewBase*>(view))
     {
-        connect(this, &View::requestFocus, tableView, &CSVWorld::TableSubView::requestFocus);
+        connect(this, &View::requestFocus, tableView, &CSVWorld::TableSubViewBase::requestFocus);
     }
 
     CSVWorld::SceneSubView* sceneView = dynamic_cast<CSVWorld::SceneSubView*>(view);
