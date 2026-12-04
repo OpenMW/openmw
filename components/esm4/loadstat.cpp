@@ -76,10 +76,16 @@ void ESM4::Static::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("MNAM"):
             {
+                constexpr std::size_t pathSize = 260;
+                if (subHdr.dataSize != mLOD.size() * pathSize)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
                 for (std::string& level : mLOD)
                 {
-                    level.resize(260);
-                    reader.get(level.data(), 260);
+                    level.resize(pathSize);
+                    reader.get(level.data(), pathSize);
                     size_t end = level.find('\0');
                     if (end != std::string::npos)
                         level.erase(end);
