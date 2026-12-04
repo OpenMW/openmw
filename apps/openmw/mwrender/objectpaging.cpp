@@ -677,7 +677,7 @@ namespace MWRender
                         continue;
                     for (const ESM4::Reference* ref4 : store.get<ESM4::Reference>().getByCell(cell->mId))
                     {
-                        if (ref4->mFlags & (ESM4::Rec_Disabled | ESM4::Rec_Deleted))
+                        if (ref4->mFlags & (ESM4::Rec_Disabled | ESM4::Rec_Deleted) || ref4->mIsImposter)
                             continue;
                         int type = store.findStatic(ref4->mBaseObj);
                         if (!typeFilter(type, size >= 2))
