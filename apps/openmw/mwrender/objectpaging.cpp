@@ -93,8 +93,19 @@ namespace MWRender
             if (gameFormat < ESM::GameFormat::TES5) // TODO: better TES4-FNV handling
                 return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
 
-            if (type == ESM::REC_TREE4)
-                return model; // HACK: Remove when we have tree billboards
+            if (type == ESM::REC_TREE4 && gameFormat == ESM::GameFormat::TES5)
+            {
+                // TODO: Replace with LODs from .btt files
+                std::string path(model.value());
+                if (const std::size_t pos = Misc::findExtension(path); pos != std::string::npos)
+                {
+                    path.insert(pos, "_lod_flat");
+                    VFS::Path::Normalized flat(std::move(path));
+                    if (vfs.exists(flat))
+                        return flat;
+                }
+                return model;
+            }
 
             // Use mesh paths and flags directly from the record
             if (type == ESM::REC_STAT4)
@@ -106,7 +117,7 @@ namespace MWRender
                     const int last = static_cast<int>(record->mLOD.size()) - 1;
                     const int target = std::min(static_cast<int>(lod) - 2, last);
 
-                    // Find the first LOD level at or more detailed than the target
+                    // Find the first LOD level more or as-detailed as the target
                     for (int level = target; level >= 0; --level)
                     {
                         if (record->mLOD[level].empty())
@@ -522,7 +533,7 @@ namespace MWRender
             osg::Vec3f mRotation;
             osg::Vec3f mScale;
             // TES5, FO4
-            bool mHasFullLOD = false; 
+            bool mHasFullLOD = false;
             bool mIsLargeRef = false;
 
             // For the bound and LOD distances
