@@ -96,6 +96,7 @@ namespace ESM4
         std::int32_t mFactionRank = -1;
 
         bool mIsMapMarker = false;
+        bool mIsImposter = false; // FNV low-poly object enabled per-region
         std::uint16_t mMapMarker;
 
         EnableParent mEsp;

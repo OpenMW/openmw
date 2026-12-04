@@ -67,6 +67,13 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("XSCL"):
                 reader.get(mScale);
                 break;
+            case ESM::fourCC("XSRF"): // FNV special rendering flags
+            {
+                std::uint32_t flags = 0;
+                reader.get(flags);
+                mIsImposter = (flags & 0x2) != 0; // others unknown
+                break;
+            }
             case ESM::fourCC("XOWN"):
             {
                 switch (subHdr.dataSize)
@@ -350,7 +357,6 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("SCRV"): // FNV
             case ESM::fourCC("SCVR"): // FNV
             case ESM::fourCC("SLSD"): // FNV
-            case ESM::fourCC("XSRF"): // FNV
             case ESM::fourCC("XSRD"): // FNV
             case ESM::fourCC("WMI1"): // FNV
             case ESM::fourCC("XLRL"): // Unofficial Skyrim Patch

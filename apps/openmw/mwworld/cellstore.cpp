@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <type_traits>
 
 #include <components/debug/debuglog.hpp>
 
@@ -445,6 +446,9 @@ namespace MWWorld
         LiveCellRef<X> liveCellRef(ref, ptr);
         if (!isEnabled(ref, esmStore))
             liveCellRef.mData.disable();
+        if constexpr (std::is_same_v<R, ESM4::Reference>)
+            if (ref.mIsImposter) // TODO: Toggle when we have ESM4 regions implemented
+                liveCellRef.mData.disable();
         list.push_back(std::move(liveCellRef));
         // Register at load so refs disabled here (enable-parent ESM4 REFRs) stay resolvable by FormId —
         // scene insertion skips disabled objects. Idempotent; dereg is destruction-bound.
