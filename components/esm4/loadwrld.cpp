@@ -139,10 +139,15 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("PNAM"):
                 reader.get(mParentUseFlags);
                 break;
-            case ESM::fourCC("RNAM"): // TES5, FO4
+            case ESM::fourCC("RNAM"):
             {
+                if (mGameFormat == ESM::GameFormat::FO4) // FO4 seems to have replaced large refs with baked LODs
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
                 constexpr std::uint32_t refSize = 8;
-                if (subHdr.dataSize < refSize || !reader.isMasterFile())
+                if (subHdr.dataSize < refSize || !reader.isMasterFile()) // TES5
                 {
                     reader.skipSubRecordData();
                     break;

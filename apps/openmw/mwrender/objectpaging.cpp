@@ -61,6 +61,8 @@ namespace MWRender
 
     namespace
     {
+        constexpr float sLargeRefLODGridDistance = 5.5f;
+
         bool typeFilter(int type, bool far)
         {
             switch (type)
@@ -834,7 +836,10 @@ namespace MWRender
                 const VFS::Manager& vfs = *mSceneManager->getVFS();
                 const ESM::GameFormat gameFormat = world.getGameFormats()[refNum.mContentFile];
                 const bool useRecordLOD = gameFormat >= ESM::GameFormat::TES5;
-                const bool useFullModel = useRecordLOD && !isStandIn && (ref.mHasFullLOD || ref.mIsLargeRef);
+
+                const bool isNearLargeRef
+                    = ref.mIsLargeRef && smallestDistanceToChunk <= sLargeRefLODGridDistance * cellSize;
+                const bool useFullModel = useRecordLOD && !isStandIn && (ref.mHasFullLOD || isNearLargeRef);
 
                 if (!useFullModel)
                 {
