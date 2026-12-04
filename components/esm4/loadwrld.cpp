@@ -147,7 +147,7 @@ void ESM4::World::load(ESM4::Reader& reader)
                     break;
                 }
                 constexpr std::uint32_t refSize = 8;
-                if (subHdr.dataSize < refSize || !reader.isMasterFile()) // TES5
+                if (subHdr.dataSize < refSize || !reader.isMasterFile()) // xLODGen only takes TES5 masters
                 {
                     reader.skipSubRecordData();
                     break;
@@ -218,7 +218,7 @@ void ESM4::World::load(ESM4::Reader& reader)
             mParentUseFlags = 0xFFFF;
     }
 
-    // References are listed in every cell they overlap
+    // References overlap into different cells, so we have to dedupe them
     std::sort(mLargeReferences.begin(), mLargeReferences.end());
     mLargeReferences.erase(std::unique(mLargeReferences.begin(), mLargeReferences.end()), mLargeReferences.end());
 }

@@ -107,10 +107,10 @@ namespace ESM4
         std::int32_t mSound; // 0 = no record, 1 = Public, 2 = Dungeon
         std::string mMapFile;
 
-        // ------ TES5, FO4 only -----
+        // ------ TES5 only -----
 
         Grid mCenterCell;
-        std::vector<ESM::FormId> mLargeReferences; // list of refs kept alive at uLargeRefLODGridSize distance
+        std::vector<ESM::FormId> mLargeReferences; // refs kept at full LOD for a longer distance
 
         // ----------------------
         ESM::FormId mMusic;

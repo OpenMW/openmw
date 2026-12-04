@@ -391,11 +391,6 @@ bool ESM4::Reference::isFlaggedHasFullLOD() const
         && (mFlags & ESM4::Rec_HasFullLOD) != 0;
 }
 
-bool ESM4::Reference::isFlaggedHasDistantLOD() const
-{
-    return (mFlags & ESM4::Rec_HasDistantLOD) != 0; // Note: all games have the flag, but not equivalent use
-}
-
 // void ESM4::Reference::save(ESM4::Writer& writer) const
 //{
 // }

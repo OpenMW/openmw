@@ -65,7 +65,8 @@ namespace MWClass
         {
             if constexpr (requires { record.isFlaggedHasDistantLOD(); })
                 return record.isFlaggedHasDistantLOD();
-            return false;
+            else
+                return false;
         }
 
         template <typename Record>
@@ -73,7 +74,8 @@ namespace MWClass
         {
             if constexpr (requires { record.isFlaggedMarker(); })
                 return record.isFlaggedMarker();
-            return false;
+            else
+                return false;
         }
 
         inline bool isMarkerModel(std::string_view model)

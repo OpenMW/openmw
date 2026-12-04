@@ -339,7 +339,7 @@ namespace MWRender
             void handleCallbacks(const osg::Node* node, osg::Node* cloned) const
             {
                 for (const osg::Callback* callback = node->getCullCallback(); callback != nullptr;
-                    callback = callback->getNestedCallback())
+                     callback = callback->getNestedCallback())
                 {
                     if (node->getCullCallback()->getNestedCallback())
                     {
@@ -807,14 +807,14 @@ namespace MWRender
             if (model.empty())
                 continue;
 
-            bool isStandIn = false;
+            bool isLODMarker = false;
             if (type == ESM::REC_STAT4)
             {
                 // FIXME: LOD markers should be hidden again when we start reading .bto files
                 const ESM4::Static* stat = store.get<ESM4::Static>().searchStatic(ref.mRefId);
-                isStandIn = stat->isFlaggedMarker() && stat->isFlaggedHasDistantLOD();
+                isLODMarker = stat->isFlaggedMarker() && stat->isFlaggedHasDistantLOD();
             }
-            if (activeGrid && isStandIn)
+            if (activeGrid && isLODMarker)
                 continue;
 
             model = Misc::ResourceHelpers::correctMeshPath(model);
@@ -841,7 +841,7 @@ namespace MWRender
 
                 const bool isNearLargeRef
                     = ref.mIsLargeRef && smallestDistanceToChunk <= sLargeRefLODGridDistance * cellSize;
-                const bool useFullModel = useRecordLOD && !isStandIn && (ref.mHasFullLOD || isNearLargeRef);
+                const bool useFullModel = useRecordLOD && !isLODMarker && (ref.mHasFullLOD || isNearLargeRef);
 
                 if (!useFullModel)
                 {

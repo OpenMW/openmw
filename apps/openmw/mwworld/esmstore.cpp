@@ -284,7 +284,7 @@ namespace MWWorld
                         {
                             if (const ESM4::World* previous = store.search(ESM::RefId(value.mId)))
                             {
-                                // Cell overrides need to preserve previous large refs, so we merge lists
+                                // World overrides need to preserve previous large refs, so we merge lists
                                 std::vector<ESM::FormId> merged;
                                 std::set_union(previous->mLargeReferences.begin(), previous->mLargeReferences.end(),
                                     value.mLargeReferences.begin(), value.mLargeReferences.end(),
