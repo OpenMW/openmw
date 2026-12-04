@@ -8,6 +8,7 @@
     Bug #2633: Problems with water and transparent objects
     Bug #2708: Launcher: the position of disabled content files is not saved
     Bug #4749: Refraction in the water shader causes artifacts
+    Bug #4880: Single frames are slowed down by audio loading
     Bug #4954: Dwarven spectres are too transparent
     Bug #5061: Chameleon affects transparency of casting VFX
     Bug #6117: Combat AI target selection should prefer closer targets
@@ -86,14 +87,17 @@
     Bug #9444: Integer setting sliders skip numbers
     Bug #9447: ESM4 reader incorrectly subtracts 4 bytes from decompressed data size
     Bug #9448: ESM4 reader skips last record in content files
+    Bug #9481: Crash when a Lua Hit handler reads attack.weapon for a thrown weapon
+    Bug #9498: Crash when attempting to enchant
     Feature #3602: Implement NiBillboardNode flags
     Feature #5712: Editor: Ensure content file order matches launcher order
     Feature #5887: Ability to deselect a search field
     Feature #6900: Clustered forward rendering
     Feature #6938: Support NiLookAtController
-    Feature #7586: Lua levelled item manipulation
-    Feature #7110: Lua bindings for starting and stopping global MWScripts
     Feature #7359: Custom skills and attributes
+    Feature #7511: Show loading screen during VFS initialization
+    Feature #7586: Lua levelled item manipulation
+    Feature #7710: Lua bindings for starting and stopping global MWScripts
     Feature #7743: Lua UI - Add padding property
     Feature #8241: Allow adding data directories to the launcher via dragging-and-dropping
     Feature #8546: Windows: Support reading files larger than 4GB
