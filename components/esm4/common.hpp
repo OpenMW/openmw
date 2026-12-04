@@ -196,8 +196,8 @@ namespace ESM4
         Rec_Disabled = 0x00000800, // Initially disabled
         Rec_Ignored = 0x00001000, // Ignored
         Rec_HasDistantLOD = 0x00008000, // Visible when distant (TES4-FNV), Has Distant LOD (TES5, FO4)
+        Rec_HasFullLOD = 0x00010000, // (REFR, TES5, FO4) Has Full LOD
         Rec_RandAnim = 0x00010000, // (ACTI) Random Animation Start
-        Rec_IsFullLOD = 0x00010000, // (REFR, TES5, FO4) Is Full LOD
         Rec_Danger = 0x00020000, // (ACTI) Dangerous / Off limits (Interior cell)
                                  //   Dangerous Can't be set withough Ignore Object Interaction
         Rec_Compressed = 0x00040000, // Data is compressed

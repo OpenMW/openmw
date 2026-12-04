@@ -90,23 +90,13 @@ namespace MWRender
             const VFS::Manager& vfs)
         {
             // Use name patterns to guess the LOD mesh's name
-            if (gameFormat < ESM::GameFormat::TES4)
+            if (gameFormat < ESM::GameFormat::TES5) // TODO: better TES4-FNV handling
                 return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
 
             if (type == ESM::REC_TREE4)
-                return model; // FIXME: Remove when we have tree billboards
+                return model; // HACK: Remove when we have tree billboards
 
-            if (gameFormat < ESM::GameFormat::TES5)
-            {
-                // Use the same name pattern, but don't fall back to the full model if it doesn't exist
-                const VFS::Path::Normalized distant
-                    = Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
-                if (distant == model)
-                    return {};
-                return distant;
-            }
-
-            // Use LOD mesh paths and flags directly from the record
+            // Use mesh paths and flags directly from the record
             if (type == ESM::REC_STAT4)
             {
                 const ESM4::Static* record = store.get<ESM4::Static>().searchStatic(id);
@@ -531,8 +521,9 @@ namespace MWRender
             osg::Vec3f mPosition;
             osg::Vec3f mRotation;
             osg::Vec3f mScale;
-            bool mHasFullLOD = false; // TES5, FO4
-            bool mIsLargeRef = false; // TES5, FO4
+            // TES5, FO4
+            bool mHasFullLOD = false; 
+            bool mIsLargeRef = false;
 
             // For the bound and LOD distances
             float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
@@ -589,7 +580,7 @@ namespace MWRender
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
                 .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
-                .mHasFullLOD = value.isFlaggedFullLOD(),
+                .mHasFullLOD = value.isFlaggedHasFullLOD(),
             };
         }
 

@@ -385,15 +385,15 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     // std::cout << "REFR SCRO " << formIdToString(sid) << std::endl;
 }
 
-bool ESM4::Reference::isFlaggedFullLOD() const
+bool ESM4::Reference::isFlaggedHasFullLOD() const
 {
     return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
-        && (mFlags & ESM4::Rec_IsFullLOD) != 0;
+        && (mFlags & ESM4::Rec_HasFullLOD) != 0;
 }
 
 bool ESM4::Reference::isFlaggedHasDistantLOD() const
 {
-    return (mFlags & ESM4::Rec_HasDistantLOD) != 0;
+    return (mFlags & ESM4::Rec_HasDistantLOD) != 0; // Note: all games have the flag, but not equivalent use
 }
 
 // void ESM4::Reference::save(ESM4::Writer& writer) const
