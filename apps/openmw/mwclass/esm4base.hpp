@@ -29,6 +29,9 @@ namespace MWClass
             MWPhysics::PhysicsSystem& physics);
         MWGui::ToolTipInfo getToolTipInfo(std::string_view name, int count);
 
+        // A SpeedTree model is drawn as a unit-sized billboard that the tree's billboard size scales
+        osg::Vec3f getTreeModelScale(const ESM4::Tree& tree);
+
         // We don't handle ESM4 player stats yet, so for resolving levelled object we use an arbitrary number.
         constexpr int sDefaultLevel = 5;
 
@@ -136,19 +139,8 @@ namespace MWClass
         {
         }
 
-        VFS::Path::Normalized getCorrectedModel(const MWWorld::ConstPtr& ptr) const override
-        {
-            VFS::Path::NormalizedView model = getModel(ptr);
-            if (model.empty())
-                return {};
-            static constexpr VFS::Path::ExtensionView spt("spt");
-            if (model.extension() == spt)
-            {
-                static constexpr VFS::Path::NormalizedView prefix("trees");
-                return prefix / VFS::Path::Normalized(model);
-            }
-            return MWWorld::Class::getCorrectedModel(ptr);
-        }
+    public:
+        void adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const override;
     };
 
     // For records with `mFullName` that should be shown as a tooltip.

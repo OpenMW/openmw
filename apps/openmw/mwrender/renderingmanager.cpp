@@ -17,6 +17,7 @@
 #include <osgViewer/Viewer>
 
 #include <components/nifosg/nifloader.hpp>
+#include <components/sptosg/sptloader.hpp>
 
 #include <components/debug/debuglog.hpp>
 
@@ -408,6 +409,7 @@ namespace MWRender
         NifOsg::Loader::setHiddenNodeMask(Mask_UpdateVisitor);
         NifOsg::Loader::setIntersectionDisabledNodeMask(Mask_Effect);
         NifOsg::Loader::setSoftEffectEnabled(Settings::shaders().mSoftParticles);
+        SptOsg::Loader::setBillboardNodeMask(Mask_Billboard);
 
         mStateUpdater->setFogEnd(mViewDistance);
 

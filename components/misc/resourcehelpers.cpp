@@ -205,8 +205,11 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctMaterialPath(
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctMeshPath(VFS::Path::NormalizedView resPath)
 {
-    static constexpr VFS::Path::NormalizedView prefix("meshes");
-    return prefix / resPath;
+    static constexpr VFS::Path::NormalizedView meshes("meshes");
+    // Oblivion, Fallout 3 and New Vegas keep SpeedTree models in a trees directory next to meshes
+    static constexpr VFS::Path::NormalizedView trees("trees");
+    static constexpr VFS::Path::ExtensionView spt("spt");
+    return (resPath.extension() == spt ? trees : meshes) / resPath;
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctSoundPath(VFS::Path::NormalizedView resPath)

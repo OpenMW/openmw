@@ -115,10 +115,16 @@ namespace Resource
 
         std::shared_ptr<BulletShape> shape;
 
-        if (Misc::getFileExtension(name.value()) == "nif")
+        const std::string_view ext = Misc::getFileExtension(name.value());
+        if (ext == "nif")
         {
             NifBullet::BulletNifLoader loader;
             shape = loader.load(*mNifFileManager->get(name));
+        }
+        else if (ext == "spt")
+        {
+            // SpeedTree models are drawn as billboards, which have no collision
+            return shape;
         }
         else
         {

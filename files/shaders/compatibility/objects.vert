@@ -83,6 +83,13 @@ uniform mat4 depthSpaceMatrix;
 uniform mat4 osg_ViewMatrixInverse;
 #endif
 
+#if @billboard
+// xyz is the base, w the width
+attribute vec4 aBillboardOrigin;
+// Base to top
+attribute vec3 aBillboardUp;
+#endif
+
 uniform vec2 screenRes;
 
 centroid varying vec4 passColor;
@@ -96,13 +103,33 @@ void main(void)
     orthoDepthMapCoord = ((depthSpaceMatrix * model) * vec4(gl_Vertex.xyz, 1.0)).xyz;
 #endif
 
+#if @billboard
+    // A card with its base at the origin, turned about its up axis to face the camera
+    vec4 viewPos = modelToView(vec4(aBillboardOrigin.xyz, 1.0));
+    vec3 up = mat3(gl_ModelViewMatrix) * aBillboardUp;
+    float width = length(mat3(gl_ModelViewMatrix) * vec3(aBillboardOrigin.w, 0.0, 0.0));
+    vec3 right = cross(up, -viewPos.xyz);
+    // Looking straight down the up axis leaves no facing direction, so fall back to the view's right axis
+    if (dot(right, right) <= 1e-6 * dot(up, up) * dot(viewPos.xyz, viewPos.xyz))
+        right = vec3(1.0, 0.0, 0.0) - up * (up.x / dot(up, up));
+    right = normalize(right);
+    // Facing the camera, in model space so the normal matrix below takes it back to view space
+    passNormal = transpose(mat3(gl_ModelViewMatrix)) * normalize(cross(right, up));
+    // A mirrored view (water reflections) flips the front face, so mirror the card's winding along with it
+    mat3 modelView = mat3(gl_ModelViewMatrix);
+    if (dot(cross(modelView[0], modelView[1]), modelView[2]) < 0.0)
+        right = -right;
+    viewPos.xyz += right * (gl_Vertex.x * width) + up * gl_Vertex.z;
+    gl_Position = viewToClip(viewPos);
+#else
     gl_Position = modelToClip(gl_Vertex);
 
     vec4 viewPos = modelToView(gl_Vertex);
+    passNormal = gl_Normal.xyz;
+#endif
     gl_ClipVertex = viewPos;
     passColor = gl_Color;
     passViewPos = viewPos.xyz;
-    passNormal = gl_Normal.xyz;
     normalToViewMatrix = gl_NormalMatrix;
 
 #if @normalMap || @diffuseParallax

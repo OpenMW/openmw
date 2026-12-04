@@ -1,5 +1,6 @@
 #include "objectpaging.hpp"
 
+#include <algorithm>
 #include <limits>
 #include <unordered_map>
 #include <vector>
@@ -32,6 +33,7 @@
 #include <components/misc/rng.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
@@ -472,8 +474,43 @@ namespace MWRender
             ESM::RefNum mRefNum;
             osg::Vec3f mPosition;
             osg::Vec3f mRotation;
-            float mScale;
+            osg::Vec3f mScale;
+
+            // For the bound and LOD distances
+            float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
         };
+
+        osg::Quat makeAttitude(const osg::Vec3f& rotation)
+        {
+            return osg::Quat(rotation.z(), osg::Vec3f(0, 0, -1)) * osg::Quat(rotation.y(), osg::Vec3f(0, -1, 0))
+                * osg::Quat(rotation.x(), osg::Vec3f(-1, 0, 0));
+        }
+
+        const SceneUtil::BillboardGeometry* findBillboard(const osg::Node& node)
+        {
+            const osg::Group* group = node.asGroup();
+            if (group == nullptr || group->getNumChildren() != 1)
+                return nullptr;
+            return dynamic_cast<const SceneUtil::BillboardGeometry*>(group->getChild(0));
+        }
+
+        // One instanced draw for every copy of a billboard in the chunk, the objects shader turns each to face the
+        // camera
+        osg::ref_ptr<osg::Node> createBillboardInstances(const SceneUtil::BillboardGeometry& billboard,
+            const std::vector<const PagedCellRef*>& refs, const osg::Vec3f& worldCenter)
+        {
+            std::vector<SceneUtil::BillboardGeometry::Instance> instances;
+            instances.reserve(refs.size());
+            for (const PagedCellRef* ref : refs)
+            {
+                instances.push_back({
+                    .mOrigin = ref->mPosition - worldCenter,
+                    .mWidth = ref->mScale.x(),
+                    .mUp = makeAttitude(ref->mRotation) * osg::Vec3f(0, 0, ref->mScale.z()),
+                });
+            }
+            return billboard.createInstances(instances);
+        }
 
         PagedCellRef makePagedCellRef(const ESM::CellRef& value)
         {
@@ -482,7 +519,7 @@ namespace MWRender
                 .mRefNum = value.mRefNum,
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
-                .mScale = value.mScale,
+                .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
             };
         }
 
@@ -493,7 +530,7 @@ namespace MWRender
                 .mRefNum = value.mId,
                 .mPosition = value.mPos.asVec3(),
                 .mRotation = value.mPos.asRotationVec3(),
-                .mScale = value.mScale,
+                .mScale = osg::Vec3f(value.mScale, value.mScale, value.mScale),
             };
         }
 
@@ -597,7 +634,13 @@ namespace MWRender
                                     continue;
                             }
                         }
-                        refs.insert_or_assign(ref4->mId, makePagedCellRef(*ref4));
+                        PagedCellRef pagedRef = makePagedCellRef(*ref4);
+                        if (type == ESM::REC_TREE4)
+                        {
+                            pagedRef.mScale = osg::componentMultiply(pagedRef.mScale,
+                                MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj)));
+                        }
+                        refs.insert_or_assign(ref4->mId, pagedRef);
                     }
                 }
             }
@@ -698,15 +741,7 @@ namespace MWRender
             VFS::Path::Normalized model = getModel(type, ref.mRefId, store);
             if (model.empty())
                 continue;
-            static constexpr VFS::Path::ExtensionView spt("spt");
-            // only tes4, fo3 and fnv use esm4 and speedtree
-            if (type == ESM::REC_TREE4 && model.extension() == spt)
-            {
-                static constexpr VFS::Path::NormalizedView prefix("trees");
-                model = prefix / model;
-            }
-            else
-                model = Misc::ResourceHelpers::correctMeshPath(model);
+            model = Misc::ResourceHelpers::correctMeshPath(model);
 
             if (activeGrid && type != ESM::REC_STAT && type != ESM::REC_STAT4)
             {
@@ -757,7 +792,7 @@ namespace MWRender
                     continue;
             }
 
-            const float radius2 = cnode->getBound().radius2() * ref.mScale * ref.mScale;
+            const float radius2 = cnode->getBound().radius2() * ref.getMaxScale() * ref.getMaxScale();
             if (radius2 < dSqr * minSize * minSize && !activeGrid)
             {
                 std::lock_guard<std::mutex> lock(mSizeCacheMutex);
@@ -768,7 +803,7 @@ namespace MWRender
             const auto emplaced = nodes.emplace(std::move(cnode), InstanceList());
             if (emplaced.second)
             {
-                analyzeVisitor.mDistances = lodDistances / ref.mScale;
+                analyzeVisitor.mDistances = lodDistances / ref.getMaxScale();
                 const osg::Node* const nodePtr = emplaced.first->first.get();
                 // const-trickery required because there is no const version of NodeVisitor
                 const_cast<osg::Node*>(nodePtr)->accept(analyzeVisitor);
@@ -791,6 +826,13 @@ namespace MWRender
         {
             const osg::Node* cnode = pair.first;
 
+            if (const SceneUtil::BillboardGeometry* billboard = findBillboard(*cnode))
+            {
+                group->addChild(createBillboardInstances(*billboard, pair.second.mInstances, worldCenter));
+                templateRefs.emplace_back(cnode);
+                continue;
+            }
+
             const AnalyzeVisitor::Result& analyzeResult = pair.second.mAnalyzeResult;
 
             const float mergeCost = analyzeResult.mNumVerts * size;
@@ -808,15 +850,13 @@ namespace MWRender
                 const PagedCellRef& ref = *refPtr;
 
                 if (!activeGrid && minSizeMerged != minSize
-                    && cnode->getBound().radius2() * ref.mScale * ref.mScale
+                    && cnode->getBound().radius2() * ref.getMaxScale() * ref.getMaxScale()
                         < (viewPoint - ref.mPosition).length2() * minSizeMerged * minSizeMerged)
                     continue;
 
                 const osg::Vec3f nodePos = ref.mPosition - worldCenter;
-                const osg::Quat nodeAttitude = osg::Quat(ref.mRotation.z(), osg::Vec3f(0, 0, -1))
-                    * osg::Quat(ref.mRotation.y(), osg::Vec3f(0, -1, 0))
-                    * osg::Quat(ref.mRotation.x(), osg::Vec3f(-1, 0, 0));
-                const osg::Vec3f nodeScale(ref.mScale, ref.mScale, ref.mScale);
+                const osg::Quat nodeAttitude = makeAttitude(ref.mRotation);
+                const osg::Vec3f& nodeScale = ref.mScale;
 
                 osg::ref_ptr<osg::Group> trans;
                 if (merge)
@@ -847,7 +887,7 @@ namespace MWRender
                 // BufferObjects of the original geometry. (ensured by needvbo() in optimizer.cpp)
                 copyop.setCopyFlags(merge ? osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES
                                           : osg::CopyOp::DEEP_COPY_NODES);
-                copyop.mDistances = lodDistances / ref.mScale;
+                copyop.mDistances = lodDistances / ref.getMaxScale();
                 copyop.copy(cnode, trans);
 
                 if (activeGrid)

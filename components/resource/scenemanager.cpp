@@ -847,7 +847,7 @@ namespace Resource
             return NifOsg::Loader::load(*file, imageManager, materialMgr);
         }
         else if (ext == "spt")
-            return SptOsg::Loader::load(*sptFileManager->get(normalizedFilename));
+            return SptOsg::Loader::load(*sptFileManager->get(normalizedFilename), normalizedFilename, imageManager);
         else
             return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
     }
