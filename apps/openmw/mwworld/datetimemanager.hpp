@@ -19,7 +19,6 @@ namespace MWWorld
 {
     class Globals;
     class TimeStamp;
-    class World;
 
     // Splits game time in hours into whole days and the hour of the day.
     TimeStamp toTimeStamp(double gameHours);
@@ -65,9 +64,6 @@ namespace MWWorld
         // Updates mPaused; should be called once a frame.
         void updateIsPaused();
 
-    private:
-        friend class World;
-
         // Parts of the time that the variables show.
         enum TimePart
         {
@@ -95,6 +91,7 @@ namespace MWWorld
         // moves the day counter, and the date is kept within the calendar.
         void variableWritten(const ESM::Variant& variable);
 
+    private:
         // Writes the time to the time variables.
         void updateVariables();
         // Moves the game time; day rollovers move the date forward.
