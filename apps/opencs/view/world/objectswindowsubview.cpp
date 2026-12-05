@@ -542,7 +542,7 @@ void CSVWorld::ObjectsWindowSubView::syncFilters(Page& page)
 
 void CSVWorld::ObjectsWindowSubView::recordFilterChanged(std::shared_ptr<CSMFilter::Node> filter)
 {
-    mRecordFilter = filter;
+    mRecordFilter = std::move(filter);
 
     // Hidden pages are updated when they are shown
     if (Page* page = getCurrentPage())
