@@ -20,62 +20,62 @@ namespace MWWorld
 {
     namespace
     {
-        TEST(MWWorldDateTimeManagerTest, toTimeStampShouldSplitHoursIntoDaysAndHour)
+        TEST(MWWorldToTimeStampTest, shouldSplitHoursIntoDaysAndHour)
         {
             const TimeStamp time = toTimeStamp(24 + 11.5);
             EXPECT_FLOAT_EQ(time.getHour(), 11.5f);
             EXPECT_EQ(time.getDay(), 1);
         }
 
-        TEST(MWWorldDateTimeManagerTest, toTimeStampShouldMoveDaysAtMidnight)
+        TEST(MWWorldToTimeStampTest, shouldMoveDaysAtMidnight)
         {
             const TimeStamp time = toTimeStamp(24 + 23.5 + 1);
             EXPECT_FLOAT_EQ(time.getHour(), 0.5f);
             EXPECT_EQ(time.getDay(), 2);
         }
 
-        TEST(MWWorldDateTimeManagerTest, toTimeStampShouldKeepHourBelowDayAfterRounding)
+        TEST(MWWorldToTimeStampTest, shouldKeepHourBelowDayAfterRounding)
         {
             const TimeStamp time = toTimeStamp(std::nextafter(48.0, 0.0));
             EXPECT_LT(time.getHour(), 24.f);
             EXPECT_EQ(time.getDay(), 1);
         }
 
-        TEST(MWWorldDateTimeManagerTest, toTimeStampShouldCountNegativeDaysDown)
+        TEST(MWWorldToTimeStampTest, shouldCountNegativeDaysDown)
         {
             const TimeStamp time = toTimeStamp(-1);
             EXPECT_FLOAT_EQ(time.getHour(), 23.f);
             EXPECT_EQ(time.getDay(), -1);
         }
 
-        TEST(MWWorldDateTimeManagerTest, writeHourShouldKeepDay)
+        TEST(MWWorldWriteHourTest, shouldKeepDay)
         {
             EXPECT_DOUBLE_EQ(writeHour(24 + 9, 11.5f), 24 + 11.5);
         }
 
-        TEST(MWWorldDateTimeManagerTest, writeHourShouldMoveDaysForHourAboveDay)
+        TEST(MWWorldWriteHourTest, shouldMoveDaysForHourAboveDay)
         {
             const TimeStamp time = toTimeStamp(writeHour(24 + 12, 25));
             EXPECT_FLOAT_EQ(time.getHour(), 1.f);
             EXPECT_EQ(time.getDay(), 2);
         }
 
-        TEST(MWWorldDateTimeManagerTest, writeHourShouldMoveSeveralDays)
+        TEST(MWWorldWriteHourTest, shouldMoveSeveralDays)
         {
             EXPECT_EQ(toTimeStamp(writeHour(24, 49)).getDay(), 3);
         }
 
-        TEST(MWWorldDateTimeManagerTest, writeHourShouldClampNegativeHour)
+        TEST(MWWorldWriteHourTest, shouldClampNegativeHour)
         {
             EXPECT_DOUBLE_EQ(writeHour(24 + 5, -1), 24);
         }
 
-        TEST(MWWorldDateTimeManagerTest, writeHourShouldKeepNan)
+        TEST(MWWorldWriteHourTest, shouldKeepNan)
         {
             EXPECT_TRUE(std::isnan(writeHour(24 + 5, std::numeric_limits<float>::quiet_NaN())));
         }
 
-        class MWWorldDateTimeManagerGlobalsTest : public testing::Test
+        class MWWorldDateTimeManagerTest : public testing::Test
         {
         protected:
             ESMStore mStore;
@@ -121,7 +121,7 @@ namespace MWWorld
             }
         };
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldKeepGameTimeWhenDaysPassedIsWritten)
+        TEST_F(MWWorldDateTimeManagerTest, shouldKeepGameTimeWhenDaysPassedIsWritten)
         {
             setGlobalInt(Globals::sDaysPassed, 200);
             EXPECT_EQ(mManager.getDayCounter(), 200);
@@ -130,14 +130,14 @@ namespace MWWorld
             EXPECT_FLOAT_EQ(mManager.getTimeStamp().getHour(), 9.f);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldCountDaysPassedFromWrittenValue)
+        TEST_F(MWWorldDateTimeManagerTest, shouldCountDaysPassedFromWrittenValue)
         {
             setGlobalInt(Globals::sDaysPassed, 200);
             mManager.advanceTime(24);
             EXPECT_EQ(mGlobals[Globals::sDaysPassed].getInteger(), 201);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldMoveDateWhenGameHourIsWrittenPastMidnight)
+        TEST_F(MWWorldDateTimeManagerTest, shouldMoveDateWhenGameHourIsWrittenPastMidnight)
         {
             setGlobalFloat(Globals::sGameHour, 33.f);
             EXPECT_EQ(mManager.getTimeStamp().getDay(), 2);
@@ -146,7 +146,7 @@ namespace MWWorld
             EXPECT_EQ(mGlobals[Globals::sDay].getInteger(), 17);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldCarryDayOverEndOfMonth)
+        TEST_F(MWWorldDateTimeManagerTest, shouldCarryDayOverEndOfMonth)
         {
             setGlobalInt(Globals::sDay, 40);
             EXPECT_EQ(mGlobals[Globals::sDay].getInteger(), 9);
@@ -154,7 +154,7 @@ namespace MWWorld
             EXPECT_EQ(mManager.getTimeStamp().getDay(), 1);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldCarryDayOverEndOfYear)
+        TEST_F(MWWorldDateTimeManagerTest, shouldCarryDayOverEndOfYear)
         {
             setGlobalInt(Globals::sMonth, 11);
             setGlobalInt(Globals::sDay, 32);
@@ -163,14 +163,14 @@ namespace MWWorld
             EXPECT_EQ(mGlobals[Globals::sYear].getInteger(), 428);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldCarryMonthOverEndOfYear)
+        TEST_F(MWWorldDateTimeManagerTest, shouldCarryMonthOverEndOfYear)
         {
             setGlobalInt(Globals::sMonth, 12);
             EXPECT_EQ(mGlobals[Globals::sMonth].getInteger(), 0);
             EXPECT_EQ(mGlobals[Globals::sYear].getInteger(), 428);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldClampDayToLengthOfMonth)
+        TEST_F(MWWorldDateTimeManagerTest, shouldClampDayToLengthOfMonth)
         {
             setGlobalInt(Globals::sDay, 31);
             setGlobalInt(Globals::sMonth, 1);
@@ -178,7 +178,7 @@ namespace MWWorld
             EXPECT_EQ(mGlobals[Globals::sMonth].getInteger(), 1);
         }
 
-        TEST_F(MWWorldDateTimeManagerGlobalsTest, shouldKeepTimeFromTimeRecord)
+        TEST_F(MWWorldDateTimeManagerTest, shouldKeepTimeFromTimeRecord)
         {
             setGlobalInt(Globals::sDaysPassed, 200);
             mManager.advanceTime(30.5);
