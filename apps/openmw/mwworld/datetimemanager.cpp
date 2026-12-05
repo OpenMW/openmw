@@ -73,6 +73,13 @@ namespace MWWorld
         return std::floor(gameHours / 24) * 24 + (hour < 0 ? 0.f : hour);
     }
 
+    void DateTimeManager::clear()
+    {
+        setSimulationTimeScale(1.0);
+        mPaused = false;
+        mPausedTags.clear();
+    }
+
     void DateTimeManager::setup(Globals& globalVariables)
     {
         // Variables in the order of TimePart.
@@ -91,10 +98,6 @@ namespace MWWorld
         setGameHours(writeHour(mGameHours, mVariables[Hour]->getFloat()));
         mRecordLoaded = false;
         updateVariables();
-
-        setSimulationTimeScale(1.0);
-        mPaused = false;
-        mPausedTags.clear();
     }
 
     void DateTimeManager::setGameHours(double gameHours)

@@ -80,6 +80,8 @@ namespace MWWorld
             TimePartCount
         };
 
+        // Resets what the global scripts may have changed: the simulation time scale and the pauses.
+        void clear();
         // Binds the time variables and takes the time from them: from the content for a new game, or from a save
         // without the TIME record.
         void setup(Globals& globalVariables);

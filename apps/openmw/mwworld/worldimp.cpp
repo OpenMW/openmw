@@ -390,6 +390,7 @@ namespace MWWorld
         mWeatherManager->clear();
         mRendering->clear();
         mProjectileManager->clear();
+        mTimeManager->clear();
         mLocalScripts.clear();
 
         mWorldScene->clear();
