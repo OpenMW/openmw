@@ -135,6 +135,7 @@ namespace MWWorld
 
         std::vector<int> mDaysPerMonth;
         // Filled on first use, not in setCalendar: the names may come from GMSTs that later LOAD scripts change.
+        // Only the GUI asks for the names, on the main thread, so filling it needs no lock.
         mutable std::vector<std::string> mMonthNames;
 
         float mSimulationTimeScale = 1.0;
