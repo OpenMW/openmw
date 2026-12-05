@@ -1246,7 +1246,7 @@ namespace MWMechanics
         if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
             return false;
 
-        // Unconsious actor can not report about crime and should not become hostile
+        // Unconscious actor can not report about crime and should not become hostile
         return !actor.getClass().getCreatureStats(actor).isDead()
             && !actor.getClass().getCreatureStats(actor).getKnockedDown();
     }
