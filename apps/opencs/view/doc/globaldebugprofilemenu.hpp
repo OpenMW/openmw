@@ -24,6 +24,7 @@ namespace CSVDoc
 
         CSMWorld::IdTable* mDebugProfiles;
         QActionGroup* mActions;
+        bool mRunning;
 
     private:
         void rebuild();
@@ -35,7 +36,7 @@ namespace CSVDoc
 
     private slots:
 
-        void profileAboutToBeRemoved(const QModelIndex& parent, int start, int end);
+        void profileRemoved(const QModelIndex& parent, int start, int end);
 
         void profileInserted(const QModelIndex& parent, int start, int end);
 
