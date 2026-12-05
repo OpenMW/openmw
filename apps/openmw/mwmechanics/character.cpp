@@ -1755,16 +1755,15 @@ namespace MWMechanics
                 mUpperBodyState = UpperBodyState::AttackEnd;
         }
 
-        // If the actor turns invisible (e.g. drink an invisibility potion), break invisibility when attacking or 
+        // If the actor turns invisible (e.g. drink an invisibility potion), break invisibility when attacking or
         // casting a spell.
         // The invisibility break is delayed to allow the invisibility sound and VFX to play before the actor becomes
         // visible. This is consistent with Morrowind.exe's behavior.
         const bool projectileAttack
-            = mAttackType == "shoot" 
-              && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
+            = mAttackType == "shoot" && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
         const bool isAttacking = mReadyToHit
             && (mUpperBodyState == UpperBodyState::AttackRelease
-                || (mUpperBodyState == UpperBodyState::AttackEnd 
+                || (mUpperBodyState == UpperBodyState::AttackEnd
                     && (projectileAttack || isRandomAttackAnimation(mCurrentWeapon))));
         const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
 
