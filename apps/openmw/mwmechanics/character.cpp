@@ -1143,6 +1143,8 @@ namespace MWMechanics
                 else if (groupname == "attack3" || groupname == "swimattack3")
                     charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim,
                         mAttackHitPos, mAttackSuccess);
+
+                mReadyToHit = false;
             }
         }
         else if (action == "shoot attach")
@@ -1753,6 +1755,25 @@ namespace MWMechanics
                 mUpperBodyState = UpperBodyState::AttackEnd;
         }
 
+        // If the actor turns invisible (e.g. drink an invisibility potion), break invisibility when attacking or 
+        // casting a spell.
+        // The invisibility break is delayed to allow the invisibility sound and VFX to play before the actor becomes
+        // visible. This is consistent with Morrowind.exe's behavior.
+        const bool projectileAttack
+            = mAttackType == "shoot" 
+              && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
+        const bool isAttacking = mReadyToHit
+            && (mUpperBodyState == UpperBodyState::AttackRelease
+                || (mUpperBodyState == UpperBodyState::AttackEnd 
+                    && (projectileAttack || isRandomAttackAnimation(mCurrentWeapon))));
+        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
+
+        if ((isAttacking || isCasting)
+            && stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f)
+        {
+            mInvisibilityDelayedBreak = true;
+        }
+
         if (mUpperBodyState == UpperBodyState::AttackRelease)
         {
             // The release state might have been reached before reaching the wind-up section. We'll play the new section
@@ -1972,6 +1993,13 @@ namespace MWMechanics
         osg::Vec3f movement(0.f, 0.f, 0.f);
         bool isMoving = false;
         float speed = 0.f;
+
+        // Break invisibility if the character is attacking or casting a spell while invisible.
+        if (mInvisibilityDelayedBreak)
+        {
+            world->breakInvisibility(mPtr);
+            mInvisibilityDelayedBreak = false;
+        }
 
         updateMagicEffects();
 
