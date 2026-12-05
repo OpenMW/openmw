@@ -21,6 +21,9 @@ local function epochTime(t)
     if not t then
         return epochTime(core.getDate()) + core.getGameTime() % time.day
     end
+    if not (t.year and t.month and t.day) then
+        error('The date table needs year, month and day')
+    end
     local month = t.month - 1
     local days = (t.year + math.floor(month / #monthsDuration)) * daysInYear + t.day - 1
     for i = 1, month % #monthsDuration do
