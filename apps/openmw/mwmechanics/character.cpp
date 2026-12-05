@@ -1767,11 +1767,8 @@ namespace MWMechanics
                     && (projectileAttack || isRandomAttackAnimation(mCurrentWeapon))));
         const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
 
-        if ((isAttacking || isCasting)
-            && stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f)
-        {
-            mInvisibilityDelayedBreak = true;
-        }
+        mInvisibilityDelayedBreak = (isAttacking || isCasting)
+            && (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f);
 
         if (mUpperBodyState == UpperBodyState::AttackRelease)
         {
