@@ -190,7 +190,7 @@ namespace MWRender
         mutable std::vector<std::pair<std::string, MWWorld::MovementDirectionFlags>> mSupportedDirections;
 
         osg::ref_ptr<osg::Group> mInsert;
-        std::map<int, osg::NodePath> mRecordIndexToNodePath;
+        std::map<int, osg::NodePath> mNifRecordIndexToNodePath;
 
         osg::ref_ptr<osg::Group> mObjectRoot;
         SceneUtil::Skeleton* mSkeleton;
@@ -509,9 +509,7 @@ namespace MWRender
 
         virtual void removeFromScene();
 
-        /// Return the transform, relative to the object's base node, of the node made from the NIF record with the
-        /// given index, or nothing if there is no such node. Used to move animated collision shapes along.
-        std::optional<osg::Matrixf> getRecordNodeTransform(int recordIndex);
+        std::optional<osg::Matrixf> getNodeTransformRelativeToBase(int nifRecordIndex);
 
     private:
         Animation(const Animation&);

@@ -28,9 +28,8 @@ namespace MWPhysics
         ScriptedCollisionType_Player = 2
     };
 
-    /// Returns the transform, relative to the object's base node, of the node made from the NIF record with the given
-    /// index, or nothing if the object has no such node.
-    using AnimatedNodeTransform = std::function<std::optional<osg::Matrixf>(const MWWorld::Ptr& ptr, int recordIndex)>;
+    using GetNodeTransformRelativeToBase
+        = std::function<std::optional<osg::Matrixf>(const MWWorld::Ptr& ptr, int nifRecordIndex)>;
 
     class Object final : public PtrHolder
     {
@@ -51,7 +50,7 @@ namespace MWPhysics
         bool isAnimated() const;
         /// @brief update object shape
         /// @return true if shape changed
-        bool animateCollisionShapes(const AnimatedNodeTransform& getNodeTransform);
+        bool animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform);
         bool collidedWith(ScriptedCollisionType type) const;
         void addCollision(ScriptedCollisionType type);
         void resetCollisions();

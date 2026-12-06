@@ -146,7 +146,7 @@ namespace MWPhysics
     {
     public:
         PhysicsSystem(Resource::ResourceSystem* resourceSystem, std::unique_ptr<btIDebugDraw> debugDrawer,
-            AnimatedNodeTransform animatedNodeTransform);
+            GetNodeTransformRelativeToBase getNodeTransformRelativeToBase);
         virtual ~PhysicsSystem();
 
         Resource::BulletShapeManager* getShapeManager();
@@ -326,7 +326,7 @@ namespace MWPhysics
         std::unique_ptr<btCollisionShape> mWaterCollisionShape;
 
         std::unique_ptr<btIDebugDraw> mDebugDrawer;
-        AnimatedNodeTransform mAnimatedNodeTransform;
+        GetNodeTransformRelativeToBase mGetNodeTransformRelativeToBase;
 
         std::size_t mSimulationsCounter = 0;
         std::array<std::vector<Simulation>, 2> mSimulations;

@@ -263,11 +263,11 @@ namespace MWWorld
     {
         mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(mResourceSystem,
             std::make_unique<MWRender::DebugDrawer>(rootNode),
-            [this](const MWWorld::Ptr& ptr, int recordIndex) -> std::optional<osg::Matrixf> {
+            [this](const MWWorld::Ptr& ptr, int nifRecordIndex) -> std::optional<osg::Matrixf> {
                 MWRender::Animation* animation = mRendering->getAnimation(ptr);
                 if (animation == nullptr)
                     return std::nullopt;
-                return animation->getRecordNodeTransform(recordIndex);
+                return animation->getNodeTransformRelativeToBase(nifRecordIndex);
             });
 
         if (Settings::navigator().mEnable)

@@ -2011,18 +2011,18 @@ namespace MWRender
         removeFromSceneImpl();
     }
 
-    std::optional<osg::Matrixf> Animation::getRecordNodeTransform(int recordIndex)
+    std::optional<osg::Matrixf> Animation::getNodeTransformRelativeToBase(int nifRecordIndex)
     {
-        auto nodePathFound = mRecordIndexToNodePath.find(recordIndex);
-        if (nodePathFound == mRecordIndexToNodePath.end())
+        auto nodePathFound = mNifRecordIndexToNodePath.find(nifRecordIndex);
+        if (nodePathFound == mNifRecordIndexToNodePath.end())
         {
-            NifOsg::FindGroupByRecordIndex visitor(recordIndex);
+            NifOsg::FindGroupByRecordIndex visitor(nifRecordIndex);
             mInsert->accept(visitor);
             if (!visitor.mFound)
                 return std::nullopt;
             osg::NodePath nodePath = visitor.mFoundPath;
             nodePath.erase(nodePath.begin());
-            nodePathFound = mRecordIndexToNodePath.emplace(recordIndex, nodePath).first;
+            nodePathFound = mNifRecordIndexToNodePath.emplace(nifRecordIndex, nodePath).first;
         }
         return osg::computeLocalToWorld(nodePathFound->second);
     }

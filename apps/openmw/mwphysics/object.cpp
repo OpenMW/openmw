@@ -105,7 +105,7 @@ namespace MWPhysics
         return mShapeInstance->isAnimated();
     }
 
-    bool Object::animateCollisionShapes(const AnimatedNodeTransform& getNodeTransform)
+    bool Object::animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform)
     {
         if (mShapeInstance->mAnimatedShapes.empty())
             return false;
