@@ -64,7 +64,6 @@ end
 -- @field #string faction ID of the faction the crime is committed against (optional)
 -- @field #number arg The amount to increase the player bounty by if the crime type is theft. Ignored otherwise (optional, defaults to 0)
 -- @field #boolean victimAware Whether the victim is aware of the crime (optional, defaults to false)
--- @field #boolean lethalHit Whether the victim has been killed by the hit (optional, defaults to false)
 
 ---
 -- Table containing information returned by the engine after committing a crime
@@ -101,8 +100,6 @@ return {
                 "arg value passed to commitCrime must be a number or nil")
             assert(type(options.victimAware) == "boolean" or options.victimAware == nil,
                 "victimAware value passed to commitCrime must be a boolean or nil")
-			assert(type(options.lethalHit) == "boolean" or options.lethalHit == nil,
-                "lethalHit value passed to commitCrime must be a boolean or nil")
 
             assert(options.type ~= nil, "crime type passed to commitCrime cannot be nil")
             assert(type(options.type) == "number", "crime type passed to commitCrime must be a number")
@@ -112,7 +109,7 @@ return {
 
             returnTable.wasCrimeSeen = types.Player._runStandardCommitCrime(player, options.victim, options.type,
                 options.faction or "",
-                options.arg or 0, options.victimAware or false, options.lethalHit or false)
+                options.arg or 0, options.victimAware or false)
             return returnTable
         end,
     },
