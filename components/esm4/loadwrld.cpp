@@ -26,6 +26,7 @@
 */
 #include "loadwrld.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -35,6 +36,7 @@ void ESM4::World::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
 
     // It should be possible to save the current world formId automatically while reading in
     // the record header rather than doing it manually here but possibly less efficient (may
@@ -45,7 +47,6 @@ void ESM4::World::load(ESM4::Reader& reader)
     // corrupted by the use of ignore flag (TODO: should check to verify).
     reader.setCurrWorld(mId); // save for CELL later
 
-    mGameFormat = reader.gameFormat();
     bool usingDefaultLevels = true;
 
     while (reader.getSubRecordHeader())
@@ -138,8 +139,37 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("PNAM"):
                 reader.get(mParentUseFlags);
                 break;
+            case ESM::fourCC("RNAM"):
+            {
+                if (mGameFormat == ESM::GameFormat::FO4) // FO4 seems to have replaced large refs with baked LODs
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+                constexpr std::uint32_t refSize = 8;
+                if (subHdr.dataSize < refSize || !reader.isMasterFile()) // xLODGen only takes TES5 masters
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+                std::int16_t y = 0;
+                std::int16_t x = 0;
+                std::uint32_t count = 0;
+                reader.get(y); // cell
+                reader.get(x);
+                reader.get(count); // we use dataSize instead
+                for (std::uint32_t i = 0; i < (subHdr.dataSize - refSize) / refSize; ++i)
+                {
+                    ESM::FormId ref;
+                    reader.getFormId(ref);
+                    reader.get(y); // ref's cell
+                    reader.get(x);
+                    mLargeReferences.push_back(ref); // FIXME: Use distance when showing large refs
+                }
+                reader.skipSubRecordData((subHdr.dataSize - refSize) % refSize);
+                break;
+            }
             case ESM::fourCC("OFST"):
-            case ESM::fourCC("RNAM"): // multiple
             case ESM::fourCC("MHDT"):
             case ESM::fourCC("LTMP"):
             case ESM::fourCC("XEZN"):
@@ -187,6 +217,10 @@ void ESM4::World::load(ESM4::Reader& reader)
         if (mGameFormat == ESM::GameFormat::TES4)
             mParentUseFlags = 0xFFFF;
     }
+
+    // References overlap into different cells, so we have to dedupe them
+    std::sort(mLargeReferences.begin(), mLargeReferences.end());
+    mLargeReferences.erase(std::unique(mLargeReferences.begin(), mLargeReferences.end()), mLargeReferences.end());
 }
 
 // void ESM4::World::save(ESM4::Writer& writer) const

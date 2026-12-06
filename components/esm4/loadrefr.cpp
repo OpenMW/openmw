@@ -28,6 +28,7 @@
 
 #include <stdexcept>
 
+#include "common.hpp"
 #include "reader.hpp"
 // #include "writer.hpp"
 
@@ -66,6 +67,13 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("XSCL"):
                 reader.get(mScale);
                 break;
+            case ESM::fourCC("XSRF"): // FNV special rendering flags
+            {
+                std::uint32_t flags = 0;
+                reader.get(flags);
+                mIsImposter = (flags & 0x2) != 0; // others unknown
+                break;
+            }
             case ESM::fourCC("XOWN"):
             {
                 switch (subHdr.dataSize)
@@ -148,21 +156,16 @@ void ESM4::Reference::load(ESM4::Reader& reader)
                 reader.skipSubRecordData();
                 break;
             }
-            case ESM::fourCC("XLOD"):
+            case ESM::fourCC("XLOD"): // only TES4 and FO3
             {
-                // 12 bytes
+                // Seems to be terrain normals. xEdit calls them "Distant LOD DATA" with unknown fields.
+                // Not used in xLODGen, and changes don't produce any observable difference in-game.
                 if (subHdr.dataSize == 12)
                 {
                     float data, data2, data3;
                     reader.get(data);
                     reader.get(data2);
                     reader.get(data3);
-                    // bool hasVisibleWhenDistantFlag = (mFlags & 0x00008000) != 0; // currently unused
-                    //  some are trees, e.g. 000E03B6, mBaseObj 00022F32, persistent, visible when distant
-                    //  some are doors, e.g. 000270F7, mBaseObj 000CD338, persistent, initially disabled
-                    //  (this particular one is an Oblivion Gate)
-                    // std::cout << "REFR XLOD " << std::hex << (int)data << " " << (int)data2 << " " << (int)data3 <<
-                    // std::endl;
                     break;
                 }
                 // std::cout << "REFR XLOD dataSize: " << subHdr.dataSize << std::endl;// FIXME
@@ -354,7 +357,6 @@ void ESM4::Reference::load(ESM4::Reader& reader)
             case ESM::fourCC("SCRV"): // FNV
             case ESM::fourCC("SCVR"): // FNV
             case ESM::fourCC("SLSD"): // FNV
-            case ESM::fourCC("XSRF"): // FNV
             case ESM::fourCC("XSRD"): // FNV
             case ESM::fourCC("WMI1"): // FNV
             case ESM::fourCC("XLRL"): // Unofficial Skyrim Patch
@@ -381,6 +383,12 @@ void ESM4::Reference::load(ESM4::Reader& reader)
     }
     // if (mFormId == 0x0016B74B) // base is TACT vCasinoUltraLuxeRadio in cell ULCasino
     // std::cout << "REFR SCRO " << formIdToString(sid) << std::endl;
+}
+
+bool ESM4::Reference::isFlaggedHasFullLOD() const
+{
+    return (mGameFormat == ESM::GameFormat::TES5 || mGameFormat == ESM::GameFormat::FO4)
+        && (mFlags & ESM4::Rec_HasFullLOD) != 0;
 }
 
 // void ESM4::Reference::save(ESM4::Writer& writer) const
