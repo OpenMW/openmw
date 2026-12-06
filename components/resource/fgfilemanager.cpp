@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2020 cc9cii
+  Copyright (C) 2019, 2020 cc9cii
 
   This software is provided 'as-is', without any express or implied
   warranty.  In no event will the authors be held liable for any damages
@@ -19,61 +19,70 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
+#include "fgfilemanager.hpp"
 
-#include "fgfile.hpp"
+#include <exception>
 
-#include <boost/algorithm/string.hpp>
+#include <components/debug/debuglog.hpp>
+#include <components/vfs/manager.hpp>
 
-#include "fgctl.hpp"
-#include "fgegm.hpp"
-#include "fgegt.hpp"
-#include "fgtri.hpp"
+#include "cachestats.hpp"
+#include "objectcache.hpp"
 
-namespace FgLib
+namespace Resource
 {
-    template <>
-    const FgTri* FgFile<FgTri>::getOrLoadByMeshName(const std::string& mesh) const
+    FgFileManager::FgFileManager(const VFS::Manager* vfs, double expiryDelay)
+        : ResourceManager(vfs, expiryDelay)
     {
-        return getOrLoadByMeshName(boost::algorithm::to_lower_copy(mesh), "tri");
     }
 
-    template <>
-    const FgEgm* FgFile<FgEgm>::getOrLoadByMeshName(const std::string& mesh) const
+    template <class T, auto read>
+    std::shared_ptr<const T> FgFileManager::get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension)
     {
-        return getOrLoadByMeshName(boost::algorithm::to_lower_copy(mesh), "egm");
-    }
-
-    template <>
-    const FgEgt* FgFile<FgEgt>::getOrLoadByMeshName(const std::string& mesh) const
-    {
-        return getOrLoadByMeshName(boost::algorithm::to_lower_copy(mesh), "egt");
-    }
-
-    template <>
-    const FgTri* FgFile<FgTri>::replaceFile(const std::string& name, std::unique_ptr<FgTri> fgFile) const
-    {
-        std::map<std::string, std::unique_ptr<FgTri>>::iterator lb = sFgFileMap.lower_bound(name);
-        if (lb != sFgFileMap.end() && !(sFgFileMap.key_comp()(name, lb->first)))
+        VFS::Path::Normalized path(mesh);
+        path.changeExtension(extension);
+        std::optional<std::shared_ptr<const FgFile>> cached = mCache->getRefFromObjectCacheOrNone(path.value());
+        if (!cached)
         {
-            // there should be an entry already
-            std::swap(lb->second, fgFile);
-            return lb->second.get();
+            std::shared_ptr<const FgFile> file;
+            if (mVFS->exists(path))
+            {
+                try
+                {
+                    file = std::make_shared<const FgFile>(read(mVFS->get(path)));
+                }
+                catch (const std::exception& e)
+                {
+                    Log(Debug::Error) << "Failed to load " << path << ": " << e.what();
+                }
+            }
+            mCache->addEntryToObjectCache(path.value(), file);
+            cached = std::move(file);
         }
-        else
-            return nullptr; // should never be a new entry - throw?
+        if (*cached == nullptr)
+            return nullptr;
+        return std::shared_ptr<const T>(*cached, &std::get<T>(**cached));
     }
 
-    template <>
-    std::map<std::string, std::unique_ptr<FgTri>> FgFile<FgTri>::sFgFileMap
-        = std::map<std::string, std::unique_ptr<FgTri>>();
-    template <>
-    std::map<std::string, std::unique_ptr<FgEgm>> FgFile<FgEgm>::sFgFileMap
-        = std::map<std::string, std::unique_ptr<FgEgm>>();
-    template <>
-    std::map<std::string, std::unique_ptr<FgEgt>> FgFile<FgEgt>::sFgFileMap
-        = std::map<std::string, std::unique_ptr<FgEgt>>();
-    template <>
-    std::map<std::string, std::unique_ptr<FgCtl>> FgFile<FgCtl>::sFgFileMap
-        = std::map<std::string, std::unique_ptr<FgCtl>>();
+    std::shared_ptr<const Fg::Egm> FgFileManager::getEgm(VFS::Path::NormalizedView mesh)
+    {
+        return get<Fg::Egm, Fg::readEgm>(mesh, VFS::Path::ExtensionView("egm"));
+    }
+
+    std::shared_ptr<const Fg::Egt> FgFileManager::getEgt(VFS::Path::NormalizedView mesh)
+    {
+        return get<Fg::Egt, Fg::readEgt>(mesh, VFS::Path::ExtensionView("egt"));
+    }
+
+    std::shared_ptr<const Fg::Ctl> FgFileManager::getCtl(VFS::Path::NormalizedView path)
+    {
+        return get<Fg::Ctl, Fg::readCtl>(path, VFS::Path::ExtensionView("ctl"));
+    }
+
+    void FgFileManager::reportStats(unsigned int frameNumber, osg::Stats* stats) const
+    {
+        Resource::reportStats("FaceGen", frameNumber, mCache->getStats(), *stats);
+    }
 }

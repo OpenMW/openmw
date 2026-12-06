@@ -19,251 +19,117 @@
 
   cc9cii cc9c@iinet.net.au
 
-  Based on the cryptic notes on https://facegen.com/dl/sdk/doc/manual/indepth.html
-  and https://facegen.com/dl/sdk/doc/manual/fileformats.html.
-
+  This version was altered from the original source for OpenMW and OSG.
 */
-#include "fgtri.hpp"
+#include "tri.hpp"
 
-// #include <stdexcept>
-#include <iomanip> // FIXME: for debugging only
-#include <iostream> // FIXME: for debugging only
+#include <cstdint>
+#include <stdexcept>
 
-#include <OgreException.h>
-#include <OgreResourceGroupManager.h>
-#include <OgreVector3.h>
+#include <components/misc/strings/algorithm.hpp>
 
-#include "fgstream.hpp"
+#include "stream.hpp"
 
-namespace FgLib
+namespace Fg
 {
-    FgTri::FgTri(const std::string& name)
-        : mNeedsNifVertices(false)
+    Tri readTri(Files::IStreamPtr&& stream)
     {
-        if (!Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(name))
+        Stream tri(std::move(stream));
+
+        if (tri.readFileType() != "FRTRI003")
+            throw std::runtime_error("Fg::readTri: not a known TRI file type");
+
+        const std::size_t numVertices = tri.read<std::uint32_t>();
+        const std::size_t numTriangles = tri.read<std::uint32_t>();
+        const std::size_t numQuads = tri.read<std::uint32_t>();
+        const std::size_t numLabelledVertices = tri.read<std::uint32_t>();
+        const std::size_t numLabelledSurfacePoints = tri.read<std::uint32_t>();
+        const std::size_t numTextureCoordinates = tri.read<std::uint32_t>();
+        const std::uint32_t extensionInfo = tri.read<std::uint32_t>();
+        const std::size_t numLabelledDiffMorphs = tri.read<std::uint32_t>();
+        const std::size_t numLabelledStatMorphs = tri.read<std::uint32_t>();
+        const std::size_t numTotalStatMorphVertices = tri.read<std::uint32_t>();
+
+        tri.skip(16); // Reserved
+
+        if (numVertices == 0)
+            throw std::runtime_error("Fg::readTri: no vertices");
+
+        if ((extensionInfo & 0x02) != 0) // Manual is ambiguous here, and we don't have a test file
+            throw std::runtime_error("Fg::readTri: 16-bit surface point labels are not supported");
+
+        // NOTE: StatMorphVertices are also read into vertices
+        std::vector<float> vertices;
+        tri.readArray(vertices, 3 * (numVertices + numTotalStatMorphVertices));
+        const auto getVertex
+            = [&](std::size_t i) { return osg::Vec3f(vertices[3 * i], vertices[3 * i + 1], vertices[3 * i + 2]); };
+
+        Tri result;
+        for (std::size_t i = 0; i < numVertices; ++i)
+            result.mVertices.push_back(getVertex(i));
+
+        // Triangles, quads, labels, and texture coords are unused.
+        tri.skip(numTriangles * 3 * sizeof(std::int32_t));
+        tri.skip(numQuads * 4 * sizeof(std::int32_t));
+        for (std::size_t i = 0; i < numLabelledVertices; ++i)
         {
-            mNeedsNifVertices = true;
+            tri.skip(sizeof(std::int32_t));
+            tri.readString();
         }
-        else
+        for (std::size_t i = 0; i < numLabelledSurfacePoints; ++i)
         {
-            FgStream tri(name);
-
-            tri.read(mFileType); // FIXME: assert that it is "FRTRI003"
-            tri.read(mNumVertices);
-            tri.read(mNumTriangles);
-            tri.read(mNumQuads);
-            tri.read(mNumLabelledVertices);
-            tri.read(mNumLabelledSurfacePoints);
-            tri.read(mNumTextureCoordinates);
-            tri.read(mExtensionInfo);
-            tri.read(mNumLabelledDiffMorphs);
-            tri.read(mNumLabelledStatMorphs);
-            tri.read(mNumTotalStatMorphVertices);
-
-            tri.skip(16); // Reserved
-
-            // NOTE: StatMorphVertices are also read into mVertices
-            boost::scoped_array<float> vertices(new float[3 * (mNumVertices + mNumTotalStatMorphVertices)]);
-            for (std::size_t i = 0; i < 3 * (mNumVertices + mNumTotalStatMorphVertices); ++i)
-                tri.read(vertices[i]);
-
-            mVertices.swap(vertices);
-
-            boost::scoped_array<std::int32_t> triangleIndices(new std::int32_t[3 * mNumTriangles]);
-            for (std::size_t i = 0; i < 3 * mNumTriangles; ++i)
-                tri.read(triangleIndices[i]);
-
-            mTriangleIndices.swap(triangleIndices);
-
-            boost::scoped_array<std::int32_t> quadIndices(new std::int32_t[3 * mNumQuads]);
-            for (std::size_t i = 0; i < 3 * mNumQuads; ++i)
-                tri.read(quadIndices[i]);
-
-            mQuadIndices.swap(quadIndices);
-
-            // std::cout << "TRI: " << name << std::endl; // FIXME: for testing only
-
-            for (std::size_t i = 0; i < mNumLabelledVertices; ++i)
-            {
-                std::int32_t stringIndex;
-                tri.read(stringIndex); // FIXME: not sure if there is an int here
-
-                std::string label = tri.readString();
-                std::cout << "LV: " << label << std::endl; // FIXME: for testing only
-            }
-
-            // FIXME the rest of the file (dummy reads)
-
-            for (std::size_t i = 0; i < mNumLabelledSurfacePoints; ++i)
-            {
-                std::int32_t stringIndex;
-                tri.read(stringIndex);
-
-                float dummy;
-                tri.read(dummy);
-                tri.read(dummy);
-                tri.read(dummy);
-
-                std::string label = tri.readString();
-                std::cout << "LS: " << label << std::endl; // FIXME: for testing only
-            }
-
-            if (mNumTextureCoordinates == 0 && (mExtensionInfo & 0x01) != 0)
-            {
-                for (std::size_t i = 0; i < mNumVertices; ++i)
-                {
-                    float dummy;
-                    // OpenGL texture coordinates
-                    tri.read(dummy); // U
-                    tri.read(dummy); // V
-                }
-            }
-            else if (mNumTextureCoordinates > 0 && (mExtensionInfo & 0x01) != 0)
-            {
-                for (std::size_t i = 0; i < mNumTextureCoordinates; ++i)
-                {
-                    float dummy;
-                    // OpenGL texture coordinates
-                    tri.read(dummy); // U
-                    tri.read(dummy); // V
-                }
-
-                for (std::size_t i = 0; i < mNumTriangles; ++i)
-                {
-                    std::int32_t dummy;
-                    tri.read(dummy);
-                    tri.read(dummy);
-                    tri.read(dummy);
-                }
-
-                for (std::size_t i = 0; i < mNumQuads; ++i)
-                {
-                    std::int32_t dummy;
-                    tri.read(dummy);
-                    tri.read(dummy);
-                    tri.read(dummy);
-                    tri.read(dummy);
-                }
-            }
-
-            // anger, fear, happy, sad, etc
-            std::vector<std::int16_t> diffMorphs; // TODO: array instead?
-            for (std::size_t md = 0; md < mNumLabelledDiffMorphs; ++md)
-            {
-                std::string label = tri.readString();
-
-                float scale;
-                tri.read(scale);
-                // std::cout << "\"" << label << "\" " <<
-                // std::fixed << std::setprecision(6) << scale << std::endl; // FIXME: for testing only
-
-                diffMorphs.clear();
-                diffMorphs.resize(3 * mNumVertices);
-                for (std::size_t i = 0; i < 3 * mNumVertices; ++i)
-                    tri.read(diffMorphs[i]);
-
-                mLabelledDiffMorphs.push_back(label);
-                mLabelledDiffMorphsMap.insert(std::make_pair(label, // name of the diff morph
-                    std::make_pair(scale, // for the diff morphs
-                        std::move(diffMorphs))));
-            }
-
-            // blink, look up/down, squint
-            for (std::size_t ms = 0; ms < mNumLabelledStatMorphs; ++ms)
-            {
-                std::string label = tri.readString();
-                std::int32_t numAffectedVertices;
-                tri.read(numAffectedVertices); // sum of numAffectedVertices == mNumTotalStatMorphVertices
-
-                // std::cout << "\"" << label << "\" " << numAffectedVertices << std::endl; // FIXME
-                for (std::size_t i = 0; i < numAffectedVertices; ++i)
-                {
-                    std::int32_t dummy;
-                    tri.read(dummy); // vertex indices, should be < mNumVertices
-                }
-            }
-
-// FIXME: for testing only
-#if 0
-            size_t pos = name.find_last_of(".");
-            std::string mesh = name.substr(0, pos + 1)+"nif";
-            NiModelPtr model = NiBtOgre::NiModelManager::getSingleton().getOrLoadByName(mesh, "General");
-            const std::vector<Ogre::Vector3>& nifVerts = model->fgVertices();
-            for (std::size_t i = 0; i < mNumVertices; ++i) // NOTE: can't check stat morph vertices
-            {
-                if (mVertices[3*i + 0] != nifVerts[i].x ||
-                    mVertices[3*i + 1] != nifVerts[i].y ||
-                    mVertices[3*i + 2] != nifVerts[i].z)
-                {
-                    // It turns out that they are indeed different, e.g. Characters\Imperial\HeadHuman.TRI
-                    // Which one is the correct one to use for FaceGen SSM?
-                    std::cout << name << " TRI and NIF vertices differ at index " << i << std::endl;
-                }
-            }
-#endif
+            tri.skip(sizeof(std::int32_t) + 3 * sizeof(float));
+            tri.readString();
         }
+        if ((extensionInfo & 0x01) != 0)
+        {
+            if (numTextureCoordinates == 0)
+                tri.skip(numVertices * 2 * sizeof(float));
+            else
+                tri.skip(numTextureCoordinates * 2 * sizeof(float)
+                    + (numTriangles * 3 + numQuads * 4) * sizeof(std::int32_t));
+        }
+
+        for (std::size_t i = 0; i < numLabelledDiffMorphs; ++i)
+        {
+            Tri::Morph& morph = result.mMorphs.emplace_back();
+            morph.mLabel = tri.readString();
+            const float scale = tri.read<float>();
+            std::vector<std::int16_t> offsets;
+            tri.readArray(offsets, 3 * numVertices);
+
+            for (std::size_t v = 0; v < numVertices; ++v)
+                morph.mOffsets.emplace_back(osg::Vec3f(offsets[3 * v], offsets[3 * v + 1], offsets[3 * v + 2]) * scale);
+        }
+
+        std::size_t target = numVertices;
+        for (std::size_t i = 0; i < numLabelledStatMorphs; ++i)
+        {
+            Tri::Morph& morph = result.mMorphs.emplace_back();
+            morph.mLabel = tri.readString();
+            morph.mOffsets.resize(numVertices);
+
+            const std::size_t numAffected = tri.read<std::uint32_t>();
+            if (numAffected > numVertices + numTotalStatMorphVertices - target)
+                throw std::runtime_error("Fg::readTri: too many stat morph vertices");
+
+            for (std::size_t j = 0; j < numAffected; ++j, ++target)
+            {
+                const std::uint32_t index = tri.read<std::uint32_t>();
+                if (index >= numVertices)
+                    throw std::runtime_error("Fg::readTri: stat morph vertex index out of range");
+                morph.mOffsets[index] = getVertex(target) - result.mVertices[index];
+            }
+        }
+
+        return result;
     }
 
-    FgTri::FgTri(const std::vector<Ogre::Vector3>& nifVerts)
+    const Tri::Morph* Tri::findMorph(std::string_view name) const
     {
-        // Some meshes don't have an associated TRI file.  E.g. all the ears and some hair:
-        //
-        // Characters\Hair\Blindfold.NIF
-        // Characters\Hair\Emperor.NIF
-        // Characters\Hair\KhajiitEarrings.NIF
-        // Characters\Hair\Style07.NIF
-
-        mFileType = 0;
-        mNumVertices = (std::uint32_t)nifVerts.size();
-        mNumTriangles = 0;
-        mNumQuads = 0;
-        mNumLabelledVertices = 0;
-        mNumLabelledSurfacePoints = 0;
-        mNumTextureCoordinates = 0;
-        mExtensionInfo = 0;
-        mNumLabelledDiffMorphs = 0;
-        mNumLabelledStatMorphs = 0;
-        mNumTotalStatMorphVertices = 0;
-
-        boost::scoped_array<float> vertices(new float[3 * (mNumVertices + mNumTotalStatMorphVertices)]);
-        for (std::size_t i = 0; i < mNumVertices; ++i)
-        {
-            vertices[3 * i + 0] = nifVerts[i].x;
-            vertices[3 * i + 1] = nifVerts[i].y;
-            vertices[3 * i + 2] = nifVerts[i].z;
-        }
-        mVertices.swap(vertices);
-    }
-
-    FgTri::~FgTri() {}
-
-    bool FgTri::hasDiffMorph(const std::string& label) const
-    {
-        return mLabelledDiffMorphsMap.find(label) != mLabelledDiffMorphsMap.end();
-    }
-
-    const std::pair<float, std::vector<std::int16_t>>& FgTri::diffMorphVertices(const std::string& label) const
-    {
-#if 0
-        std::map<std::string, std::pair<float, std::vector<std::int16_t> > >::const_iterator lb
-            = mLabelledDiffMorphsMap.lower_bound(label);
-
-        if (lb != mLabelledDiffMorphsMap.end() && !(mLabelledDiffMorphsMap.key_comp()(label, lb->first)))
-        {
-            return lb->second;
-        }
-        else // none found
-            throw std::runtime_error("FgTri: not found label " + label);
-#else
-        std::map<std::string, std::pair<float, std::vector<std::int16_t>>>::const_iterator it
-            = mLabelledDiffMorphsMap.find(label);
-
-        if (it != mLabelledDiffMorphsMap.end())
-        {
-            return it->second;
-        }
-        else // none found
-            throw std::runtime_error("FgTri: not found label " + label);
-#endif
+        for (const Morph& morph : mMorphs)
+            if (Misc::StringUtils::ciEqual(morph.mLabel, name))
+                return &morph;
+        return nullptr;
     }
 }

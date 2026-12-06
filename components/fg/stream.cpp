@@ -19,90 +19,37 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#include "fgstream.hpp"
+#include "stream.hpp"
 
-#include <cassert>
+#include <cstdint>
 #include <stdexcept>
 
-// #include <iostream> // FIXME: debugging only
-
-#include <boost/scoped_array.hpp>
-
-#include <OgreMatrix3.h>
-#include <OgreResourceGroupManager.h>
-#include <OgreVector3.h>
-#include <OgreVector4.h>
-
-// #ifdef NDEBUG // FIXME: debugging only
-// #undef NDEBUG
-// #endif
-
-namespace FgLib
+namespace Fg
 {
-    FgStream::FgStream(const std::string& name)
-        : mStream(Ogre::ResourceGroupManager::getSingleton().openResource(name))
+    std::string Stream::readFileType()
     {
+        std::string fileType(8, '\0');
+        Files::BinaryStream::readArray(std::span(fileType.data(), fileType.size()));
+        return fileType;
     }
 
-    FgStream::~FgStream() {}
-
-    std::string FgStream::readString()
+    std::string Stream::readString()
     {
-        std::string str;
-        readSizedString(str);
-        // return std::move(str); // FIXME: test which is better
-        return str;
+        std::vector<char> chars;
+        readArray(chars, read<std::uint32_t>());
+        if (chars.empty())
+            return {};
+        if (chars.back() != '\0')
+            throw std::runtime_error("Fg::Stream: string is not null terminated");
+        return std::string(chars.data(), chars.size() - 1);
     }
 
-    void FgStream::readSizedString(std::string& str)
+    void Stream::skip(std::size_t length)
     {
-        std::uint32_t size = 0;
-        mStream->read(&size, sizeof(size));
-        assert((mStream->size() > size) && "NiBtOgre::FgStream - string size too large");
-
-        // FIXME: how to without using a temp buffer?
-        boost::scoped_array<char> buf(new char[size]); // size includes null terminator
-        if (mStream->read(buf.get(), size) == (size_t)size)
-        {
-            if (buf[size - 1] != 0) // check null terminator position
-                throw std::runtime_error("NiBtOgre::FgStream - read string size mismatch");
-
-            str.assign(buf.get(), size - 1); // don't copy null terminator
-        }
-        else
-        {
-            str.clear();
-            throw std::runtime_error("NiBtOgre::FgStream - read error");
-        }
-    }
-
-    template <>
-    void FgStream::read<Ogre::Vector3>(Ogre::Vector3& value)
-    {
-        mStream->read(&value.x, sizeof(float));
-        mStream->read(&value.y, sizeof(float));
-        mStream->read(&value.z, sizeof(float));
-    }
-
-    template <>
-    void FgStream::read<Ogre::Vector4>(Ogre::Vector4& value)
-    {
-        mStream->read(&value.x, sizeof(float));
-        mStream->read(&value.y, sizeof(float));
-        mStream->read(&value.z, sizeof(float));
-        mStream->read(&value.w, sizeof(float));
-    }
-
-    template <>
-    void FgStream::read<Ogre::Matrix3>(Ogre::Matrix3& value)
-    {
-        float a[3][3];
-        for (size_t i = 0; i < 3; i++)
-        {
-            for (unsigned int j = 0; j < 3; ++j)
-                mStream->read(&a[i][j], sizeof(float));
-        }
-        value = std::move(Ogre::Matrix3(a));
+        mStream->ignore(static_cast<std::streamsize>(length));
+        if (static_cast<std::size_t>(mStream->gcount()) != length)
+            throw std::runtime_error("Fg::Stream: unexpected end of file");
     }
 }

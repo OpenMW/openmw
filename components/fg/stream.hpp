@@ -19,87 +19,56 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#ifndef NIBTOGRE_FGSTREAM_H
-#define NIBTOGRE_FGSTREAM_H
+#ifndef OPENMW_COMPONENTS_FG_STREAM_H
+#define OPENMW_COMPONENTS_FG_STREAM_H
 
+#include <algorithm>
 #include <cstddef>
+#include <span>
+#include <string>
+#include <type_traits>
 #include <vector>
 
-#include <OgreDataStream.h>
+#include <components/files/binarystream.hpp>
 
-namespace Ogre
+namespace Fg
 {
-    class Vector3;
-    class Vector4;
-    class Matrix3;
-}
-
-namespace FgLib
-{
-    class FgStream
+    class Stream : public Files::BinaryStream
     {
-        Ogre::DataStreamPtr mStream;
-
-        // default, copy and assignment not allowed
-        FgStream();
-        FgStream(const FgStream& other);
-        FgStream& operator=(const FgStream& other);
-
     public:
-        FgStream(const std::string& name);
-        ~FgStream();
+        using Files::BinaryStream::BinaryStream;
+        using Files::BinaryStream::read;
 
-        // size_t tell() { return mStream->tell(); } // FIXME: debugging only
-        // const std::string& getName() const { return mStream->getName(); } // FIXME: debugging only
+        // The 8 character magic number at the start of every file, e.g. "FRTRI003"
+        std::string readFileType();
 
         std::string readString();
-        void readSizedString(std::string& str);
 
         template <typename T>
-        inline void read(T& t)
-        {
-            mStream->read(&t, sizeof(T));
-        }
-
-        template <typename T>
-        inline T read()
+        T read()
         {
             T value;
-            mStream->read(&value, sizeof(T));
+            read(value);
             return value;
         }
 
-        inline void skip(unsigned long length) { mStream->skip(length); }
-
         template <typename T>
-        inline void readVector(std::vector<T>& data, std::uint32_t size)
+        void readArray(std::vector<T>& values, std::size_t count)
         {
-            data.resize(size);
-            for (std::uint32_t i = 0; i < size; ++i)
-                read(data.at(i));
+            while (count > 0)
+            {
+                const std::size_t chunk = std::min<std::size_t>(count, 65536);
+                const std::size_t start = values.size();
+                values.resize(start + chunk);
+                Files::BinaryStream::readArray(std::span(values.data() + start, chunk));
+                count -= chunk;
+            }
         }
 
-        template <typename T>
-        inline void readVector(std::vector<T>& data)
-        {
-            std::uint32_t size = 0;
-            mStream->read(&size, sizeof(std::uint32_t));
-
-            data.resize(size);
-            for (std::uint32_t i = 0; i < size; ++i)
-                read(data.at(i));
-        }
+        void skip(std::size_t length);
     };
-
-    template <>
-    void FgStream::read<Ogre::Vector3>(Ogre::Vector3& value);
-
-    template <>
-    void FgStream::read<Ogre::Vector4>(Ogre::Vector4& value);
-
-    template <>
-    void FgStream::read<Ogre::Matrix3>(Ogre::Matrix3& value);
 }
 
-#endif // NIBTOGRE_FGSTREAM_H
+#endif

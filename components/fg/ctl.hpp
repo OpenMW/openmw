@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2020 cc9cii
+  Copyright (C) 2019, 2020 cc9cii
 
   This software is provided 'as-is', without any express or implied
   warranty.  In no event will the authors be held liable for any damages
@@ -19,82 +19,65 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#ifndef FGLIB_FGCTL_H
-#define FGLIB_FGCTL_H
+#ifndef OPENMW_COMPONENTS_FG_CTL_H
+#define OPENMW_COMPONENTS_FG_CTL_H
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace FgLib
+#include <components/files/istreamptr.hpp>
+
+namespace Fg
 {
-    class FgStream;
-
-    class FgCtl
+    // A FaceGen CTL file (FRCTL001), e.g. si.ctl. Controls, densities, and slider data.
+    struct Ctl
     {
-        std::uint64_t mFileType;
-        std::uint32_t mGeometryBasisVersion;
-        std::uint32_t mTextureBasisVersion;
-        std::uint32_t mNumSymMorphModes; // should be 50
-        std::uint32_t mNumAsymMorphModes; // should be 30
-        std::uint32_t mNumSymTextureModes; // should be 50
-        std::uint32_t mNumAsymTextureModes; // should be 0
+        struct LinearControl
+        {
+            std::vector<float> mCoefficients;
+            std::string mLabel;
+        };
 
-        // populated by readLinearControls()
-        std::uint32_t mNumGSLinearControls;
-        std::uint32_t mNumGALinearControls;
-        std::uint32_t mNumTSLinearControls;
-        std::uint32_t mNumTALinearControls;
+        struct OffsetLinearControl
+        {
+            std::vector<float> mCoefficients;
+            float mOffset = 0;
+        };
 
-        // populated by readLinearControls()
-        std::vector<std::pair<std::vector<float>, std::string>> mGSymLinearControls;
-        std::vector<std::pair<std::vector<float>, std::string>> mGAsymLinearControls;
-        std::vector<std::pair<std::vector<float>, std::string>> mTSymLinearControls;
-        std::vector<std::pair<std::vector<float>, std::string>> mTAsymLinearControls;
+        struct RaceGroupControls
+        {
+            OffsetLinearControl mAgeShape;
+            OffsetLinearControl mAgeTexture;
+            OffsetLinearControl mGenderShape;
+            OffsetLinearControl mGenderTexture;
+        };
 
-        // populated by readOffsetLinearControls()
-        std::vector<std::pair<std::vector<float>, float>> mAllPrtOffsetLinearControls;
-        std::vector<std::pair<std::vector<float>, float>> mAfroPrtOffsetLinearControls;
-        std::vector<std::pair<std::vector<float>, float>> mAsiaPrtOffsetLinearControls;
-        std::vector<std::pair<std::vector<float>, float>> mEindPrtOffsetLinearControls;
-        std::vector<std::pair<std::vector<float>, float>> mEuroPrtOffsetLinearControls;
+        enum RaceGroup
+        {
+            RaceGroup_All,
+            RaceGroup_Afro,
+            RaceGroup_Asia,
+            RaceGroup_Eind,
+            RaceGroup_Euro,
+            RaceGroup_Count,
+        };
+
+        std::uint32_t mGeometryBasisVersion = 0;
+        std::uint32_t mTextureBasisVersion = 0;
+        std::vector<LinearControl> mSymShapeLinearControls;
+        std::vector<LinearControl> mAsymShapeLinearControls;
+        std::vector<LinearControl> mSymTextureLinearControls;
+        std::vector<LinearControl> mAsymTextureLinearControls;
+        std::array<RaceGroupControls, RaceGroup_Count> mRaceGroups;
 
         // FIXME: add rest of the data in si.ctl
-
-        // default, copy and assignment not allowed
-        FgCtl();
-        FgCtl(const FgCtl& other);
-        FgCtl& operator=(const FgCtl& other);
-
-    public:
-        // The parameter 'name' refers to those in the Ogre::ResourceGroupManager
-        // e.g. full path from the directory/BSA added in Bsa::registerResources(), etc
-        FgCtl(const std::string& name); // NOTE: the constructor may throw
-        ~FgCtl();
-
-        inline const std::vector<std::pair<std::vector<float>, std::string>>& symMorphCtl() const
-        {
-            return mGSymLinearControls;
-        }
-
-        inline const std::vector<std::pair<std::vector<float>, std::string>>& symTextureCtl() const
-        {
-            return mTSymLinearControls;
-        }
-
-        inline const std::vector<std::pair<std::vector<float>, float>>& allPrtOffsetCtl() const
-        {
-            return mAllPrtOffsetLinearControls;
-        }
-
-    private:
-        void readLinearControls(uint32_t& numControls, uint32_t numModes,
-            std::vector<std::pair<std::vector<float>, std::string>>& controls, FgStream& ctl);
-
-        void readOffsetLinearControls(
-            uint32_t numModes, std::vector<std::pair<std::vector<float>, float>>& controls, FgStream& ctl);
     };
+
+    Ctl readCtl(Files::IStreamPtr&& stream);
 }
 
-#endif // FGLIB_FGCTL_H
+#endif

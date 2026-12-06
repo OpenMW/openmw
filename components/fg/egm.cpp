@@ -22,56 +22,46 @@
   Based on the cryptic notes on https://facegen.com/dl/sdk/doc/manual/indepth.html
   and https://facegen.com/dl/sdk/doc/manual/fileformats.html.
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#include "fgegm.hpp"
+#include "egm.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 
-#include "fgstream.hpp"
+#include "stream.hpp"
 
-namespace FgLib
+namespace Fg
 {
-    FgEgm::FgEgm(const std::string& name)
+    Egm readEgm(Files::IStreamPtr&& stream)
     {
-        FgStream egm(name);
+        Stream egm(std::move(stream));
 
-        egm.read(mFileType); // FIXME: assert that it is "FREGM002"
-        egm.read(mNumVertices); // NOTE: this is validated later in FgSam
-        egm.read(mNumSymMorphModes);
-        if (mNumSymMorphModes != 50)
-            throw std::runtime_error("EGM: Number of Symmetric Morph Modes is not 50");
-        egm.read(mNumAsymMorphModes);
-        if (mNumAsymMorphModes != 30)
-            throw std::runtime_error("EGM: Number of Asymmetric Morph Modes is not 30");
-        egm.read(mGeometryBasisVersion);
+        if (egm.readFileType() != "FREGM002")
+            throw std::runtime_error("Fg::readEgm: not a known EGM file type");
+
+        Egm result;
+        result.mNumVertices = egm.read<std::uint32_t>();
+        const std::size_t numSymMorphModes = egm.read<std::uint32_t>();
+        const std::size_t numAsymMorphModes = egm.read<std::uint32_t>();
+        result.mGeometryBasisVersion = egm.read<std::uint32_t>();
 
         egm.skip(40); // Reserved
 
-        std::size_t index;
-        boost::scoped_array<float> symMorphModeScales(new float[50]);
-        boost::scoped_array<std::int16_t> symMorphModes((new std::int16_t[3 * mNumVertices * 50]));
-        for (std::size_t j = 0; j < 50; ++j)
-        {
-            egm.read(symMorphModeScales[j]);
-            index = 3 * mNumVertices * j;
-            for (std::size_t v = 0; v < 3 * mNumVertices; ++v)
-                egm.read(symMorphModes[index + v]);
-        }
-        mSymMorphModeScales.swap(symMorphModeScales);
-        mSymMorphModes.swap(symMorphModes);
+        const auto readModes = [&](std::size_t numModes, std::vector<std::vector<osg::Vec3f>>& modes) {
+            for (std::size_t j = 0; j < numModes; ++j)
+            {
+                const float scale = egm.read<float>();
+                std::vector<std::int16_t> values;
+                egm.readArray(values, 3 * result.mNumVertices);
+                std::vector<osg::Vec3f>& mode = modes.emplace_back();
+                for (std::size_t v = 0; v < result.mNumVertices; ++v)
+                    mode.push_back(osg::Vec3f(values[3 * v], values[3 * v + 1], values[3 * v + 2]) * scale);
+            }
+        };
+        readModes(numSymMorphModes, result.mSymMorphModes);
+        readModes(numAsymMorphModes, result.mAsymMorphModes);
 
-        boost::scoped_array<float> asymMorphModeScales(new float[30]);
-        boost::scoped_array<std::int16_t> asymMorphModes((new std::int16_t[3 * mNumVertices * 30]));
-        for (std::size_t k = 0; k < 30; ++k)
-        {
-            egm.read(asymMorphModeScales[k]);
-            index = 3 * mNumVertices * k; // WARN: index reused
-            for (std::size_t v = 0; v < 3 * mNumVertices; ++v)
-                egm.read(asymMorphModes[index + v]);
-        }
-        mAsymMorphModeScales.swap(asymMorphModeScales);
-        mAsymMorphModes.swap(asymMorphModes);
+        return result;
     }
-
-    FgEgm::~FgEgm() {}
 }

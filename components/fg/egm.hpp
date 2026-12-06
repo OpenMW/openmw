@@ -19,48 +19,32 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#ifndef FGLIB_FGEGM_H
-#define FGLIB_FGEGM_H
+#ifndef OPENMW_COMPONENTS_FG_EGM_H
+#define OPENMW_COMPONENTS_FG_EGM_H
 
+#include <cstddef>
 #include <cstdint>
-#include <string>
+#include <vector>
 
-#include <boost/scoped_array.hpp>
+#include <osg/Vec3f>
 
-namespace FgLib
+#include <components/files/istreamptr.hpp>
+
+namespace Fg
 {
-    class FgEgm
+    // A FaceGen EGM file (FREGM002). Morph modes of a statistical face model.
+    struct Egm
     {
-        std::uint64_t mFileType;
-        std::uint32_t mNumVertices;
-        std::uint32_t mNumSymMorphModes; // should be 50
-        std::uint32_t mNumAsymMorphModes; // should be 30
-        std::uint32_t mGeometryBasisVersion;
-
-        boost::scoped_array<float> mSymMorphModeScales; // should be 50
-        boost::scoped_array<float> mAsymMorphModeScales; // should be 30
-        boost::scoped_array<std::int16_t> mSymMorphModes; // 3 * mNumVertices * mNumSymMorphModes
-        boost::scoped_array<std::int16_t> mAsymMorphModes; // 3 * mNumVertices * mNumAsymMorphModes
-
-        // default, copy and assignment not allowed
-        FgEgm();
-        FgEgm(const FgEgm& other);
-        FgEgm& operator=(const FgEgm& other);
-
-    public:
-        // The parameter 'name' refers to those in the Ogre::ResourceGroupManager
-        // e.g. full path from the directory/BSA added in Bsa::registerResources(), etc
-        FgEgm(const std::string& name);
-        ~FgEgm();
-
-        inline std::uint32_t numVertices() const { return mNumVertices; }
-
-        inline const boost::scoped_array<float>& symMorphModeScales() const { return mSymMorphModeScales; }
-        inline const boost::scoped_array<float>& asymMorphModeScales() const { return mAsymMorphModeScales; }
-        inline const boost::scoped_array<std::int16_t>& symMorphModes() const { return mSymMorphModes; }
-        inline const boost::scoped_array<std::int16_t>& asymMorphModes() const { return mAsymMorphModes; }
+        std::size_t mNumVertices = 0;
+        std::uint32_t mGeometryBasisVersion = 0;
+        std::vector<std::vector<osg::Vec3f>> mSymMorphModes; // Should be 50
+        std::vector<std::vector<osg::Vec3f>> mAsymMorphModes; // Should be 30
     };
+
+    // Throws std::runtime_error if the file is malformed or truncated
+    Egm readEgm(Files::IStreamPtr&& stream);
 }
 
-#endif // FGLIB_FGEGM_H
+#endif

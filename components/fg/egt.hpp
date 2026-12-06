@@ -19,51 +19,37 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#ifndef FGLIB_FGEGT_H
-#define FGLIB_FGEGT_H
+#ifndef OPENMW_COMPONENTS_FG_EGT_H
+#define OPENMW_COMPONENTS_FG_EGT_H
 
+#include <cstddef>
 #include <cstdint>
-#include <string>
 #include <vector>
 
-#include <OgreVector3.h>
+#include <components/files/istreamptr.hpp>
 
-namespace FgLib
+namespace Fg
 {
-    class FgEgt
+    // A FaceGen EGT file (FREGT003). Texture modes of a statistical face model.
+    struct Egt
     {
-        std::uint64_t mFileType;
-        std::uint32_t mNumRows;
-        std::uint32_t mNumColumns;
-        std::uint32_t mNumSymTextureModes; // should be 50
-        std::uint32_t mNumAsymTextureModes; // should be 0
-        std::uint32_t mTextureBasisVersion;
+        struct Mode
+        {
+            float mScale;
+            std::vector<std::int8_t> mValues; // R image, G image, B image
+        };
 
-        std::vector<Ogre::Vector3> mSymTextureModes; // image starts at top left corner
-        std::vector<Ogre::Vector3> mAsymTextureModes; // should be empty
-        std::vector<float> mSymTextureModeScales; // should be 50
-        std::vector<float> mAsymTextureModeScales; // should be 0
-
-        // default, copy and assignment not allowed
-        FgEgt();
-        FgEgt(const FgEgt& other);
-        FgEgt& operator=(const FgEgt& other);
-
-    public:
-        // The parameter 'name' refers to those in the Ogre::ResourceGroupManager
-        // e.g. full path from the directory/BSA added in Bsa::registerResources(), etc
-        FgEgt(const std::string& name);
-        ~FgEgt();
-
-        inline std::uint32_t numRows() const { return mNumRows; }
-        inline std::uint32_t numColumns() const { return mNumColumns; }
-        inline std::uint32_t numSymTextureModes() const { return mNumSymTextureModes; }
-        // inline std::uint32_t numAsymTextureModes() const { return mNumAsymTextureModes; }
-
-        inline const std::vector<Ogre::Vector3>& symTextureModes() const { return mSymTextureModes; }
-        inline const std::vector<Ogre::Vector3>& asymTextureModes() const { return mAsymTextureModes; }
+        std::size_t mNumRows = 0;
+        std::size_t mNumColumns = 0;
+        std::uint32_t mTextureBasisVersion = 0;
+        std::vector<Mode> mSymTextureModes; // image starts at top left corner, should be 50
+        std::vector<Mode> mAsymTextureModes; // should be 0 (unused)
     };
+
+    // Throws std::runtime_error if the file is malformed or truncated
+    Egt readEgt(Files::IStreamPtr&& stream);
 }
 
-#endif // FGLIB_FGEGT_H
+#endif

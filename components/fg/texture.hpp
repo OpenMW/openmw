@@ -19,87 +19,41 @@
 
   cc9cii cc9c@iinet.net.au
 
+  This version was altered from the original source for OpenMW and OSG.
 */
-#ifndef FGLIB_FGSAM_H
-#define FGLIB_FGSAM_H
+#ifndef OPENMW_COMPONENTS_FG_TEXTURE_H
+#define OPENMW_COMPONENTS_FG_TEXTURE_H
 
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include <OgreTexture.h>
+#include <osg/Image>
+#include <osg/Vec3f>
+#include <osg/ref_ptr>
 
-namespace NiBtOgre
+namespace Fg
 {
-    class NiModel;
+    struct Egt;
+
+    // Returns an 8-bit RGBA copy of the image
+    osg::ref_ptr<osg::Image> decodeImage(const osg::Image& image);
+
+    // Returns the age-based detail texture of a head texture
+    std::string getDetailTexture(std::string_view texture, float age, bool isFemale);
+
+    // Returns an EGT's texture modes added to the given texture
+    osg::ref_ptr<osg::Image> addTextureModes(
+        const osg::Image& texture, const Egt& egt, const std::vector<float>& coefficients);
+
+    // Returns the average colour offset of an EGT's texture modes
+    osg::Vec3f getMeanOffset(const Egt& egt, const std::vector<float>& coefficients);
+
+    // Returns the texture with the offset added to every pixel
+    osg::ref_ptr<osg::Image> addOffset(const osg::Image& texture, const osg::Vec3f& offset);
+
+    // Returns the texture modulated by the given detail texture
+    osg::ref_ptr<osg::Image> multiplyDetail(const osg::Image& texture, const osg::Image& detail);
 }
 
-namespace FgLib
-{
-    class FgEgt;
-    class FgEgm;
-    class FgTri;
-
-    class FgSam
-    {
-        static std::vector<float> mDefaultNpcSymCoeff;
-        static std::vector<float> mDefaultNpcAsymCoeff;
-
-        bool buildMorphedVerticesImpl(std::vector<Ogre::Vector3>& fgMorphVertices, const FgEgm* egm, const FgTri* tri,
-            const std::vector<float>& raceSymCoeff, const std::vector<float>& raceAsymCoeff,
-            const std::vector<float>& npcSymCoeff, const std::vector<float>& npcAsymCoeff) const;
-
-    public:
-        FgSam() {}
-        ~FgSam() {}
-
-        // returns the age of the NPC based on the NPC and Race FGGS coefficients
-        float getAge(const std::vector<float>& raceSymCoeff, const std::vector<float>& npcSymCoeff) const;
-
-        // returns the age based detail modulation texture for headhuman.dds
-        std::string getHeadHumanDetailTexture(const std::string& mesh, float age, bool isFemale) const;
-
-        // returns the npc specific face detail texture
-        std::string getTES4NpcDetailTexture_0(const std::string& npcFormIdString) const;
-        std::string getFO3NpcDetailTexture_0(const std::string& npcFormIdString) const;
-        std::string getFONVNpcDetailTexture_0(const std::string& npcFormIdString) const;
-        std::string getTES5NpcDetailTexture_0(const std::string& npcFormIdString) const;
-
-        // returns true if TRI and EGM files are found (or loaded) to build the morphed vertices
-        //
-        // NOTE: some NIF don't have associated TRI file; e.g. emperor.nif and emperor.egm
-        // exists but no emperor.tri in such cases the vertices from the NIF are used
-        // (which are a little different to the vertices in the TRI file but they'll have to do)
-        bool buildMorphedVertices(std::vector<Ogre::Vector3>& fgMorphVertices,
-            const std::vector<Ogre::Vector3>& fgVertices, const std::string& nif,
-            const std::vector<float>& raceSymCoeff, const std::vector<float>& raceAsymCoeff,
-            const std::vector<float>& npcSymCoeff, const std::vector<float>& npcAsymCoeff) const;
-
-        // for FO3/FONV hair
-        bool buildMorphedVertices(std::vector<Ogre::Vector3>& fgMorphVertices,
-            const std::vector<Ogre::Vector3>& fgVertices, const std::string& nif,
-            const std::vector<float>& raceSymCoeff, const std::vector<float>& raceAsymCoeff,
-            const std::vector<float>& npcSymCoeff, const std::vector<float>& npcAsymCoeff, bool hat) const;
-
-        // populates fgTexture
-        // returns true if EGT file is either found in the map or loaded from disk *and*
-        //              fgTexture is in the correct format & dimensions
-        //
-        // fgTexture must be in Ogre::PF_BYTE_RGBA format
-        // fgTexture must be type Ogre::TEX_TYPE_2D
-        // fgTexture dimensions must match the corresponding EGT file
-        bool getMorphedTexture(Ogre::TexturePtr& morphTexture, const std::string& mesh, const std::string& texture,
-            const std::string& npcName, const std::vector<float>& raceSymCoeff,
-            const std::vector<float>& npcSymCoeff) const;
-
-        // convenience method for TES4 human bodies only
-        bool getMorphedTES4BodyTexture(Ogre::TexturePtr& morphTexture, const std::string& mesh,
-            const std::string& texture, const std::string& npcName, const std::vector<float>& raceSymCoeff,
-            const std::vector<float>& npcSymCoeff) const;
-
-        bool getMorphedTexture(Ogre::TexturePtr& morphTexture, const FgEgt* egt, const std::string& texture,
-            const std::string& npcName, const std::vector<float>& raceSymCoeff,
-            const std::vector<float>& npcSymCoeff) const;
-    };
-}
-
-#endif // FGLIB_FGSAM_H
+#endif

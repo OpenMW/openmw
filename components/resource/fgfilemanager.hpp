@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2020 cc9cii
+  Copyright (C) 2019, 2020 cc9cii
 
   This software is provided 'as-is', without any express or implied
   warranty.  In no event will the authors be held liable for any damages
@@ -19,94 +19,42 @@
 
   cc9cii cc9c@iinet.net.au
 
-*/
-#ifndef FGLIB_FGFILE_H
-#define FGLIB_FGFILE_H
+  This version was altered from the original source for OpenMW and OSG.
+*/                                                                                                                     \
+#ifndef OPENMW_COMPONENTS_RESOURCE_FGFILEMANAGER_H
+#define OPENMW_COMPONENTS_RESOURCE_FGFILEMANAGER_H
 
-#include <iostream>
-#include <map>
 #include <memory>
-#include <string>
+#include <variant>
 
-#include <boost/algorithm/string/case_conv.hpp>
+#include <components/fg/ctl.hpp>
+#include <components/fg/egm.hpp>
+#include <components/fg/egt.hpp>
+#include <components/vfs/pathutil.hpp>
 
-#include <OgreException.h>
+#include "resourcemanager.hpp"
 
-namespace FgLib
+namespace Resource
 {
-    template <typename T>
-    class FgFile
+    using FgFile = std::variant<Fg::Egm, Fg::Egt, Fg::Ctl>;
+
+    /// @note May be used from any thread.
+    class FgFileManager : public ResourceManager<std::shared_ptr<const FgFile>>
     {
-        // NOTE: There is no real management of FaceGen resources since there
-        //       aren't that many of them (i.e. they are never unloaded).
-        // NOTE: No fancy hashing of the std::string keys, either.
-        static std::map<std::string, std::unique_ptr<T>> sFgFileMap;
-
-        const T* getOrLoadByMeshName(const std::string& name, const std::string& ext) const;
-
-        const T* getOrLoadByNameImpl(const std::string& base) const;
-
-        FgFile(const FgFile& other);
-        FgFile& operator=(const FgFile& other);
-
     public:
-        FgFile() {}
-        ~FgFile() {}
+        FgFileManager(const VFS::Manager* vfs, double expiryDelay);
+        ~FgFileManager() = default;
 
-        const T* getOrLoadByMeshName(const std::string& base) const;
-        const T* getOrLoadByName(const std::string& name) const;
+        std::shared_ptr<const Fg::Egm> getEgm(VFS::Path::NormalizedView mesh);
+        std::shared_ptr<const Fg::Egt> getEgt(VFS::Path::NormalizedView mesh);
+        std::shared_ptr<const Fg::Ctl> getCtl(VFS::Path::NormalizedView path);
 
-        const T* replaceFile(const std::string& name, std::unique_ptr<T> fgFile) const;
+        void reportStats(unsigned int frameNumber, osg::Stats* stats) const override;
+
+    private:
+        template <class T, auto read>
+        std::shared_ptr<const T> get(VFS::Path::NormalizedView mesh, VFS::Path::ExtensionView extension);
     };
-
-    template <typename T>
-    const T* FgFile<T>::getOrLoadByMeshName(const std::string& mesh, const std::string& ext) const
-    {
-        std::string name = mesh;
-        size_t pos = mesh.find_last_of(".");
-        if (pos != std::string::npos && name.substr(pos + 1) == "nif")
-            name = mesh.substr(0, pos + 1) + ext;
-
-        return getOrLoadByNameImpl(name);
-    }
-
-    template <typename T>
-    const T* FgFile<T>::getOrLoadByName(const std::string& name) const
-    {
-        return getOrLoadByNameImpl(boost::algorithm::to_lower_copy(name));
-    }
-
-    template <typename T>
-    const T* FgFile<T>::getOrLoadByNameImpl(const std::string& name) const
-    {
-        typename std::map<std::string, std::unique_ptr<T>>::iterator lb = sFgFileMap.lower_bound(name);
-        if (lb != sFgFileMap.end() && !(sFgFileMap.key_comp()(name, lb->first)))
-        {
-            return lb->second.get();
-        }
-        else // none found, create one
-        {
-            try
-            {
-#if defined(__GNUC__) && __GNUC__ < 8
-                std::unique_ptr<T> fgFile = std::unique_ptr<T>(new T(name));
-#else
-                std::unique_ptr<T> fgFile = std::make_unique<T>(name);
-#endif
-                lb = sFgFileMap.insert(
-                    lb, typename std::map<std::string, std::unique_ptr<T>>::value_type(name, std::move(fgFile)));
-
-                return lb->second.get();
-            }
-            catch (Ogre::Exception e)
-            {
-                // most likely resource not found by Ogre
-                std::cerr << "FgFile: " << e.getFullDescription() << std::endl;
-
-                return nullptr;
-            }
-        }
-    }
 }
 
-#endif // FGLIB_FGFILE_H
+#endif
