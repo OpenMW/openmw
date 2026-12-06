@@ -603,7 +603,10 @@ void CSVWorld::EditWidget::remake(int row)
                         = new NestedTable(mDocument, id, mNestedModels.back(), this, editable, fixedRows);
                     table->resizeColumnsToContents();
                     if (isBlocked)
+                    {
                         table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+                        table->setEditLock(true);
+                    }
 
                     int rows = mTable->rowCount(mTable->index(row, i));
                     int rowHeight = (rows == 0) ? table->horizontalHeader()->height() : table->rowHeight(0);
