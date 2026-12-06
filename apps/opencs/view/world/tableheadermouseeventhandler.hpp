@@ -1,33 +1,29 @@
 #ifndef OPENMW_APPS_OPENCS_VIEW_WORLD_TABLEHEADERMOUSEEVENTHANDLER_HPP
 #define OPENMW_APPS_OPENCS_VIEW_WORLD_TABLEHEADERMOUSEEVENTHANDLER_HPP
 
-#include <QWidget>
+#include <QObject>
 
 class QEvent;
 class QHeaderView;
-class QMenu;
-class QObject;
 class QPoint;
 
 namespace CSVWorld
 {
-    class DragRecordTable;
+    class Table;
 
-    class TableHeaderMouseEventHandler : public QWidget
+    class TableHeaderMouseEventHandler : public QObject
     {
-    public:
-        explicit TableHeaderMouseEventHandler(DragRecordTable* parent);
+        Table& mTable;
+        QHeaderView& mHeader;
 
-        void showContextMenu(const QPoint&);
-
-    private:
-        DragRecordTable& table;
-        QHeaderView& header;
-
-        QMenu& createContextMenu();
+        bool canHideColumn(int column) const;
         bool eventFilter(QObject*, QEvent*) override;
 
-    }; // class TableHeaderMouseEventHandler
-} // namespace CSVWorld
+    public:
+        explicit TableHeaderMouseEventHandler(Table* parent);
+
+        void showContextMenu(const QPoint& position);
+    };
+}
 
 #endif

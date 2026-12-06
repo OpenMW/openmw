@@ -1,72 +1,78 @@
 #include "tableheadermouseeventhandler.hpp"
-#include "dragrecordtable.hpp"
+
+#include "columnselectordialog.hpp"
+#include "table.hpp"
 
 #include <QAction>
 #include <QEvent>
 #include <QHeaderView>
 #include <QMenu>
 #include <QMouseEvent>
-#include <QObject>
-#include <QPoint>
+
+#include <components/misc/scalableicon.hpp>
 
 namespace CSVWorld
 {
-
-    TableHeaderMouseEventHandler::TableHeaderMouseEventHandler(DragRecordTable* parent)
-        : QWidget(parent)
-        , table(*parent)
-        , header(*table.horizontalHeader())
+    TableHeaderMouseEventHandler::TableHeaderMouseEventHandler(Table* parent)
+        : QObject(parent)
+        , mTable(*parent)
+        , mHeader(*mTable.horizontalHeader())
     {
-        header.setContextMenuPolicy(Qt::ContextMenuPolicy::CustomContextMenu);
-        connect(&header, &QHeaderView::customContextMenuRequested,
-            [this](const QPoint& position) { showContextMenu(position); });
-
-        header.viewport()->installEventFilter(this);
+        mHeader.setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(
+            &mHeader, &QHeaderView::customContextMenuRequested, this, &TableHeaderMouseEventHandler::showContextMenu);
+        mHeader.viewport()->installEventFilter(this);
     }
 
-    bool TableHeaderMouseEventHandler::eventFilter(QObject* tableWatched, QEvent* event)
+    bool TableHeaderMouseEventHandler::canHideColumn(int column) const
     {
-        if (event->type() == QEvent::Type::MouseButtonPress)
-        {
-            auto& clickEvent = static_cast<QMouseEvent&>(*event);
-            if ((clickEvent.button() == Qt::MiddleButton))
-            {
-                const auto& index = table.indexAt(clickEvent.position().toPoint());
-                table.setColumnHidden(index.column(), true);
-                clickEvent.accept();
-                return true;
-            }
-        }
-        return false;
+        return column >= 0 && mHeader.count() - mHeader.hiddenSectionCount() > 1;
+    }
+
+    bool TableHeaderMouseEventHandler::eventFilter(QObject*, QEvent* event)
+    {
+        if (event->type() != QEvent::MouseButtonPress)
+            return false;
+
+        auto& clickEvent = static_cast<QMouseEvent&>(*event);
+        if (clickEvent.button() != Qt::MiddleButton)
+            return false;
+
+        const int column = mHeader.logicalIndexAt(clickEvent.position().toPoint());
+        if (!canHideColumn(column))
+            return false;
+
+        mTable.setColumnHidden(column, true);
+        clickEvent.accept();
+        return true;
     }
 
     void TableHeaderMouseEventHandler::showContextMenu(const QPoint& position)
     {
-        auto& menu{ createContextMenu() };
-        menu.popup(header.viewport()->mapToGlobal(position));
-    }
+        const int column = mHeader.logicalIndexAt(position);
+        if (column < 0)
+            return;
 
-    QMenu& TableHeaderMouseEventHandler::createContextMenu()
-    {
-        auto* menu = new QMenu(this);
-        for (int i = 0; i < table.model()->columnCount(); ++i)
+        QMenu menu(&mHeader);
+
+        const QAction* hideColumn = nullptr;
+        if (canHideColumn(column))
         {
-            if (!table.isColumnAvailable(i))
-                continue;
-
-            const auto& name = table.model()->headerData(i, Qt::Horizontal, Qt::DisplayRole);
-            QAction* action{ new QAction(name.toString(), this) };
-            action->setCheckable(true);
-            action->setChecked(!table.isColumnHidden(i));
-            menu->addAction(action);
-
-            connect(action, &QAction::triggered, [this, action, i]() {
-                table.setColumnHidden(i, !action->isChecked());
-                action->setChecked(!action->isChecked());
-                action->toggle();
-            });
+            auto hideColumnIcon = Misc::ScalableIcon::load(":column-hide");
+            hideColumn = menu.addAction(hideColumnIcon, tr("Hide Column"));
         }
-        return *menu;
-    }
 
-} // namespace CSVWorld
+        auto selectColumnsIcon = Misc::ScalableIcon::load(":menu-preferences");
+        const QAction* selectColumns = menu.addAction(selectColumnsIcon, tr("Select Columns..."));
+
+        // Show context menu and wait until user closes it (e.g. by selecting a menu item)
+        const QAction* selectedAction = menu.exec(mHeader.viewport()->mapToGlobal(position));
+        if (selectedAction == selectColumns)
+        {
+            ColumnSelectorDialog dialog(mTable, &mTable);
+            dialog.exec();
+        }
+        else if (selectedAction && selectedAction == hideColumn)
+            mTable.setColumnHidden(column, true);
+    }
+}

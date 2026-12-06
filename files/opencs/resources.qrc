@@ -10,6 +10,7 @@
         <file alias="cell">cell.svg</file>
         <file alias="class">class.svg</file>
         <file alias="clothing">clothing.svg</file>
+        <file alias="column-hide">column-hide.svg</file>
         <file alias="container">container.svg</file>
         <file alias="creature">creature.svg</file>
         <file alias="debug-profile">debug-profile.svg</file>
