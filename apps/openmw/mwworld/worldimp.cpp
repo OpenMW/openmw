@@ -261,8 +261,14 @@ namespace MWWorld
     void World::init(Debug::Level maxRecastLogLevel, osgViewer::Viewer* viewer, osg::ref_ptr<osg::Group> rootNode,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, SceneUtil::UnrefQueue& unrefQueue)
     {
-        mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(
-            mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode));
+        mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(mResourceSystem,
+            std::make_unique<MWRender::DebugDrawer>(rootNode),
+            [this](const MWWorld::Ptr& ptr, int nifRecordIndex) -> std::optional<osg::Matrixf> {
+                MWRender::Animation* animation = mRendering->getAnimation(ptr);
+                if (animation == nullptr)
+                    return std::nullopt;
+                return animation->getNodeTransformRelativeToBase(nifRecordIndex);
+            });
 
         if (Settings::navigator().mEnable)
         {

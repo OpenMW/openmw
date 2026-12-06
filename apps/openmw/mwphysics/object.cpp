@@ -5,9 +5,7 @@
 #include <components/bullethelpers/collisionobject.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/misc/convert.hpp>
-#include <components/nifosg/particle.hpp>
 #include <components/resource/bulletshape.hpp>
-#include <components/sceneutil/positionattitudetransform.hpp>
 
 #include <BulletCollision/CollisionShapes/btCompoundShape.h>
 
@@ -107,7 +105,7 @@ namespace MWPhysics
         return mShapeInstance->isAnimated();
     }
 
-    bool Object::animateCollisionShapes()
+    bool Object::animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform)
     {
         if (mShapeInstance->mAnimatedShapes.empty())
             return false;
@@ -121,27 +119,18 @@ namespace MWPhysics
         bool result = false;
         for (const auto& [recordIndex, shapeIndex] : mShapeInstance->mAnimatedShapes)
         {
-            auto nodePathFound = mRecordIndexToNodePath.find(recordIndex);
-            if (nodePathFound == mRecordIndexToNodePath.end())
+            std::optional<osg::Matrixf> nodeTransform = getNodeTransform(mPtr, recordIndex);
+            if (!nodeTransform)
             {
-                NifOsg::FindGroupByRecordIndex visitor(recordIndex);
-                mPtr.getRefData().getBaseNode()->accept(visitor);
-                if (!visitor.mFound)
-                {
-                    Log(Debug::Warning) << "Warning: animateCollisionShapes can't find node " << recordIndex << " for "
-                                        << mPtr.getCellRef().getRefId();
+                Log(Debug::Warning) << "Warning: animateCollisionShapes can't find node " << recordIndex << " for "
+                                    << mPtr.getCellRef().getRefId();
 
-                    // Remove nonexistent nodes from animated shapes map and early out
-                    mShapeInstance->mAnimatedShapes.erase(recordIndex);
-                    return false;
-                }
-                osg::NodePath nodePath = visitor.mFoundPath;
-                nodePath.erase(nodePath.begin());
-                nodePathFound = mRecordIndexToNodePath.emplace(recordIndex, nodePath).first;
+                // Remove nonexistent nodes from animated shapes map and early out
+                mShapeInstance->mAnimatedShapes.erase(recordIndex);
+                return false;
             }
 
-            osg::NodePath& nodePath = nodePathFound->second;
-            osg::Matrixf matrix = osg::computeLocalToWorld(nodePath);
+            osg::Matrixf matrix = *nodeTransform;
             btVector3 scale = Misc::Convert::toBullet(matrix.getScale());
             matrix.orthoNormalize(matrix);
 
