@@ -90,6 +90,8 @@ namespace MWLua
             if (!context.mLuaManager->isSynchronizedUpdateRunning())
                 throw std::runtime_error("menu.saveGame can only be used during engine or event handler processing");
             MWBase::StateManager* manager = MWBase::Environment::get().getStateManager();
+            if (manager->getState() != MWBase::StateManager::State_Running)
+                throw std::runtime_error("menu.saveGame can only be used in a running game");
             const MWState::Character* character = manager->getCurrentCharacter();
             const MWState::Slot* slot = nullptr;
             if (slotName)
