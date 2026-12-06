@@ -28,7 +28,7 @@ namespace MWClass
         MWPhysics::PhysicsSystem& physics) const
     {
         physics.addActor(ptr, VFS::Path::toNormalized(model));
-        if (getCreatureStats(ptr).isDead() && getCreatureStats(ptr).isDeathAnimationFinished())
+        if (getCreatureStats(ptr).isDeadAndDeathAnimationFinished())
             MWBase::Environment::get().getWorld()->enableActorCollision(ptr, false);
     }
 

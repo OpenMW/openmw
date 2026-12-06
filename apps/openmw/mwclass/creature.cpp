@@ -541,7 +541,7 @@ namespace MWClass
 
         const CreatureCustomData& customData = ptr.getRefData().getCustomData()->asCreatureCustomData();
 
-        if (customData.mCreatureStats.isDead() && customData.mCreatureStats.isDeathAnimationFinished())
+        if (customData.mCreatureStats.isDeadAndDeathAnimationFinished())
             return true;
 
         const MWMechanics::AiSequence& aiSeq = customData.mCreatureStats.getAiSequence();

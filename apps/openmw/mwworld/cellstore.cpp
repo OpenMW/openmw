@@ -1159,7 +1159,7 @@ namespace MWWorld
         const MWMechanics::CreatureStats& creatureStats = ptr.getClass().getCreatureStats(ptr);
         static const float fCorpseClearDelay
             = store.get<ESM::GameSetting>().find("fCorpseClearDelay")->mValue.getFloat();
-        if (creatureStats.isDead() && creatureStats.isDeathAnimationFinished() && !ptr.getClass().isPersistent(ptr)
+        if (creatureStats.isDeadAndDeathAnimationFinished() && !ptr.getClass().isPersistent(ptr)
             && creatureStats.getTimeOfDeath() + fCorpseClearDelay
                 <= MWBase::Environment::get().getWorld()->getTimeStamp())
         {

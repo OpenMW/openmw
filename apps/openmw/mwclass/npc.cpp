@@ -981,7 +981,7 @@ namespace MWClass
 
         const NpcCustomData& customData = ptr.getRefData().getCustomData()->asNpcCustomData();
 
-        if (customData.mNpcStats.isDead() && customData.mNpcStats.isDeathAnimationFinished())
+        if (customData.mNpcStats.isDeadAndDeathAnimationFinished())
             return true;
 
         const MWMechanics::AiSequence& aiSeq = customData.mNpcStats.getAiSequence();

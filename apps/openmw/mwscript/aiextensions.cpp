@@ -411,7 +411,7 @@ namespace MWScript
                 if (ptr.getClass().isActor())
                 {
                     const auto& stats = ptr.getClass().getCreatureStats(ptr);
-                    if (!stats.isDead() || !stats.isDeathAnimationFinished())
+                    if (!stats.isDeadAndDeathAnimationFinished())
                     {
                         value = static_cast<Interpreter::Type_Integer>(stats.getAiSequence().getLastRunTypeId());
                     }
