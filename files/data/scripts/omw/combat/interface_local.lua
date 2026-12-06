@@ -35,6 +35,7 @@ local onHitHandlers = {}
 -- @field [parent=#AttackInfo] #boolean ignoreDifficulty (Optional) Whether to ignore difficulty scaling.
 -- @field [parent=#AttackInfo] #boolean ignoreStagger (Optional) Whether to ignore stagger (knockdown and hit recovery).
 -- @field [parent=#AttackInfo] #boolean muteSound (Optional) If true, does not play miss or damage sounds.
+-- @field [parent=#AttackInfo] #boolean ignoreRetrieval (Optional) If true, projectiles will not randomly be added to the victim's inventory.
 return {
     --- Basic combat interface
     -- @module Combat

@@ -97,6 +97,19 @@ local function applyStagger(attack, rawHealthDamage)
     end
 end
 
+local function isOnStrike(projectile)
+    if not projectile.enchant then
+        return false
+    end
+    local enchantment = core.magic.enchantments.records[projectile.enchant]
+    if not enchantment then
+        return false
+    end
+    return enchantment.type == core.magic.ENCHANTMENT_TYPE.CastOnStrike
+end
+
+local fProjectileThrownStoreChance = core.getGMST('fProjectileThrownStoreChance') / 100
+
 local function isLethal(attack)
     return Actor.stats.dynamic.health(self).current - common.getDamage(attack, 'health') < 1
 end
@@ -109,6 +122,13 @@ local function voiceHit(attack)
 end
 
 local function onHit(data)
+    if data.successful and not isPlayer and not data.ignoreRetrieval and data.ammo and data.sourceType == I.Combat.ATTACK_SOURCE_TYPES.Ranged then
+        -- Non-enchanted arrows shot at enemies have a chance to turn up in their inventory
+        local projectile = types.Weapon.records[data.ammo]
+        if projectile and not isOnStrike(projectile) and math.random() < fProjectileThrownStoreChance then
+            core.sendGlobalEvent('AddItem', { recordId = data.ammo, actor = self })
+        end
+    end
     local successful = data.successful and not godMode()
     local rawHealthDamage = common.getDamage(data, 'health')
     if successful then

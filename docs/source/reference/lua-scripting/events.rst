@@ -53,6 +53,17 @@ Examples:
     actor:sendEvent('StartAIPackage', {type='Combat', target=self.object})
     actor:sendEvent('RemoveAIPackages', 'Pursue')
 
+**AddItem**
+
+Any script can send the global ``AddItem`` event with arguments ``recordId``, ``actor``, and (optionally) ``count``.
+A number of ``recordId`` items will be added to the actor's inventory equal to ``count`` (default 1.)
+
+Example:
+
+.. code-block:: Lua
+
+    core.sendGlobalEvent('AddItem', { recordId = 'gold_001', actor = player, count = 5 })
+
 **UseItem**
 
 Any script can send global event ``UseItem`` with arguments ``object``, ``actor``, and optional boolean ``force``.

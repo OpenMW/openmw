@@ -2,6 +2,7 @@ local world = require('openmw.world')
 
 return {
     eventHandlers = {
+        AddItem = function(data) world.createObject(data.recordId, data.count or 1):moveInto(data.actor) end,
         Pause = function(tag) world.pause(tag) end,
         RemoveVfx = function(vfxId) world.vfx.remove(vfxId) end,
         SetGameTimeScale = function(scale) world.setGameTimeScale(scale) end,
