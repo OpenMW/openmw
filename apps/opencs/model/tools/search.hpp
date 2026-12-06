@@ -88,6 +88,10 @@ namespace CSMTools
 
         QString flatten(const QString& text) const;
 
+        // Check if the model still matches the search result.
+        bool isHintValid(
+            const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const;
+
     public:
         Search();
 
@@ -107,13 +111,11 @@ namespace CSMTools
 
         void setPadding(int before, int after);
 
-        // Configuring *this for the model is not necessary when calling this function.
-        void replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
+        // Return true if a replacement command was added to the undo stack.
+        //
+        // Call configure() for the model before replacing.
+        bool replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
             const std::string& messageHint, const std::string& replaceText) const;
-
-        // Check if model still matches search results.
-        bool isHintValid(
-            CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const;
     };
 }
 

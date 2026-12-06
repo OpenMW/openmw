@@ -367,14 +367,14 @@ void CSMTools::Search::setPadding(int before, int after)
     mPaddingAfter = after;
 }
 
-void CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
+bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
     const std::string& messageHint, const std::string& replaceText) const
 {
     const std::optional<Hint> hint = Hint::tryParse(messageHint);
 
-    // Read-only matches and hints of other tools can not be replaced.
-    if (!hint || !hint->mWritable)
-        return;
+    // Only current, writable search matches can be replaced.
+    if (!hint || !hint->mWritable || !isHintValid(model, id, messageHint))
+        return false;
 
     QModelIndex index;
     if (hint->mParentColumnId < 0)
@@ -391,11 +391,11 @@ void CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* mod
         if (parentColumn < 0)
             parentColumn = model->findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(hint->mParentColumnId));
         else if (parentColumn >= model->columnCount() || model->getColumnId(parentColumn) != hint->mParentColumnId)
-            return;
+            return false;
 
         const QModelIndex parent = model->getModelIndex(id.getId(), parentColumn);
         if (!model->hasChildren(parent) || hint->mRow < 0 || hint->mRow >= model->rowCount(parent))
-            return;
+            return false;
 
         for (int column = 0; column < model->columnCount(parent); ++column)
         {
@@ -409,22 +409,24 @@ void CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* mod
     }
 
     if (!index.isValid())
-        return;
+        return false;
 
     // Replace text in found cell's data
     QString text = model->data(index).toString();
     text.replace(hint->mPos, hint->mLength, QString::fromUtf8(replaceText.c_str()));
     undoStack.push(new CSMWorld::ModifyCommand(*model, index, text));
+    return true;
 }
 
 bool CSMTools::Search::isHintValid(
-    CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const
+    const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const
 {
+    const QModelIndex index = model->getModelIndex(id.getId(), mIdColumn);
+    if (!index.isValid())
+        return false;
+
     CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
-
-    int row = model->getModelIndex(id.getId(), model->findColumnIndex(CSMWorld::Columns::ColumnId_Id)).row();
-
-    searchRow(model, row, messages);
+    searchRow(model, index.row(), messages);
 
     for (CSMDoc::Messages::Iterator iter(messages.begin()); iter != messages.end(); ++iter)
         if (iter->mHint == messageHint)
