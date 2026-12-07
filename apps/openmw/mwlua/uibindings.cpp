@@ -30,6 +30,7 @@
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
+#include "../mwbase/statemanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 
 #include <format>
@@ -82,6 +83,11 @@ namespace MWLua
             { MWGui::GM_Jail, "Jail" },
             { MWGui::GM_QuickKeysMenu, "QuickKeysMenu" },
         };
+
+        bool isAllowedWithoutGame(MWGui::GuiMode mode)
+        {
+            return mode == MWGui::GM_MainMenu || mode == MWGui::GM_Loading || mode == MWGui::GM_LoadingWallpaper;
+        }
 
         const auto nameToMode = [] {
             std::unordered_map<std::string_view, MWGui::GuiMode> res;
@@ -417,6 +423,11 @@ namespace MWLua
                   std::vector<MWGui::GuiMode> newStack(modes.size());
                   for (unsigned i = 0; i < newStack.size(); ++i)
                       newStack[i] = nameToMode.at(LuaUtil::cast<std::string_view>(modes[LuaUtil::toLuaIndex(i)]));
+                  if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame)
+                      for (MWGui::GuiMode mode : newStack)
+                          if (!isAllowedWithoutGame(mode))
+                              throw std::logic_error(
+                                  std::format("Can't open UI mode {} when no game is loaded", modeToName.at(mode)));
                   luaManager->addAction(
                       [windowManager, newStack = std::move(newStack), arg = std::move(arg)]() {
                           MWWorld::Ptr ptr;
