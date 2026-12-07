@@ -58,14 +58,13 @@ namespace MWGui
         getWidget(mSplashImage, "Splash");
 
         mProgressBar->setScrollViewPage(1);
-        // The track size is set by hand; a range below 2 would hide the track
+        // The scroll bar hides its track when the range is below 2
         mProgressBar->setScrollRange(2);
 
         findSplashScreens();
         addFrameCopyCallbacks();
 
         findTextBoxParts(mMainWidget);
-        // LoadingText shows everything but the counter unless the layout chooses its parts
         if (!mLoadingText->isUserString("LoadingParts"))
             mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
     }

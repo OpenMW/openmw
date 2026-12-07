@@ -38,7 +38,6 @@ namespace Loading
 
         Listener& mBaseListener;
         std::mutex mMutex;
-        // The calls made since the last update, apart from the progress: only its last value is of use
         std::vector<std::function<void(Listener&)>> mCalls;
         std::optional<size_t> mProgressUpdate;
     };

@@ -8,27 +8,20 @@
 
 namespace Loading
 {
-    /// @brief A part of a loading sequence
     struct Stage
     {
-        /// Label to show while the stage is in progress
         std::string mLabel;
-        /// Share of the progress bar filled by the stage, relative to the weights of the other stages
+        /// Share of the progress bar, relative to the other stages
         float mWeight = 1.f;
     };
 
-    /// @brief How the items loaded one after another fill the progress bar, or the share of it taken by the
-    /// current stage
+    /// Whether the progress starts over with every item or the items share it
     enum class ItemBar
     {
-        /// Every item fills it from empty to full
         PerItem,
-        /// The items fill it together, each one taking an equal share
         Shared,
     };
 
-    /// The stages are set and started by the owner of the whole loading sequence. The code doing the work inside
-    /// a stage only starts items and reports progress, and works the same without the stages.
     class Listener
     {
     public:
@@ -48,17 +41,12 @@ namespace Loading
         virtual void loadingOn() {}
         virtual void loadingOff() {}
 
-        /// Split the loading sequence into stages sharing the progress bar. Only the outermost sequence can set
-        /// them, after its loadingOn(); they last until its loadingOff().
+        /// Only the outermost loading sequence can set the stages; they last until its loadingOff().
         virtual void setStages(const std::vector<Stage>& stages) {}
-        /// Start the next stage. The following items and progress fill its share of the progress bar.
         virtual void startStage() {}
-        /// Set the number of the items loaded one after another and how they fill the progress bar. It lasts until
-        /// the next label or stage; the items started without it are not counted and fill the bar one by one.
+        /// Lasts until the next label or stage.
         virtual void setItems(std::size_t count, ItemBar bar) {}
-        /// Start the next one of the things loaded one after another, such as content files, and set the range of
-        /// its progress. An item without a range is drawn right away, as often as the frame rate of the loading
-        /// screen allows.
+        /// An item is one of the things loaded one after another, such as content files.
         virtual void startItem(const std::string& name, std::size_t range = 0) {}
 
         /// Set the total range of progress (e.g. the number of objects to load).
