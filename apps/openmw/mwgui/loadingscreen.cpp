@@ -5,6 +5,7 @@
 #include <atomic>
 #include <format>
 #include <limits>
+#include <numeric>
 #include <string_view>
 
 #include <osgViewer/Viewer>
@@ -58,8 +59,8 @@ namespace MWGui
         getWidget(mSplashImage, "Splash");
 
         mProgressBar->setScrollViewPage(1);
-        // The scroll bar hides its track when the range is below 2
-        mProgressBar->setScrollRange(2);
+        constexpr std::size_t smallestRangeWithTrack = 2;
+        mProgressBar->setScrollRange(smallestRangeWithTrack);
 
         findSplashScreens();
         addFrameCopyCallbacks();
@@ -108,18 +109,25 @@ namespace MWGui
             TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
             for (std::string_view name : names)
             {
-                if (name == "Stage")
-                    textBoxParts.mParts.push_back(TextPart::Stage);
-                else if (name == "Label")
-                    textBoxParts.mParts.push_back(TextPart::Label);
-                else if (name == "Counter")
-                    textBoxParts.mParts.push_back(TextPart::Counter);
-                else if (name == "Item")
-                    textBoxParts.mParts.push_back(TextPart::Item);
+                if (const std::optional<TextPart> part = parseTextPart(name))
+                    textBoxParts.mParts.push_back(*part);
                 else if (!name.empty())
                     Log(Debug::Warning) << "Unknown part '" << name << "' of the loading text";
             }
         }
+    }
+
+    std::optional<LoadingScreen::TextPart> LoadingScreen::parseTextPart(std::string_view name)
+    {
+        if (name == "Stage")
+            return TextPart::Stage;
+        if (name == "Label")
+            return TextPart::Label;
+        if (name == "Counter")
+            return TextPart::Counter;
+        if (name == "Item")
+            return TextPart::Item;
+        return std::nullopt;
     }
 
     void LoadingScreen::setLabel(const std::string& label, bool important)
@@ -368,28 +376,30 @@ namespace MWGui
         float fill = mProgress / static_cast<float>(mProgressRange + 1);
 
         if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
-            fill = (std::min(mStartedItems, mItemCount) - 1 + fill) / mItemCount;
-
-        float finishedWeight = 0.f;
-        float totalWeight = 0.f;
-        for (std::size_t i = 0; i < mStages.size(); ++i)
         {
-            if (i + 1 < mStartedStages)
-                finishedWeight += mStages[i].mWeight;
-            totalWeight += mStages[i].mWeight;
+            const std::size_t itemIndex = std::min(mStartedItems, mItemCount) - 1;
+            fill = (itemIndex + fill) / mItemCount;
         }
-        if (mStartedStages > 0 && totalWeight > 0.f)
-            fill = (finishedWeight + mStages[mStartedStages - 1].mWeight * fill) / totalWeight;
 
-        return fill;
+        if (mStartedStages == 0)
+            return fill;
+
+        const auto addWeight = [](float weight, const Loading::Stage& stage) { return weight + stage.mWeight; };
+        const auto currentStage = mStages.begin() + (mStartedStages - 1);
+        const float finishedWeight = std::accumulate(mStages.begin(), currentStage, 0.f, addWeight);
+        const float totalWeight = std::accumulate(mStages.begin(), mStages.end(), 0.f, addWeight);
+        if (totalWeight <= 0.f)
+            return fill;
+
+        return (finishedWeight + currentStage->mWeight * fill) / totalWeight;
     }
 
     void LoadingScreen::updateProgressBar()
     {
         const int lineSize = mProgressBar->getLineSize();
+        const int largestVisibleTrack = lineSize - 1;
         mProgressBar->setScrollPosition(0);
-        // The scroll bar hides its track once it fills the whole line
-        mProgressBar->setTrackSize(std::min(static_cast<int>(getBarFill() * lineSize), lineSize - 1));
+        mProgressBar->setTrackSize(std::min(static_cast<int>(getBarFill() * lineSize), largestVisibleTrack));
     }
 
     void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages)

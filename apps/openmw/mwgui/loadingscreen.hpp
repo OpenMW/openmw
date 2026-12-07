@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <osg/Timer>
@@ -123,6 +124,7 @@ namespace MWGui
         void changeWallpaper();
 
         void findTextBoxParts(MyGUI::Widget* widget);
+        static std::optional<TextPart> parseTextPart(std::string_view name);
         std::string getText(const std::vector<TextPart>& parts) const;
         void updateText();
         void clearItems();

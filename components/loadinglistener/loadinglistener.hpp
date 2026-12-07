@@ -15,7 +15,6 @@ namespace Loading
         float mWeight = 1.f;
     };
 
-    /// Whether the progress starts over with every item or the items share it
     enum class ItemBar
     {
         PerItem,
