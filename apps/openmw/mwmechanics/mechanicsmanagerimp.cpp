@@ -1226,7 +1226,7 @@ namespace MWMechanics
             // Except if the player assaults one of his followers
             const bool actorIsPlayerFollower = playerFollowers.find(actor) != playerFollowers.end();
             const bool victimIsPlayerFollower
-                = !victim.isEmpty() && playerFollowers.find(victim) != playerFollowers.end();
+                = !victim.isEmpty() && playerFollowers.find(victim) != playerFollowers.end() && type == OT_Assault;
 
             if (actorIsPlayerFollower && !victimIsPlayerFollower)
                 return false;
