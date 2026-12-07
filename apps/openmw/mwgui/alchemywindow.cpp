@@ -165,8 +165,8 @@ namespace MWGui
                     mAlchemy->removeIngredient(i);
             }
 
-        updateFilters();
         update();
+        updateFilters();
     }
 
     void AlchemyWindow::initFilter()
@@ -183,7 +183,6 @@ namespace MWGui
         }
         else
             mCurrentFilter = FilterType::ByEffect;
-        updateFilters();
         mFilterValue->clearIndexSelected();
         updateFilters();
     }
@@ -229,6 +228,11 @@ namespace MWGui
             itemEffects.insert(effects.begin(), effects.end());
         }
 
+        // removeAllItems() clears the selection but keeps the text, so the mouse wheel would start from the first item
+        const size_t selectedIndex = mFilterValue->getIndexSelected();
+        const MyGUI::UString selected
+            = selectedIndex != MyGUI::ITEM_NONE ? mFilterValue->getItemNameAt(selectedIndex) : MyGUI::UString();
+
         mFilterValue->removeAllItems();
         auto const addItems = [&](auto const& container) {
             for (auto const& item : container)
@@ -242,6 +246,19 @@ namespace MWGui
             case FilterType::ByEffect:
                 addItems(itemEffects);
                 break;
+        }
+
+        if (!selected.empty())
+        {
+            const size_t index = mFilterValue->findItemIndexWith(selected);
+            if (index != MyGUI::ITEM_NONE)
+                mFilterValue->setIndexSelected(index);
+            else
+            {
+                // The selected entry is gone, e.g. its last ingredient was used up
+                mFilterValue->clearIndexSelected();
+                applyFilter({});
+            }
         }
     }
 
