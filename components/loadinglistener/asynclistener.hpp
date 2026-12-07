@@ -34,7 +34,8 @@ namespace Loading
         void update();
 
     private:
-        void addCall(std::function<void(Listener&)>&& call, bool startsRange = false);
+        void addCall(std::function<void(Listener&)>&& call);
+        void addRangeStart(std::function<void(Listener&)>&& call);
 
         Listener& mBaseListener;
         std::mutex mMutex;
