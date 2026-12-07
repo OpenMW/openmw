@@ -426,10 +426,7 @@ namespace MWGui
 
         updateText();
         setProgressRange(range);
-
-        // The item reports no progress, so nothing else would draw it
-        if (range == 0)
-            draw();
+        draw();
     }
 
     bool LoadingScreen::needToDrawLoadingScreen()
