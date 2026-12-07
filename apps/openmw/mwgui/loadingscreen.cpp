@@ -365,9 +365,10 @@ namespace MWGui
 
     float LoadingScreen::getBarFill() const
     {
-        // The slice of the progress bar filled by the current range of progress
-        float begin = 0.f;
-        float end = 1.f;
+        float fill = mProgress / static_cast<float>(mProgressRange + 1);
+
+        if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
+            fill = (std::min(mStartedItems, mItemCount) - 1 + fill) / mItemCount;
 
         float finishedWeight = 0.f;
         float totalWeight = 0.f;
@@ -378,19 +379,9 @@ namespace MWGui
             totalWeight += mStages[i].mWeight;
         }
         if (mStartedStages > 0 && totalWeight > 0.f)
-        {
-            begin = finishedWeight / totalWeight;
-            end = (finishedWeight + mStages[mStartedStages - 1].mWeight) / totalWeight;
-        }
+            fill = (finishedWeight + mStages[mStartedStages - 1].mWeight * fill) / totalWeight;
 
-        if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
-        {
-            const float itemSize = (end - begin) / mItemCount;
-            begin += itemSize * (std::min(mStartedItems, mItemCount) - 1);
-            end = begin + itemSize;
-        }
-
-        return begin + (end - begin) * mProgress / static_cast<float>(mProgressRange + 1);
+        return fill;
     }
 
     void LoadingScreen::updateProgressBar()
