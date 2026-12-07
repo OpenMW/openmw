@@ -1164,7 +1164,7 @@ namespace MWMechanics
         bool crimeSeen = false;
         for (const MWWorld::Ptr& neighbor : neighbors)
         {
-            if (!canSeeCrime(neighbor, victim, playerFollowers))
+            if (!canSeeCrime(neighbor, victim, type, playerFollowers))
                 continue;
 
             // victimAware is kept for pickpocketing and theft treatment
@@ -1211,8 +1211,8 @@ namespace MWMechanics
         return crimeSeen;
     }
 
-    bool MechanicsManager::isCrimeWitnessCandidate(
-        const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
+    bool MechanicsManager::isCrimeWitnessCandidate(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim,
+        OffenseType type, std::set<MWWorld::Ptr>& playerFollowers)
     {
         if (actor == getPlayer() || !actor.getClass().isNpc())
             return false;
@@ -1223,27 +1223,32 @@ namespace MWMechanics
         // Player's followers should not attack player, or try to arrest him
         if (actor.getClass().getCreatureStats(actor).getAiSequence().hasPackage(AiPackageTypeId::Follow))
         {
-            if (playerFollowers.find(actor) != playerFollowers.end())
+            // Except if the player assaults one of his followers
+            const bool actorIsPlayerFollower = playerFollowers.find(actor) != playerFollowers.end();
+            const bool victimIsPlayerFollower
+                = !victim.isEmpty() && playerFollowers.find(victim) != playerFollowers.end();
+
+            if (actorIsPlayerFollower && !victimIsPlayerFollower)
                 return false;
         }
 
         return true;
     }
 
-    bool MechanicsManager::canSeeCrime(
-        const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
+    bool MechanicsManager::canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        std::set<MWWorld::Ptr>& playerFollowers)
     {
-        if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
+        if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers))
             return false;
 
         // Knocked down NPCs or dying NPCs can still see crimes, but they will not report them.
         return !actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished();
     }
 
-    bool MechanicsManager::canReportCrime(
-        const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, std::set<MWWorld::Ptr>& playerFollowers)
+    bool MechanicsManager::canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        std::set<MWWorld::Ptr>& playerFollowers)
     {
-        if (!isCrimeWitnessCandidate(actor, victim, playerFollowers))
+        if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers))
             return false;
 
         // Unconscious actor can not report about crime and should not become hostile
@@ -1341,7 +1346,7 @@ namespace MWMechanics
         // Tell everyone (including the original reporter) in alarm range
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers) || (actor == victim && lethalHit))
+            if (!canReportCrime(actor, victim, type, playerFollowers) || (actor == victim && lethalHit))
                 continue;
 
             // Will the witness report the crime?
@@ -1356,7 +1361,7 @@ namespace MWMechanics
 
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, playerFollowers) || (actor == victim && lethalHit))
+            if (!canReportCrime(actor, victim, type, playerFollowers) || (actor == victim && lethalHit))
                 continue;
 
             NpcStats& observerStats = actor.getClass().getNpcStats(actor);
