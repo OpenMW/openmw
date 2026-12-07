@@ -76,6 +76,14 @@ file(GLOB UNITTEST_SRC_FILES
 
     esm4/includes.cpp
 
+    fg/testfgctl.cpp
+    fg/testfgegm.cpp
+    fg/testfgegt.cpp
+    fg/testfgshape.cpp
+    fg/testfgtexture.cpp
+    fg/testfgtri.cpp
+    fg/writer.hpp
+
     fx/lexer.cpp
     fx/technique.cpp
 
@@ -91,6 +99,7 @@ file(GLOB UNITTEST_SRC_FILES
 
     esmterrain/testgridsampling.cpp
 
+    resource/testfgfilemanager.cpp
     resource/testmultiobjectcache.cpp
     resource/testobjectcache.cpp
     resource/testresourcesystem.cpp

@@ -44,7 +44,7 @@ namespace Fg
         std::size_t mNumRows = 0;
         std::size_t mNumColumns = 0;
         std::uint32_t mTextureBasisVersion = 0;
-        std::vector<Mode> mSymTextureModes; // image starts at top left corner, should be 50
+        std::vector<Mode> mSymTextureModes; // should be 50
         std::vector<Mode> mAsymTextureModes; // should be 0 (unused)
     };
 

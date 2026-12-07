@@ -20,7 +20,7 @@
   cc9cii cc9c@iinet.net.au
 
   This version was altered from the original source for OpenMW and OSG.
-*/                                                                                                                     \
+*/
 #ifndef OPENMW_COMPONENTS_RESOURCE_FGFILEMANAGER_H
 #define OPENMW_COMPONENTS_RESOURCE_FGFILEMANAGER_H
 

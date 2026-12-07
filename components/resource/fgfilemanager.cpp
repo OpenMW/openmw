@@ -24,6 +24,7 @@
 #include "fgfilemanager.hpp"
 
 #include <exception>
+#include <optional>
 
 #include <components/debug/debuglog.hpp>
 #include <components/vfs/manager.hpp>
