@@ -11,6 +11,8 @@
 #include <components/esm4/loadnpc.hpp>
 #include <components/esm4/loadrace.hpp>
 
+#include <components/fg/face.hpp>
+#include <components/fg/shape.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -98,6 +100,37 @@ namespace MWRender
             Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)), mObjectRoot.get());
     }
 
+    static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
+    {
+        Fg::FaceBlueprint blueprint;
+        const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
+        blueprint.mSymShape
+            = Fg::addCoefficients(femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients,
+                traits.mSymShapeModeCoefficients);
+        blueprint.mAsymShape
+            = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
+                traits.mAsymShapeModeCoefficients);
+
+        const auto addPart = [&](std::string_view model) {
+            if (!model.empty())
+                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)) });
+        };
+
+        // Oblivion genders share head parts, but later games have female-specific
+        const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
+        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
+            addPart(bodyPart.mMesh);
+        if (!traits.mHair.isZeroOrUnset())
+        {
+            const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
+            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
+                addPart(hair->mModel.getOriginal());
+            else
+                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
+        }
+        return blueprint;
+    }
+
     template <class Record>
     static std::string_view chooseTes4EquipmentModel(const Record* rec, bool isFemale)
     {
@@ -125,18 +158,9 @@ namespace MWRender
             insertPart(bodyParts[i].mMesh);
         }
 
-        // Oblivion genders share head parts, but later games have female-specific
-        const bool femaleHead = isFemale && !race->mHeadPartsFemale.empty();
-        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race->mHeadPartsFemale : race->mHeadParts))
-            insertPart(bodyPart.mMesh);
-        if (!traits.mHair.isZeroOrUnset())
-        {
-            const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
-            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
-                insertPart(hair->mModel.getOriginal());
-            else
-                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
-        }
+        const Fg::Face face = Fg::buildFace(makeFaceBlueprint(traits, *race, isFemale), *mResourceSystem);
+        for (const Fg::Face::Part& part : face.mParts)
+            mObjectRoot->addChild(part.mNode);
 
         for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))
             insertPart(chooseTes4EquipmentModel(armor, isFemale));

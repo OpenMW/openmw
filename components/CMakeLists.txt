@@ -117,7 +117,7 @@ add_component_dir (spt
     )
 
 add_component_dir (fg
-    stream tri egm egt ctl shape texture
+    stream tri egm egt ctl shape texture morph face
     )
 
 add_component_dir (bsa
