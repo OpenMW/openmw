@@ -16,6 +16,9 @@
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/sceneutil/visitor.hpp>
+
+#include <osg/MatrixTransform>
 
 #include "../mwbase/environment.hpp"
 #include "../mwclass/esm4npc.hpp"
@@ -61,6 +64,54 @@ namespace MWRender
         return modelPaths;
     }
 
+    static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
+    {
+        Fg::FaceBlueprint blueprint;
+        const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
+        blueprint.mSymShape
+            = Fg::addCoefficients(femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients,
+                traits.mSymShapeModeCoefficients);
+        blueprint.mAsymShape
+            = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
+                traits.mAsymShapeModeCoefficients);
+
+        const auto addPart = [&](std::string_view model) {
+            if (!model.empty())
+                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)) });
+        };
+
+        // Oblivion genders share head parts, but later games have female-specific
+        const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
+        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
+            addPart(bodyPart.mMesh);
+        if (!traits.mHair.isZeroOrUnset())
+        {
+            const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
+            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
+                addPart(hair->mModel.getOriginal());
+            else
+                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
+        }
+        return blueprint;
+    }
+
+    static osg::Group* makeUnrotatedHead(
+        osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
+    {
+        const auto head = nodeMap.find(std::string(headNode));
+        if (head == nodeMap.end())
+            return nullptr;
+
+        const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
+        if (paths.empty())
+            return nullptr;
+
+        const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
+        osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
+        head->second->addChild(resHead);
+        return resHead.get();
+    }
+
     ESM4NpcAnimation::ESM4NpcAnimation(
         const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
         : Animation(ptr, std::move(parentNode), resourceSystem)
@@ -100,37 +151,6 @@ namespace MWRender
             Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)), mObjectRoot.get());
     }
 
-    static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
-    {
-        Fg::FaceBlueprint blueprint;
-        const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
-        blueprint.mSymShape
-            = Fg::addCoefficients(femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients,
-                traits.mSymShapeModeCoefficients);
-        blueprint.mAsymShape
-            = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
-                traits.mAsymShapeModeCoefficients);
-
-        const auto addPart = [&](std::string_view model) {
-            if (!model.empty())
-                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)) });
-        };
-
-        // Oblivion genders share head parts, but later games have female-specific
-        const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
-        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
-            addPart(bodyPart.mMesh);
-        if (!traits.mHair.isZeroOrUnset())
-        {
-            const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
-            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
-                addPart(hair->mModel.getOriginal());
-            else
-                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
-        }
-        return blueprint;
-    }
-
     template <class Record>
     static std::string_view chooseTes4EquipmentModel(const Record* rec, bool isFemale)
     {
@@ -159,8 +179,16 @@ namespace MWRender
         }
 
         const Fg::Face face = Fg::buildFace(makeFaceBlueprint(traits, *race, isFemale), *mResourceSystem);
+        if (mHeadSpace == nullptr)
+        {
+            constexpr std::string_view headNode = "Bip01 Head"; // TES4,FO3,FNV
+            mHeadSpace = makeUnrotatedHead(*mObjectRoot, getNodeMap(), headNode);
+            if (mHeadSpace == nullptr)
+                Log(Debug::Warning) << "ESM4 NPC " << mPtr.getCellRef().getRefId() << " couldn't find a head bone";
+        }
+        osg::Group* headSpace = mHeadSpace != nullptr ? mHeadSpace.get() : mObjectRoot.get();
         for (const Fg::Face::Part& part : face.mParts)
-            mObjectRoot->addChild(part.mNode);
+            (part.mSkinned ? mObjectRoot.get() : headSpace)->addChild(part.mNode);
 
         for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))
             insertPart(chooseTes4EquipmentModel(armor, isFemale));

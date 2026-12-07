@@ -32,6 +32,7 @@ namespace Fg
         struct Part
         {
             osg::ref_ptr<osg::Node> mNode;
+            bool mSkinned;
         };
 
         std::vector<Part> mParts;
