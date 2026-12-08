@@ -463,6 +463,8 @@ Ubuntu_GCC_tests_coverage:
   cache:
     key: Ubuntu_GCC_tests_coverage.ubuntu_24.04.v2
     paths:
+      - apt-cache/
+      - ccache/
       - .cache/pip
   variables:
     BUILD_WITH_CODE_COVERAGE: 1
