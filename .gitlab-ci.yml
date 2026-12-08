@@ -1072,6 +1072,20 @@ ReportStatus:
     - apk add bash git jq
     - exit $DESIRED_EXIT_CODE
 
+CopyForkPipelineStatus:
+  tags:
+    - saas-linux-small-amd64
+  stage: build
+  image: curlimages/curl-base
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+  script:
+    - apk add bash jq
+    - CI/copy_fork_pipeline_status.sh
+
 .Windows_Compress_And_Upload_Symbols_Ninja_RelWithDebInfo:
   extends:
     - .Compress_And_Upload_Symbols_Base
