@@ -56,9 +56,8 @@ void CSVTools::SearchSubView::replace(bool selection)
 
         std::string hint = model->getHint(*iter);
 
-        if (search.verify(mDocument, table, id, hint))
+        if (search.replace(mDocument.getUndoStack(), table, id, hint, replace))
         {
-            search.replace(mDocument, table, id, hint, replace);
             mTable->flagAsReplaced(*iter);
 
             if (autoDelete)

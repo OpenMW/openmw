@@ -39,7 +39,9 @@ void CSVTools::SearchBox::updateSearchButtons()
 
     mText.setStyleSheet(style);
     mSearch.setEnabled(canSearch);
-    mReplace.setEnabled(mAllowReplace && mSearchResultCount > 0);
+
+    bool typeAllowsReplace = type == CSMTools::Search::Type_Text || type == CSMTools::Search::Type_TextRegEx;
+    mReplace.setEnabled(mAllowReplace && mSearchResultCount > 0 && typeAllowsReplace);
 }
 
 CSVTools::SearchBox::SearchBox(QWidget* parent)
