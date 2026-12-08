@@ -1,7 +1,6 @@
 #!/bin/bash
 
 set -eou pipefail
-shopt -s globstar extglob
 
 project="$(printf '%s' "${CI_MERGE_REQUEST_SOURCE_PROJECT_PATH:-OpenMW/openmw}" | jq -sRr '@uri')"
 
