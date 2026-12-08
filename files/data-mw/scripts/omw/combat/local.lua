@@ -96,6 +96,10 @@ local function applyStagger(attack, rawHealthDamage)
     end
 end
 
+local function isLethal(attack)
+    return Actor.stats.dynamic.health(self).current - common.getDamage(attack, 'health') < 1
+end
+
 local function onHit(data)
     local successful = data.successful and not godMode()
     local rawHealthDamage = common.getDamage(data, 'health')
@@ -119,7 +123,8 @@ local function onHit(data)
     end
     Actor._onHit(self, data)
     -- Knocked down actors can't speak, so queue the stagger after the hit to keep its voice line
-    if successful and not data.ignoreStagger then
+    -- and skip it on a killing blow to keep the dying words
+    if successful and not data.ignoreStagger and not isLethal(data) then
         I.Combat.applyStagger(data, rawHealthDamage)
     end
 end
