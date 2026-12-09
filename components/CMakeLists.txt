@@ -287,6 +287,7 @@ add_component_dir (esm4
     loadsgst
     loadslgm
     loadsndr
+    loadsopm
     loadsoun
     loadstat
     loadtact

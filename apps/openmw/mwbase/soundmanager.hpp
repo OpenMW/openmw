@@ -213,6 +213,8 @@ namespace MWBase
         ///< @param soundId ID of the sound to fade out.
         ///< @param duration Time until volume reaches 0.
 
+        virtual bool isESM4SoundLooping(const ESM::RefId& soundId) const = 0;
+
         virtual bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const = 0;
         ///< Is the given sound currently playing on the given object?
         ///  If you want to check if sound played with playSound is playing, use empty Ptr
@@ -240,6 +242,8 @@ namespace MWBase
 
         void setSimulationTimeScale(float scale) { mSimulationTimeScale = scale; }
         float getSimulationTimeScale() const { return mSimulationTimeScale; }
+
+        virtual void resetAcousticSpace() = 0;
 
         virtual void clear() = 0;
     };

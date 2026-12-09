@@ -30,6 +30,11 @@ namespace ESM
     struct Cell;
 }
 
+namespace ESM4
+{
+    struct AcousticSpace;
+}
+
 namespace MWWorld
 {
     class Cell;
@@ -116,6 +121,10 @@ namespace MWSound
 
         Sound* mCurrentRegionSound;
 
+        const ESM4::AcousticSpace* mCurrentAcousticSpace;
+        Sound* mCurrentAmbientSound;
+        ESM::FormId mCurrentAmbientSoundId;
+
         SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
 
         // returns a decoder to start streaming, or nullptr if the sound was not found
@@ -142,6 +151,7 @@ namespace MWSound
         void updateRegionSound(float duration);
         void warmCellSounds();
         void enqueueWarmSound(const ESM::RefId& soundId);
+        void updateAmbientSound();
         void updateWaterSound();
         void updateMusic(float duration);
 
@@ -275,6 +285,8 @@ namespace MWSound
         ///< @param soundId ID of the sound to fade out.
         ///< @param duration Time until volume reaches 0.
 
+        bool isESM4SoundLooping(const ESM::RefId& soundId) const override;
+
         bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const override;
         ///< Is the given sound currently playing on the given object?
 
@@ -298,6 +310,8 @@ namespace MWSound
         void setListenerVel(const osg::Vec3f& vel) override;
 
         void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) override;
+
+        void resetAcousticSpace() override { mCurrentAcousticSpace = nullptr; }
 
         void clear() override;
     };

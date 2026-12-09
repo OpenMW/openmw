@@ -14,7 +14,11 @@ namespace Misc::ResourceHelpers
         constexpr VFS::Path::NormalizedView textures("textures");
         constexpr VFS::Path::NormalizedView bookart("bookart");
         constexpr VFS::Path::ExtensionView mp3("mp3");
+        constexpr VFS::Path::ExtensionView ogg("ogg");
+        constexpr VFS::Path::ExtensionView xwm("xwm");
         constexpr VFS::Path::ExtensionView b("b");
+
+        constexpr VFS::Path::ExtensionView esm4SoundExts[] = { xwm, ogg, mp3 };
 
         TEST(MiscResourceHelpersCorrectMeshPath, shouldPrefixWithMeshes)
         {
@@ -55,7 +59,7 @@ namespace Misc::ResourceHelpers
         {
             constexpr VFS::Path::NormalizedView path("sound/foo.wav");
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, mp3), "sound/foo.mp3");
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, { { mp3 } }), "sound/foo.mp3");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldFallbackToGivenExtensionIfBothExistInVfs)
@@ -66,7 +70,7 @@ namespace Misc::ResourceHelpers
                 { wavPath, nullptr },
                 { mp3Path, nullptr },
             });
-            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, mp3), "sound/foo.mp3");
+            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, { { mp3 } }), "sound/foo.mp3");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldKeepExtensionIfExistInVfs)
@@ -75,14 +79,115 @@ namespace Misc::ResourceHelpers
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
                 { wavPath, nullptr },
             });
-            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, mp3), "sound/foo.wav");
+            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, { { mp3 } }), "sound/foo.wav");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldUseFirstGivenExtensionThatExistsInVfs)
+        {
+            constexpr VFS::Path::NormalizedView path("sound/foo.wav");
+            constexpr VFS::Path::NormalizedView xwmPath("sound/foo.xwm");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { xwmPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldTryLaterGivenExtensionsIfEarlierDoNotExistInVfs)
+        {
+            constexpr VFS::Path::NormalizedView path("sound/foo.wav");
+            constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { oggPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.ogg");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferGivenExtensionsInOrderIfSeveralExistInVfs)
+        {
+            constexpr VFS::Path::NormalizedView path("sound/foo.wav");
+            constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
+            constexpr VFS::Path::NormalizedView xwmPath("sound/foo.xwm");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { oggPath, nullptr },
+                { xwmPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferGivenExtensionsOverOriginalIfBothExistInVfs)
+        {
+            constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
+            constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { wavPath, nullptr },
+                { oggPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, esm4SoundExts), "sound/foo.ogg");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldFallbackToOriginalIfNoGivenExtensionExistsInVfs)
+        {
+            constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { wavPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, esm4SoundExts), "sound/foo.wav");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldStripPrefixAndUseGivenExtension)
+        {
+            // TES5 and FO4 write most sound paths as data\sound\...
+            constexpr VFS::Path::NormalizedView path("data/sound/fx/foo.wav");
+            constexpr VFS::Path::NormalizedView xwmPath("sound/fx/foo.xwm");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { xwmPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/fx/foo.xwm");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldNotAddGivenExtensionToPathWithoutExtension)
+        {
+            // TES4, FO3 and FNV sounds can name a folder
+            constexpr VFS::Path::NormalizedView path("sound/fx/folder");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/fx/folder");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldKeepOriginalWithoutGivenExtensions)
+        {
+            constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { wavPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs), "sound/foo.wav");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferOriginalOverTopDirectoryWithoutGivenExtensions)
+        {
+            constexpr VFS::Path::NormalizedView subPath("sound/fx/foo.wav");
+            constexpr VFS::Path::NormalizedView topPath("sound/foo.wav");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { subPath, nullptr },
+                { topPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, subPath, *vfs), "sound/fx/foo.wav");
+        }
+
+        TEST(MiscResourceHelpersCorrectResourcePath, shouldTryEveryGivenExtensionInTopDirectory)
+        {
+            constexpr VFS::Path::NormalizedView path("sound/fx/foo.wav");
+            constexpr VFS::Path::NormalizedView topXwmPath("sound/foo.xwm");
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { topXwmPath, nullptr },
+            });
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldPrefixWithGivenTopDirectory)
         {
             constexpr VFS::Path::NormalizedView path("foo.mp3");
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, mp3), "sound/foo.mp3");
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, { { mp3 } }), "sound/foo.mp3");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldChangeTopDirectoryAndKeepExtensionIfOriginalExistInVfs)
@@ -92,7 +197,7 @@ namespace Misc::ResourceHelpers
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
                 { aPath, nullptr },
             });
-            EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, b), "textures/foo.a");
+            EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, { { b } }), "textures/foo.a");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldChangeTopDirectoryAndChangeExtensionIfFallbackExistInVfs)
@@ -102,14 +207,14 @@ namespace Misc::ResourceHelpers
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
                 { bPath, nullptr },
             });
-            EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, b), "textures/foo.b");
+            EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, { { b } }), "textures/foo.b");
         }
 
         TEST(MiscResourceHelpersCorrectResourcePath, shouldHandlePathEqualToDirectory)
         {
             constexpr VFS::Path::NormalizedView path("sound");
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, mp3), "sound/sound");
+            EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, { { mp3 } }), "sound/sound");
         }
 
         struct MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix : TestWithParam<VFS::Path::NormalizedView>
@@ -119,7 +224,7 @@ namespace Misc::ResourceHelpers
         TEST_P(MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix, shouldMatchExpected)
         {
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-            EXPECT_EQ(correctResourcePath({ { sound } }, GetParam(), *vfs, mp3), "sound/foo.mp3");
+            EXPECT_EQ(correctResourcePath({ { sound } }, GetParam(), *vfs, { { mp3 } }), "sound/foo.mp3");
         }
 
         const std::vector<VFS::Path::NormalizedView> pathsWithPrefix = {

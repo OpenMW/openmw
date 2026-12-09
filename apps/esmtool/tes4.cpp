@@ -507,7 +507,8 @@ namespace EsmTool
                     readTypedRecord<ESM4::SoundReference>(params, reader);
                     return true;
                 case ESM4::REC_SOPM:
-                    break;
+                    readTypedRecord<ESM4::SoundOutputModel>(params, reader);
+                    return true;
                 case ESM4::REC_SOUN:
                     readTypedRecord<ESM4::Sound>(params, reader);
                     return true;

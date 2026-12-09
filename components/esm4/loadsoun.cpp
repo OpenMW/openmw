@@ -35,6 +35,7 @@ void ESM4::Sound::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
 
     while (reader.getSubRecordHeader())
     {
@@ -45,7 +46,7 @@ void ESM4::Sound::load(ESM4::Reader& reader)
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("FNAM"):
-                reader.getZString(mSoundFile);
+                reader.getZString(mSoundFileOrFolder);
                 break;
             case ESM::fourCC("SNDX"):
                 reader.get(mData);
@@ -53,17 +54,23 @@ void ESM4::Sound::load(ESM4::Reader& reader)
             case ESM::fourCC("SNDD"):
                 if (subHdr.dataSize == 8)
                     reader.get(&mData, 8);
-                else
+                else if (subHdr.dataSize == 12)
+                    reader.get(mData);
+                else if (subHdr.dataSize == 36)
                 {
                     reader.get(mData);
                     reader.get(mExtra);
                 }
+                else
+                    reader.skipSubRecordData();
                 break;
-            case ESM::fourCC("OBND"): // TES5 only
-            case ESM::fourCC("SDSC"): // TES5 only
-            case ESM::fourCC("ANAM"): // FO3
-            case ESM::fourCC("GNAM"): // FO3
-            case ESM::fourCC("HNAM"): // FO3
+            case ESM::fourCC("SDSC"): // TES5, FO4
+                reader.getFormId(mSoundDescriptor);
+                break;
+            case ESM::fourCC("OBND"): // FO3, FNV, TES5, FO4
+            case ESM::fourCC("ANAM"): // FO3, FNV
+            case ESM::fourCC("GNAM"): // FO3, FNV
+            case ESM::fourCC("HNAM"): // FO3, FNV
             case ESM::fourCC("RNAM"): // FNV
             case ESM::fourCC("REPT"): // FO4
                 reader.skipSubRecordData();
@@ -72,6 +79,8 @@ void ESM4::Sound::load(ESM4::Reader& reader)
                 throw std::runtime_error("ESM4::SOUN::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
     }
+    if (mGameFormat == ESM::GameFormat::TES4)
+        mData.mSoundFlags &= 0xFFFF; // TES4 is uint16_t
 }
 
 // void ESM4::Sound::save(ESM4::Writer& writer) const

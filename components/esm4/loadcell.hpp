@@ -92,7 +92,7 @@ namespace ESM4
         std::uint32_t mLightingTemplateFlags = 0; // FO3/FNV
 
         ESM::FormId mMusic; // FO3/FNV
-        ESM::FormId mAcousticSpace; // FO3/FNV
+        ESM::FormId mAcousticSpace; // FO3/FNV/TES5
         // TES4: 0 = default, 1 = public, 2 = dungeon
         // FO3/FNV have more types (not sure how they are used, however)
         std::uint8_t mMusicType = 0;
