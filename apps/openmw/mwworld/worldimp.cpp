@@ -5,8 +5,6 @@
 
 #include <osg/Group>
 
-#include <MyGUI_TextIterator.h>
-
 #include <LinearMath/btAabbUtil2.h>
 
 #include <components/debug/debuglog.hpp>
@@ -26,6 +24,7 @@
 #include <components/esm4/loaddoor.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadwrld.hpp>
+#include <components/esmloader/load.hpp>
 
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
@@ -162,7 +161,7 @@ namespace MWWorld
                 const auto filename = filepath.filename();
                 Log(Debug::Info) << "Loading content file " << filename;
                 if (listener != nullptr)
-                    listener->setLabel(MyGUI::TextIterator::toTagsString(Files::pathToUnicodeString(filename)));
+                    listener->startItem(Files::pathToUnicodeString(filename), ::EsmLoader::fileProgress);
                 it->second->load(filepath, index, listener);
             }
             else
@@ -2819,6 +2818,9 @@ namespace MWWorld
 
         OMWScriptsLoader omwScriptsLoader(mStore);
         gameContentLoader.addLoader(".omwscripts", omwScriptsLoader);
+
+        if (listener != nullptr)
+            listener->setItems(content.size(), Loading::ItemBar::PerItem);
 
         int idx = 0;
         for (const std::string& file : content)

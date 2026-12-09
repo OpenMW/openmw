@@ -210,6 +210,14 @@ namespace EsmLoader
                 "project",
             };
 
+            if (listener != nullptr)
+            {
+                const auto isSupported
+                    = [&](const std::string& file) { return supportedFormats.contains(Misc::getFileExtension(file)); };
+                listener->setItems(static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)),
+                    Loading::ItemBar::PerItem);
+            }
+
             for (std::size_t i = 0; i < contentFiles.size(); ++i)
             {
                 const std::string& file = contentFiles[i];
@@ -222,10 +230,7 @@ namespace EsmLoader
                 }
 
                 if (listener != nullptr)
-                {
-                    listener->setLabel(file);
-                    listener->setProgressRange(fileProgress);
-                }
+                    listener->startItem(file, fileProgress);
 
                 const Files::MultiDirCollection& collection = fileCollections.getCollection(extension);
 
