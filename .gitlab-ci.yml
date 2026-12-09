@@ -14,8 +14,6 @@ workflow:
     on_new_commit: interruptible
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "schedule"
-    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
-      when: never
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == 'true'
       # continue running master and release branch pipelines when we do back-to-back merges in case one introduces a regression
       auto_cancel:
@@ -39,7 +37,7 @@ variables:
     - saas-linux-medium-amd64
   image: ubuntu:24.04
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
 
 Ubuntu_GCC_preprocess:
   extends: .Ubuntu_Image
@@ -107,7 +105,7 @@ Almalinux_Generic:
     - saas-linux-medium-amd64
   image: almalinux:9
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   cache:
     - key:
         prefix: almalinux-generic-$CI_COMMIT_REF_PROTECTED
@@ -160,7 +158,7 @@ Almalinux_Generic:
 .base_Generic_Integration_Tests:
   stage: test
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   needs:
     - job: "Almalinux_Generic"
       artifacts: true
@@ -421,7 +419,6 @@ Ubuntu_GCC_tests_asan:
     reports:
       junit: build/*-tests.xml
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 Ubuntu_GCC_tests_ubsan:
@@ -441,7 +438,6 @@ Ubuntu_GCC_tests_ubsan:
     reports:
       junit: build/*-tests.xml
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 .Ubuntu_GCC_tests_tsan:
@@ -467,6 +463,8 @@ Ubuntu_GCC_tests_coverage:
   cache:
     key: Ubuntu_GCC_tests_coverage.ubuntu_24.04.v2
     paths:
+      - apt-cache/
+      - ccache/
       - .cache/pip
   variables:
     BUILD_WITH_CODE_COVERAGE: 1
@@ -485,13 +483,12 @@ Ubuntu_GCC_tests_coverage:
         path: coverage.xml
       junit: build/*-tests.xml
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 Fedora_GCC_Ninja:
   tags: [saas-linux-medium-amd64]
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   stage: build
   image: fedora:45
   cache:
@@ -590,7 +587,6 @@ Ubuntu_Clang:
     expire_in: 12h
   timeout: 3h
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 Ubuntu_Clang_Tidy_components:
@@ -867,7 +863,7 @@ macOS26_Xcode26_arm64:
   tags:
     - saas-windows-medium-amd64
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   before_script:
   - Get-Volume
   # - docker system prune --all --volumes --force
@@ -987,7 +983,7 @@ macOS26_Xcode26_arm64:
     # Gitlab can't successfully execute following binaries due to unknown reason
     # executables: "components-tests.exe,openmw-tests.exe,openmw-cs-tests.exe,openmw_detournavigator_navmeshtilescache_benchmark.exe"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
       # triggered by TriggerNinja - globbing expressions and job names live in its script
       when: manual
       allow_failure: true
@@ -1042,7 +1038,7 @@ TriggerNinja:
   stage: build
   image: curlimages/curl-base
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   script:
     - apk add bash git jq
     - CI/trigger_ninja_if_necessary.sh
@@ -1053,7 +1049,7 @@ DetectStatus:
   stage: build
   image: curlimages/curl-base
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
       allow_failure: true
   needs:
     - job: "Windows_Ninja_RelWithDebInfo_GroupOne"
@@ -1070,13 +1066,27 @@ ReportStatus:
   stage: build
   image: curlimages/curl-base
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
       when: manual
   variables:
     GIT_STRATEGY: none
   script:
     - apk add bash git jq
     - exit $DESIRED_EXIT_CODE
+
+CopyForkPipelineStatus:
+  tags:
+    - saas-linux-small-amd64
+  stage: build
+  image: curlimages/curl-base
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+  script:
+    - apk add bash jq
+    - CI/copy_fork_pipeline_status.sh
 
 .Windows_Compress_And_Upload_Symbols_Ninja_RelWithDebInfo:
   extends:
@@ -1133,7 +1143,7 @@ Windows_Ninja_CacheInit_RelWithDebInfo:
   tags:
     - saas-windows-medium-amd64
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
   before_script:
   - Get-Volume
   # - docker system prune --all --volumes --force
@@ -1253,7 +1263,7 @@ Windows_Ninja_CacheInit_RelWithDebInfo:
     # Gitlab can't successfully execute following binaries due to unknown reason
     # executables: "components-tests.exe,openmw-tests.exe,openmw-cs-tests.exe,openmw_detournavigator_navmeshtilescache_benchmark.exe"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
 
 Windows_MSBuild_RelWithDebInfo_GroupOne:
   extends:
@@ -1308,7 +1318,7 @@ Windows_Compress_And_Upload_Symbols_MSBuild_RelWithDebInfo:
     - job: "Windows_MSBuild_RelWithDebInfo_GroupTwo"
       artifacts: true
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
 
 Windows_Merge_Artifacts_MSBuild_RelWithDebInfo:
   extends:
@@ -1319,7 +1329,7 @@ Windows_Merge_Artifacts_MSBuild_RelWithDebInfo:
     - job: "Windows_MSBuild_RelWithDebInfo_GroupTwo"
       artifacts: true
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push"
 
 Windows_MSBuild_CacheInit_RelWithDebInfo:
   # build components only, so this can be shared with both groups
