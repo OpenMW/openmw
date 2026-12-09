@@ -36,13 +36,13 @@ namespace MWGui
         virtual ~LoadingScreen();
 
         /// Overridden from Loading::Listener, see the Loading::Listener documentation for usage details
-        void setLabel(const std::string& label, bool important) override;
+        void setLabel(std::string_view label, bool important) override;
         void loadingOn() override;
         void loadingOff() override;
         void setStages(const std::vector<Loading::Stage>& stages) override;
         void startStage() override;
         void setItems(std::size_t count, Loading::ItemBar bar) override;
-        void startItem(const std::string& name, std::size_t range) override;
+        void startItem(std::string_view name, std::size_t range) override;
         void setProgressRange(size_t range) override;
         void setProgress(size_t value) override;
         void increaseProgress(size_t increase = 1) override;

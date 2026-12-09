@@ -130,7 +130,7 @@ namespace MWGui
         return std::nullopt;
     }
 
-    void LoadingScreen::setLabel(const std::string& label, bool important)
+    void LoadingScreen::setLabel(std::string_view label, bool important)
     {
         mImportantLabel = important;
         mLabel = label;
@@ -429,7 +429,7 @@ namespace MWGui
         mStartedItems = 0;
     }
 
-    void LoadingScreen::startItem(const std::string& name, std::size_t range)
+    void LoadingScreen::startItem(std::string_view name, std::size_t range)
     {
         mItemName = name;
         ++mStartedItems;

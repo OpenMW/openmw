@@ -1,10 +1,12 @@
 #include "asynclistener.hpp"
 
+#include <string>
+
 namespace Loading
 {
-    void AsyncListener::setLabel(const std::string& label, bool important)
+    void AsyncListener::setLabel(std::string_view label, bool important)
     {
-        addCall([=](Listener& listener) { listener.setLabel(label, important); });
+        addCall([label = std::string(label), important](Listener& listener) { listener.setLabel(label, important); });
     }
 
     void AsyncListener::setStages(const std::vector<Stage>& stages)
@@ -22,9 +24,9 @@ namespace Loading
         addCall([=](Listener& listener) { listener.setItems(count, bar); });
     }
 
-    void AsyncListener::startItem(const std::string& name, std::size_t range)
+    void AsyncListener::startItem(std::string_view name, std::size_t range)
     {
-        addRangeStart([=](Listener& listener) { listener.startItem(name, range); });
+        addRangeStart([name = std::string(name), range](Listener& listener) { listener.startItem(name, range); });
     }
 
     void AsyncListener::setProgressRange(size_t range)

@@ -4,7 +4,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
-#include <string>
+#include <string_view>
 #include <vector>
 
 #include "loadinglistener.hpp"
@@ -19,11 +19,11 @@ namespace Loading
         {
         }
 
-        void setLabel(const std::string& label, bool important) override;
+        void setLabel(std::string_view label, bool important) override;
         void setStages(const std::vector<Stage>& stages) override;
         void startStage() override;
         void setItems(std::size_t count, ItemBar bar) override;
-        void startItem(const std::string& name, std::size_t range) override;
+        void startItem(std::string_view name, std::size_t range) override;
         void setProgressRange(size_t range) override;
         void setProgress(size_t value) override;
 
