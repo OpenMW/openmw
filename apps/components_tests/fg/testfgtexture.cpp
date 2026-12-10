@@ -52,10 +52,11 @@ namespace Fg
 
         TEST(FgTextureTest, shouldNameTheDetailTextureByAgeAndGender)
         {
-            EXPECT_EQ(getDetailTexture("textures/characters/imperial/headhuman.dds", 45.f, false),
+            EXPECT_EQ(
+                getDetailTexture(VFS::Path::NormalizedView("textures/characters/imperial/headhuman.dds"), 45.f, false),
                 "textures/characters/imperial/headhumanm40.dds");
-            EXPECT_EQ(getDetailTexture("headhuman.dds", 8.7744f, true), "headhumanf10.dds");
-            EXPECT_EQ(getDetailTexture("headhuman.dds", 70.2f, false), "headhumanm60.dds");
+            EXPECT_EQ(getDetailTexture(VFS::Path::NormalizedView("headhuman.dds"), 8.7744f, true), "headhumanf10.dds");
+            EXPECT_EQ(getDetailTexture(VFS::Path::NormalizedView("headhuman.dds"), 70.2f, false), "headhumanm60.dds");
         }
 
         TEST(FgTextureTest, shouldAverageTheTextureModes)

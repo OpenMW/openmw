@@ -28,6 +28,8 @@
 #include <string_view>
 #include <vector>
 
+#include <components/vfs/pathutil.hpp>
+
 #include <osg/Image>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
@@ -40,7 +42,7 @@ namespace Fg
     osg::ref_ptr<osg::Image> decodeImage(const osg::Image& image);
 
     // Returns the age-based detail texture of a head texture
-    std::string getDetailTexture(std::string_view texture, float age, bool isFemale);
+    std::string getDetailTexture(VFS::Path::NormalizedView texture, float age, bool isFemale);
 
     // Returns an EGT's texture modes added to the given texture
     osg::ref_ptr<osg::Image> addTextureModes(

@@ -27,6 +27,7 @@
 #include "texture.hpp"
 
 #include <algorithm>
+#include <format>
 
 #include "egt.hpp"
 
@@ -109,15 +110,16 @@ namespace Fg
 
     // FIXME: not sure if we're meant to interpolate the textures or simply pick the bottom one
     // TODO: choose the closest one instead?   i.e. if age is 56 choose 60 rather than 50
-    std::string getDetailTexture(std::string_view texture, float age, bool isFemale)
+    std::string getDetailTexture(VFS::Path::NormalizedView texture, float age, bool isFemale)
     {
-        const std::size_t pos = texture.find_last_of('.');
-        if (pos == std::string_view::npos)
+        if (texture.extension().empty())
             return {};
 
         // The textures are for ages 10 to 60. NecromancerMaleHighElf4 has an age of 8.7744 in the construction set.
         const int decade = static_cast<int>(std::clamp(age, 10.f, 60.f)) / 10;
-        return std::string(texture.substr(0, pos)) + (isFemale ? "f" : "m") + std::to_string(decade) + "0.dds";
+        const std::string_view path = texture.value();
+        return std::format(
+            "{}{}{}0.dds", path.substr(0, path.size() - texture.extension().size() - 1), isFemale ? 'f' : 'm', decade);
     }
 
     osg::ref_ptr<osg::Image> addTextureModes(
