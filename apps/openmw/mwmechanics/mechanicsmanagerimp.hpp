@@ -250,9 +250,9 @@ namespace MWMechanics
         bool canCommitCrimeAgainst(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker);
         bool isCrimeWitnessCandidate(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
             std::set<MWWorld::Ptr>& playerFollowers);
-        bool canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        bool canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isMagicalAssault,
             std::set<MWWorld::Ptr>& playerFollowers);
-        bool canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        bool canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isLethalHit,
             std::set<MWWorld::Ptr>& playerFollowers);
 
         bool reportCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,

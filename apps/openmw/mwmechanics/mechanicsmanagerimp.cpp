@@ -1169,7 +1169,7 @@ namespace MWMechanics
         bool crimeSeen = false;
         for (const MWWorld::Ptr& neighbor : neighbors)
         {
-            if (!canSeeCrime(neighbor, victim, type, playerFollowers))
+            if (!canSeeCrime(neighbor, victim, type, isMagicalAssault, playerFollowers))
                 continue;
 
             // victimAware is kept for pickpocketing and theft treatment
@@ -1241,9 +1241,12 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
-        std::set<MWWorld::Ptr>& playerFollowers)
+        bool isMagicalAssault, std::set<MWWorld::Ptr>& playerFollowers)
     {
         if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers))
+            return false;
+
+        if (actor == victim && isMagicalAssault)
             return false;
 
         // Knocked down NPCs or dying NPCs can still see crimes, but they will not report them.
@@ -1251,9 +1254,12 @@ namespace MWMechanics
     }
 
     bool MechanicsManager::canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
-        std::set<MWWorld::Ptr>& playerFollowers)
+        bool isLethalHit, std::set<MWWorld::Ptr>& playerFollowers)
     {
         if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers))
+            return false;
+
+        if (actor == victim && isLethalHit)
             return false;
 
         // Unconscious actor can not report about crime and should not become hostile
@@ -1352,7 +1358,7 @@ namespace MWMechanics
         // Tell everyone (including the original reporter) in alarm range
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, type, playerFollowers) || (actor == victim && lethalHit))
+            if (!canReportCrime(actor, victim, type, lethalHit, playerFollowers))
                 continue;
 
             // Will the witness report the crime?
@@ -1367,7 +1373,7 @@ namespace MWMechanics
 
         for (const MWWorld::Ptr& actor : neighbors)
         {
-            if (!canReportCrime(actor, victim, type, playerFollowers) || (actor == victim && lethalHit))
+            if (!canReportCrime(actor, victim, type, lethalHit, playerFollowers))
                 continue;
 
             NpcStats& observerStats = actor.getClass().getNpcStats(actor);
