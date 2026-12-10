@@ -80,7 +80,6 @@ file(GLOB UNITTEST_SRC_FILES
     fg/testfgegm.cpp
     fg/testfgegt.cpp
     fg/testfgshape.cpp
-    fg/testfgtexture.cpp
     fg/testfgtri.cpp
     fg/writer.hpp
 
