@@ -1,4 +1,7 @@
 /*
+  This file is a modified version of cc9cii's work, and includes changes made by others
+  under OpenMW's license. The original copyright notice is preserved below.
+
   Copyright (C) 2019, 2020 cc9cii
 
   This software is provided 'as-is', without any express or implied
@@ -18,8 +21,6 @@
   3. This notice may not be removed or altered from any source distribution.
 
   cc9cii cc9c@iinet.net.au
-
-  This version was altered from the original source for OpenMW and OSG.
 */
 #ifndef OPENMW_COMPONENTS_FG_EGM_H
 #define OPENMW_COMPONENTS_FG_EGM_H
