@@ -34,7 +34,7 @@ namespace Fg
     {
         Stream ctl(std::move(stream));
 
-        if (ctl.readFileType() != "FRCTL001")
+        if (ctl.readFileType() != FileType::Ctl)
             throw std::runtime_error("Fg::readCtl: not a known CTL file type");
 
         Ctl result;

@@ -36,7 +36,7 @@ namespace Fg
     {
         Stream tri(std::move(stream));
 
-        if (tri.readFileType() != "FRTRI003")
+        if (tri.readFileType() != FileType::Tri)
             throw std::runtime_error("Fg::readTri: not a known TRI file type");
 
         const std::size_t numVertices = tri.read<std::uint32_t>();

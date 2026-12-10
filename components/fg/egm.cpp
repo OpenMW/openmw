@@ -37,7 +37,7 @@ namespace Fg
     {
         Stream egm(std::move(stream));
 
-        if (egm.readFileType() != "FREGM002")
+        if (egm.readFileType() != FileType::Egm)
             throw std::runtime_error("Fg::readEgm: not a known EGM file type");
 
         Egm result;

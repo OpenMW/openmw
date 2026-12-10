@@ -37,7 +37,7 @@ namespace Fg
     {
         Stream egt(std::move(stream));
 
-        if (egt.readFileType() != "FREGT003")
+        if (egt.readFileType() != FileType::Egt)
             throw std::runtime_error("Fg::readEgt: not a known EGT file type");
 
         Egt result;

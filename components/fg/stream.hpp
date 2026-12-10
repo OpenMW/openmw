@@ -35,6 +35,15 @@
 
 namespace Fg
 {
+    enum class FileType
+    {
+        Unknown,
+        Ctl,
+        Egm,
+        Egt,
+        Tri
+    };
+
     class Stream : public Files::BinaryStream
     {
     public:
@@ -42,7 +51,7 @@ namespace Fg
         using Files::BinaryStream::read;
 
         // The 8 character magic number at the start of every file, e.g. "FRTRI003"
-        std::string readFileType();
+        FileType readFileType();
 
         std::string readString();
 

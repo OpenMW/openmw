@@ -23,16 +23,32 @@
 */
 #include "stream.hpp"
 
+#include <array>
 #include <cstdint>
 #include <stdexcept>
+#include <string_view>
+#include <utility>
 
 namespace Fg
 {
-    std::string Stream::readFileType()
+    FileType Stream::readFileType()
     {
-        std::string fileType(8, '\0');
-        Files::BinaryStream::readArray(std::span(fileType.data(), fileType.size()));
-        return fileType;
+        constexpr std::array<std::pair<std::string_view, FileType>, 4> types{ {
+            { "FRCTL001", FileType::Ctl },
+            { "FREGM002", FileType::Egm },
+            { "FREGT003", FileType::Egt },
+            { "FRTRI003", FileType::Tri },
+        } };
+
+        std::string typeStr(8, '\0');
+        Files::BinaryStream::readArray(std::span(typeStr.data(), typeStr.size()));
+
+        for (auto it = types.begin(); it != types.end(); ++it)
+        {
+            if (it->first == typeStr)
+                return it->second;
+        }
+        return FileType::Unknown;
     }
 
     std::string Stream::readString()
