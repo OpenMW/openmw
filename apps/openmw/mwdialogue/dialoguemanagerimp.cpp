@@ -637,16 +637,16 @@ namespace MWDialogue
             return false;
         }
 
-        if (actor.getClass().getCreatureStats(actor).getKnockedDown())
+        const MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
+        if (creatureStats.getKnockedDown() && !creatureStats.isDead())
         {
-            // Unconscious actors can not speak
+            // Unconscious actors can not speak, but they still say their dying words
             return false;
         }
 
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM::Dialogue* dial = store.get<ESM::Dialogue>().find(topic);
 
-        const MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
         Filter filter(actor, 0, creatureStats.hasTalkedToPlayer());
         const ESM::DialInfo* info = filter.search(*dial, false).second;
         if (info != nullptr)
