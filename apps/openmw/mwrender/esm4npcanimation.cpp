@@ -75,20 +75,20 @@ namespace MWRender
             = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
                 traits.mAsymShapeModeCoefficients);
 
-        const auto addPart = [&](std::string_view model) {
+        const auto addPart = [&](VFS::Path::NormalizedView model) {
             if (!model.empty())
-                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)) });
+                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(model) });
         };
 
         // Oblivion genders share head parts, but later games have female-specific
         const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
         for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
-            addPart(bodyPart.mMesh);
+            addPart(VFS::Path::Normalized(bodyPart.mMesh));
         if (!traits.mHair.isZeroOrUnset())
         {
             const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
             if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
-                addPart(hair->mModel.getOriginal());
+                addPart(hair->mModel.getNormalized());
             else
                 Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
         }
@@ -98,7 +98,7 @@ namespace MWRender
     static osg::Group* makeUnrotatedHead(
         osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
     {
-        const auto head = nodeMap.find(std::string(headNode));
+        const auto head = nodeMap.find(headNode);
         if (head == nodeMap.end())
             return nullptr;
 
