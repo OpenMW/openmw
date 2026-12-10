@@ -280,7 +280,7 @@ Coverity_Upload:
   needs:
     - Coverity
 
-Ubuntu_GCC:
+.base_Ubuntu_GCC:
   extends: .Ubuntu
   cache:
     key: Ubuntu_GCC.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
@@ -294,8 +294,14 @@ Ubuntu_GCC:
   # When CCache doesn't exist (e.g. first build on a fork), build takes more than 1h, which is the default for forks.
   timeout: 2h
 
+Ubuntu_GCC:
+  extends: .base_Ubuntu_GCC
+  artifacts:
+    paths:
+      - "**/CMakeCache.txt"
+
 Ubuntu_GCC_asan:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_asan.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
@@ -370,7 +376,7 @@ Ubuntu_GCC_Debug:
   timeout: 2h
 
 Ubuntu_GCC_tests:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_tests.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
@@ -384,7 +390,7 @@ Ubuntu_GCC_tests:
       junit: build/*-tests.xml
 
 .Ubuntu_GCC_tests_Debug:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_tests_Debug.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
@@ -400,7 +406,7 @@ Ubuntu_GCC_tests:
       junit: build/*-tests.xml
 
 Ubuntu_GCC_tests_asan:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_tests_asan.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
@@ -422,7 +428,7 @@ Ubuntu_GCC_tests_asan:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 Ubuntu_GCC_tests_ubsan:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_tests_ubsan.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
@@ -441,7 +447,7 @@ Ubuntu_GCC_tests_ubsan:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
 
 .Ubuntu_GCC_tests_tsan:
-  extends: Ubuntu_GCC
+  extends: .base_Ubuntu_GCC
   cache:
     key: Ubuntu_GCC_tests_tsan.ubuntu_24.04.v3.$CI_COMMIT_REF_PROTECTED
   variables:
