@@ -9,6 +9,8 @@
 
 #include "../mwworld/ptr.hpp"
 
+#include "dynamicrecords.hpp"
+
 namespace MWLua
 {
     // ObjectId is a unique identifier of a game object.
