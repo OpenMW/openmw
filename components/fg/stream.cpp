@@ -41,8 +41,9 @@ namespace Fg
             { "FRTRI003", FileType::Tri },
         } };
 
-        std::string typeStr(8, '\0');
-        Files::BinaryStream::readArray(std::span(typeStr.data(), typeStr.size()));
+        std::array<char, 8> type{};
+        Files::BinaryStream::readArray(std::span(type));
+        const std::string_view typeStr(type.data(), type.size());
 
         for (auto it = types.begin(); it != types.end(); ++it)
         {
