@@ -121,7 +121,7 @@ Almalinux_Generic:
     CXX: g++
     OPENMW_LOCAL_INSTALL: 1
     CI_OPENMW_USE_VCPKG: true
-    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_SLUG
+    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_NAME
     CCACHE_SIZE: 1G
   before_script:
     - dnf install -y epel-release
@@ -732,7 +732,7 @@ Ubuntu_GCC_integration_tests_asan:
       - build/OpenMW-*.dmg
       - "**/CMakeCache.txt"
   variables:
-    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_SLUG
+    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_NAME
     CCACHE_SIZE: 3G
     HOMEBREW_NO_AUTO_UPDATE: 1
     HOMEBREW_NO_EMOJI: true
