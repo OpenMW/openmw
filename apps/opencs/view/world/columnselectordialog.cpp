@@ -182,20 +182,29 @@ namespace CSVWorld
         mOkButton->setObjectName(QStringLiteral("okButton"));
         mOkButton->setDefault(true);
 
+        auto* resetButton = new QPushButton(tr("Reset"), this);
+        resetButton->setObjectName(QStringLiteral("resetButton"));
+
         auto* cancelButton = new QPushButton(tr("Cancel"), this);
         cancelButton->setObjectName(QStringLiteral("cancelButton"));
 
         auto* buttons = new QHBoxLayout;
         buttons->addWidget(mOkButton);
         buttons->addStretch();
+        buttons->addWidget(resetButton);
+        buttons->addStretch();
         buttons->addWidget(cancelButton);
         layout->addLayout(buttons);
+
+        setMinimumWidth(
+            buttons->minimumSize().width() + layout->contentsMargins().left() + layout->contentsMargins().right());
 
         updateSelection();
 
         connect(mColumns, &QTreeWidget::itemChanged, this, &ColumnSelectorDialog::columnSelectionChanged);
         connect(search, &QLineEdit::textChanged, this, &ColumnSelectorDialog::filterColumns);
         connect(mSelectAllCheckBox, &QCheckBox::clicked, this, &ColumnSelectorDialog::toggleAllColumns);
+        connect(resetButton, &QPushButton::clicked, this, &ColumnSelectorDialog::resetColumnVisibility);
         connect(mOkButton, &QPushButton::clicked, this, &ColumnSelectorDialog::applyColumnVisibility);
         connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
     }
@@ -246,6 +255,23 @@ namespace CSVWorld
             const QSignalBlocker blocker(mColumns);
             for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
                 mColumns->topLevelItem(i)->setCheckState(0, state);
+        }
+
+        updateSelection();
+    }
+
+    void ColumnSelectorDialog::resetColumnVisibility()
+    {
+        const QSignalBlocker blocker(mColumns);
+        for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+        {
+            auto* item = mColumns->topLevelItem(i);
+            const int column = item->data(0, Qt::UserRole).toInt();
+            const int flags
+                = mTable.model()->headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags).toInt();
+
+            const bool visible = flags & CSMWorld::ColumnBase::Flag_Table;
+            item->setCheckState(0, visible ? Qt::Checked : Qt::Unchecked);
         }
 
         updateSelection();

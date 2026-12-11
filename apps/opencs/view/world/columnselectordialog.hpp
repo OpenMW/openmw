@@ -26,6 +26,7 @@ namespace CSVWorld
         void updateSelection();
         void filterColumns(const QString& text);
         void toggleAllColumns();
+        void resetColumnVisibility();
         void applyColumnVisibility();
         void fitToWholeRows(int rowCount = 0);
 
