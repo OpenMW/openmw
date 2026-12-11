@@ -27,6 +27,8 @@
 #include <cstdint>
 #include <stdexcept>
 
+#include <osg/Vec3s>
+
 #include <components/misc/strings/algorithm.hpp>
 
 #include "stream.hpp"
@@ -59,15 +61,13 @@ namespace Fg
         if ((extensionInfo & 0x02) != 0) // Manual is ambiguous here, and we don't have a test file
             throw std::runtime_error("Fg::readTri: 16-bit surface point labels are not supported");
 
-        // NOTE: StatMorphVertices are also read into vertices
-        std::vector<float> vertices;
-        tri.readArray(vertices, 3 * (numVertices + numTotalStatMorphVertices));
-        const auto getVertex
-            = [&](std::size_t i) { return osg::Vec3f(vertices[3 * i], vertices[3 * i + 1], vertices[3 * i + 2]); };
-
         Tri result;
         for (std::size_t i = 0; i < numVertices; ++i)
-            result.mVertices.push_back(getVertex(i));
+            result.mVertices.push_back(tri.read<osg::Vec3f>());
+
+        std::vector<osg::Vec3f> statMorphVertices;
+        for (std::size_t i = 0; i < numTotalStatMorphVertices; ++i)
+            statMorphVertices.push_back(tri.read<osg::Vec3f>());
 
         // Triangles, quads, labels, and texture coords are unused.
         tri.skip(numTriangles * 3 * sizeof(std::int32_t));
@@ -96,14 +96,14 @@ namespace Fg
             Tri::Morph& morph = result.mMorphs.emplace_back();
             morph.mLabel = tri.readString();
             const float scale = tri.read<float>();
-            std::vector<std::int16_t> offsets;
-            tri.readArray(offsets, 3 * numVertices);
-
             for (std::size_t v = 0; v < numVertices; ++v)
-                morph.mOffsets.emplace_back(osg::Vec3f(offsets[3 * v], offsets[3 * v + 1], offsets[3 * v + 2]) * scale);
+            {
+                const osg::Vec3s offset = tri.read<osg::Vec3s>();
+                morph.mOffsets.push_back(osg::Vec3f(offset.x(), offset.y(), offset.z()) * scale);
+            }
         }
 
-        std::size_t target = numVertices;
+        std::size_t target = 0;
         for (std::size_t i = 0; i < numLabelledStatMorphs; ++i)
         {
             Tri::Morph& morph = result.mMorphs.emplace_back();
@@ -111,7 +111,7 @@ namespace Fg
             morph.mOffsets.resize(numVertices);
 
             const std::size_t numAffected = tri.read<std::uint32_t>();
-            if (numAffected > numVertices + numTotalStatMorphVertices - target)
+            if (numAffected > statMorphVertices.size() - target)
                 throw std::runtime_error("Fg::readTri: too many stat morph vertices");
 
             for (std::size_t j = 0; j < numAffected; ++j, ++target)
@@ -119,7 +119,7 @@ namespace Fg
                 const std::uint32_t index = tri.read<std::uint32_t>();
                 if (index >= numVertices)
                     throw std::runtime_error("Fg::readTri: stat morph vertex index out of range");
-                morph.mOffsets[index] = getVertex(target) - result.mVertices[index];
+                morph.mOffsets[index] = statMorphVertices[target] - result.mVertices[index];
             }
         }
 

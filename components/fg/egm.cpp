@@ -30,6 +30,8 @@
 #include <cstdint>
 #include <stdexcept>
 
+#include <osg/Vec3s>
+
 #include "stream.hpp"
 
 namespace Fg
@@ -53,11 +55,12 @@ namespace Fg
             for (std::size_t j = 0; j < numModes; ++j)
             {
                 const float scale = egm.read<float>();
-                std::vector<std::int16_t> values;
-                egm.readArray(values, 3 * result.mNumVertices);
                 std::vector<osg::Vec3f>& mode = modes.emplace_back();
                 for (std::size_t v = 0; v < result.mNumVertices; ++v)
-                    mode.push_back(osg::Vec3f(values[3 * v], values[3 * v + 1], values[3 * v + 2]) * scale);
+                {
+                    const osg::Vec3s value = egm.read<osg::Vec3s>();
+                    mode.push_back(osg::Vec3f(value.x(), value.y(), value.z()) * scale);
+                }
             }
         };
         readModes(numSymMorphModes, result.mSymMorphModes);
