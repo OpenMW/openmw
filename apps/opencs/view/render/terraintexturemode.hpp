@@ -18,6 +18,7 @@
 
 #include <components/esm3/loadland.hpp>
 
+class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
 class QMouseEvent;
@@ -37,6 +38,7 @@ namespace CSMDoc
 
 namespace CSMWorld
 {
+    class CommandMacro;
     class IdTable;
 }
 
@@ -97,7 +99,10 @@ namespace CSVRender
 
         void dragAborted() override;
         void dragWheel(int diff, double speedFactor) override;
+        void dragEnterEvent(QDragEnterEvent* event) override;
+        void dropEvent(QDropEvent* event) override;
         void dragMoveEvent(QDragMoveEvent* event) override;
+        void dragLeaveEvent(QDragLeaveEvent* event) override;
 
         void mouseMoveEvent(QMouseEvent* event) override;
 
@@ -118,7 +123,7 @@ namespace CSVRender
             CSMWorld::IdTable& landTable, std::string cellId);
 
         /// \brief Create new cell and land if needed
-        bool allowLandTextureEditing(const std::string& textureFileName);
+        bool allowLandTextureEditing(const std::string& cellId, CSMWorld::CommandMacro* macro = nullptr);
 
         std::string mCellId;
         ESM::RefId mBrushTexture;
