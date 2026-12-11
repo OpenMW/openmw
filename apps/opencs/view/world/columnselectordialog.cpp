@@ -8,6 +8,7 @@
 #include <QCollator>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QList>
 #include <QMargins>
@@ -33,6 +34,20 @@ namespace
         QWidget* mRowRemainder;
 
     protected:
+        void keyPressEvent(QKeyEvent* event) override
+        {
+            QTreeWidgetItem* item = currentItem();
+            if (item != nullptr && event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier)
+            {
+                bool checked = item->checkState(0) == Qt::Checked;
+                item->setCheckState(0, checked ? Qt::Unchecked : Qt::Checked);
+                event->accept();
+                return;
+            }
+
+            QTreeWidget::keyPressEvent(event);
+        }
+
         void resizeEvent(QResizeEvent* event) override
         {
             QTreeWidget::resizeEvent(event);
