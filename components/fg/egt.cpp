@@ -50,15 +50,18 @@ namespace Fg
 
         egt.skip(36); // Reserved
 
+        const std::size_t modeSize = 3 * result.mNumRows * result.mNumColumns; // * sizeof(std::int8_t)
         const auto readModes = [&](std::size_t numModes, std::vector<Egt::Mode>& modes) {
+            modes.reserve(numModes);
             for (std::size_t j = 0; j < numModes; ++j)
             {
                 Egt::Mode& mode = modes.emplace_back();
                 mode.mScale = egt.read<float>();
                 // (R image + G image + B image) for each mode j
-                egt.readArray(mode.mValues, 3 * result.mNumRows * result.mNumColumns);
+                egt.readArray(mode.mValues, modeSize);
             }
         };
+        egt.checkRead((numSymTextureModes + numAsymTextureModes) * (sizeof(float) + modeSize));
         readModes(numSymTextureModes, result.mSymTextureModes);
         readModes(numAsymTextureModes, result.mAsymTextureModes);
 

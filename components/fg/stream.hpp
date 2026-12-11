@@ -78,6 +78,8 @@ namespace Fg
         }
 
         void skip(std::size_t length);
+
+        void checkRead(std::size_t length);
     };
 }
 

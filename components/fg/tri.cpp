@@ -62,10 +62,14 @@ namespace Fg
             throw std::runtime_error("Fg::readTri: 16-bit surface point labels are not supported");
 
         Tri result;
+        tri.checkRead(numVertices * sizeof(osg::Vec3f));
+        result.mVertices.reserve(numVertices);
         for (std::size_t i = 0; i < numVertices; ++i)
             result.mVertices.push_back(tri.read<osg::Vec3f>());
 
         std::vector<osg::Vec3f> statMorphVertices;
+        tri.checkRead(numTotalStatMorphVertices * sizeof(osg::Vec3f));
+        statMorphVertices.reserve(numTotalStatMorphVertices);
         for (std::size_t i = 0; i < numTotalStatMorphVertices; ++i)
             statMorphVertices.push_back(tri.read<osg::Vec3f>());
 
@@ -96,6 +100,9 @@ namespace Fg
             Tri::Morph& morph = result.mMorphs.emplace_back();
             morph.mLabel = tri.readString();
             const float scale = tri.read<float>();
+
+            tri.checkRead(numVertices * sizeof(osg::Vec3s));
+            morph.mOffsets.reserve(numVertices);
             for (std::size_t v = 0; v < numVertices; ++v)
             {
                 const osg::Vec3s offset = tri.read<osg::Vec3s>();

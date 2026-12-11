@@ -32,6 +32,7 @@ namespace Fg
     Face buildFace(const FaceBlueprint& blueprint, Resource::ResourceSystem& resources)
     {
         Face face;
+        face.mParts.reserve(blueprint.mParts.size());
         for (const PartBlueprint& part : blueprint.mParts)
         {
             osg::ref_ptr<osg::Node> node = resources.getSceneManager()->getInstance(part.mMesh);
@@ -43,7 +44,6 @@ namespace Fg
                 ResetTransformsVisitor resetVisitor;
                 node->accept(resetVisitor);
             }
-
             face.mParts.push_back({ std::move(node), skinned });
         }
         return face;

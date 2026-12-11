@@ -30,6 +30,8 @@
 #include <string_view>
 #include <utility>
 
+#include <components/files/utils.hpp>
+
 namespace Fg
 {
     FileType Stream::readFileType()
@@ -69,5 +71,11 @@ namespace Fg
         mStream->ignore(static_cast<std::streamsize>(length));
         if (static_cast<std::size_t>(mStream->gcount()) != length)
             throw std::runtime_error("Fg::Stream: unexpected end of file");
+    }
+
+    void Stream::checkRead(std::size_t length)
+    {
+        if (Files::getStreamSizeLeft(*mStream) < static_cast<std::streamsize>(length))
+            throw std::runtime_error("Fg::Stream: count exceeds remaining size");
     }
 }
