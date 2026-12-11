@@ -151,6 +151,12 @@ namespace CSVWorld
             if (!table.isColumnAvailable(columnIndex))
                 continue;
 
+            const auto display = static_cast<CSMWorld::ColumnBase::Display>(
+                table.model()->headerData(columnIndex, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
+
+            if (display == CSMWorld::ColumnBase::Display_NestedHeader)
+                continue;
+
             QString columnName = table.model()->headerData(columnIndex, Qt::Horizontal).toString();
             columns.emplaceBack(columnName, columnIndex);
         }
