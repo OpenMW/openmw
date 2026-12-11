@@ -185,12 +185,12 @@ namespace MWLua
             if (transform.is<LuaUtil::TransformQ>())
             {
                 const glm::quat& q = transform.as<LuaUtil::TransformQ>().mQ;
-                return isActor ? Misc::toEulerAnglesXZ(q) : Misc::toEulerAnglesZYX(q);
+                return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(q) : Misc::toEulerAnglesZYX(q));
             }
             else
             {
                 const glm::mat4& m = LuaUtil::cast<LuaUtil::TransformM>(transform).mM;
-                return isActor ? Misc::toEulerAnglesXZ(m) : Misc::toEulerAnglesZYX(m);
+                return Misc::Convert::toOsg(isActor ? Misc::toEulerAnglesXZ(m) : Misc::toEulerAnglesZYX(m));
             }
         }
 

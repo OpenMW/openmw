@@ -8,6 +8,8 @@
 
 #include <components/vfs/pathutil.hpp>
 
+#include <glm/vec3.hpp>
+
 #include "../mwsound/type.hpp"
 #include "../mwworld/ptr.hpp"
 
@@ -186,7 +188,7 @@ namespace MWBase
         ///< Play_NoTrack is specified.
         ///< @param offset Number of seconds into the sound to start playback.
 
-        virtual Sound* playSound3D(const osg::Vec3f& initialPos, const ESM::RefId& soundId, float volume, float pitch,
+        virtual Sound* playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch,
             Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0)
             = 0;
         ///< Play a 3D sound at \a initialPos. If the sound should be moving, it must be updated using
@@ -232,11 +234,10 @@ namespace MWBase
         virtual void pausePlayback() = 0;
         virtual void resumePlayback() = 0;
 
-        virtual void setListenerPosDir(
-            const osg::Vec3f& pos, const osg::Vec3f& dir, const osg::Vec3f& up, bool underwater)
+        virtual void setListenerPosDir(const glm::vec3& pos, const glm::vec3& dir, const glm::vec3& up, bool underwater)
             = 0;
 
-        virtual void setListenerVel(const osg::Vec3f& vel) = 0;
+        virtual void setListenerVel(const glm::vec3& vel) = 0;
 
         virtual void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) = 0;
 

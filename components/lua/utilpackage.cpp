@@ -201,9 +201,7 @@ namespace LuaUtil
         util["vector2"] = [](float x, float y) { return Vec2(x, y); };
         sol::usertype<Vec2> vec2Type = lua.new_usertype<Vec2>("Vec2");
         addVectorMethods<Vec2>(vec2Type);
-        vec2Type["rotate"] = [](const Vec2& v, float angle) {
-            return Misc::Convert::toGlm(Misc::rotateVec2f(Misc::Convert::toOsg(v), angle));
-        };
+        vec2Type["rotate"] = [](const Vec2& v, float angle) { return Misc::rotateVec2f(v, angle); };
 
         // Lua bindings for Vec3
         util["vector3"] = [](float x, float y, float z) { return Vec3(x, y, z); };
@@ -343,20 +341,20 @@ namespace LuaUtil
             return TransformM{ glm::inverse(m.mM) };
         };
         transMType["getYaw"] = [](const TransformM& m) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
-            return angles.z();
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+            return angles.z;
         };
         transMType["getPitch"] = [](const TransformM& m) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
-            return angles.x();
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+            return angles.x;
         };
         transMType["getAnglesXZ"] = [](const TransformM& m) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(m.mM);
-            return std::make_tuple(angles.x(), angles.z());
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(m.mM);
+            return std::make_tuple(angles.x, angles.z);
         };
         transMType["getAnglesZYX"] = [](const TransformM& m) {
-            osg::Vec3f angles = Misc::toEulerAnglesZYX(m.mM);
-            return std::make_tuple(angles.z(), angles.y(), angles.x());
+            const glm::vec3 angles = Misc::toEulerAnglesZYX(m.mM);
+            return std::make_tuple(angles.z, angles.y, angles.x);
         };
 
         transQType[sol::meta_function::multiplication]
@@ -374,20 +372,20 @@ namespace LuaUtil
         transQType["apply"] = [](const TransformQ& a, const Vec3& b) { return a.mQ * b; };
         transQType["inverse"] = [](const TransformQ& q) { return TransformQ{ glm::inverse(q.mQ) }; };
         transQType["getYaw"] = [](const TransformQ& q) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
-            return angles.z();
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+            return angles.z;
         };
         transQType["getPitch"] = [](const TransformQ& q) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
-            return angles.x();
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+            return angles.x;
         };
         transQType["getAnglesXZ"] = [](const TransformQ& q) {
-            osg::Vec3f angles = Misc::toEulerAnglesXZ(q.mQ);
-            return std::make_tuple(angles.x(), angles.z());
+            const glm::vec3 angles = Misc::toEulerAnglesXZ(q.mQ);
+            return std::make_tuple(angles.x, angles.z);
         };
         transQType["getAnglesZYX"] = [](const TransformQ& q) {
-            osg::Vec3f angles = Misc::toEulerAnglesZYX(q.mQ);
-            return std::make_tuple(angles.z(), angles.y(), angles.x());
+            const glm::vec3 angles = Misc::toEulerAnglesZYX(q.mQ);
+            return std::make_tuple(angles.z, angles.y, angles.x);
         };
 
         sol::function luaUtilLoader = lua["loadInternalLib"]("util");

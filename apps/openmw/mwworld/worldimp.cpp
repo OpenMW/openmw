@@ -1392,7 +1392,7 @@ namespace MWWorld
     {
         mPhysics->queueObjectMovement(ptr, velocity);
         if (ptr == MWMechanics::getPlayer())
-            MWBase::Environment::get().getSoundManager()->setListenerVel(velocity);
+            MWBase::Environment::get().getSoundManager()->setListenerVel(Misc::Convert::toGlm(velocity));
     }
 
     void World::updateAnimatedCollisionShape(const Ptr& ptr)
@@ -1701,7 +1701,8 @@ namespace MWWorld
 
         bool underwater = isUnderwater(player.getCell(), camera->getPosition());
 
-        MWBase::Environment::get().getSoundManager()->setListenerPosDir(listenerPos, forward, up, underwater);
+        MWBase::Environment::get().getSoundManager()->setListenerPosDir(
+            Misc::Convert::toGlm(listenerPos), Misc::Convert::toGlm(forward), Misc::Convert::toGlm(up), underwater);
     }
 
     void World::updateFocusObject()
