@@ -78,6 +78,19 @@ namespace ESM4
             std::uint16_t mUnknown = 0;
         };
 
+        struct RegionPoint
+        {
+            float mX;
+            float mY;
+        };
+
+        // FIXME: Purpose still unclear. Map names use the areas, but not sounds?
+        struct RegionArea
+        {
+            std::uint32_t mEdgeFalloff = 0;
+            std::vector<RegionPoint> mPoints;
+        };
+
         struct RegionSound
         {
             ESM::FormId mSoundId;
@@ -96,10 +109,7 @@ namespace ESM4
         std::string mShader; //?? ICON
         std::string mMapName;
 
-        std::uint32_t mEdgeFalloff = 0;
-        // Seems to be the x/y pairs of a polygon in the editor. Sounds change at the cell border, so I
-        // think the shape only matters for deciding which cells include the region, and cells store that separately.
-        std::vector<std::uint32_t> mRegionArea;
+        std::vector<RegionArea> mAreas;
 
         RegionData mObjectData;
         RegionData mWeatherData;

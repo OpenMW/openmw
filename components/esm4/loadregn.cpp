@@ -59,19 +59,26 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 reader.getZString(mShader);
                 break;
             case ESM::fourCC("RPLI"):
-                reader.get(mEdgeFalloff);
+                reader.get(mAreas.emplace_back().mEdgeFalloff);
                 break;
             case ESM::fourCC("RPLD"):
             {
-                if (subHdr.dataSize % sizeof(std::uint32_t) != 0)
+                if (subHdr.dataSize % sizeof(RegionPoint) != 0)
                 {
                     reader.skipSubRecordData();
                     break;
                 }
-                mRegionArea.resize(subHdr.dataSize / sizeof(std::uint32_t));
-                for (std::vector<std::uint32_t>::iterator it = mRegionArea.begin(); it != mRegionArea.end(); ++it)
+                if (mAreas.empty())
                 {
-                    reader.get(*it);
+                    Log(Debug::Warning) << "ESM4::REGN::load - area without falloff " << ESM::printName(subHdr.typeId);
+                    mAreas.emplace_back();
+                }
+                std::vector<RegionPoint>& points = mAreas.back().mPoints;
+                points.resize(subHdr.dataSize / sizeof(RegionPoint));
+                for (RegionPoint& point : points)
+                {
+                    reader.get(point.mX);
+                    reader.get(point.mY);
                 }
                 break;
             }
