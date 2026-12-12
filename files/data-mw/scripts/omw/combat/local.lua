@@ -4,6 +4,7 @@ local self = require('openmw.self')
 local storage = require('openmw.storage')
 local types = require('openmw.types')
 local Actor = types.Actor
+local NPC = types.NPC
 local Player = types.Player
 local Creature = types.Creature
 local Armor = types.Armor
@@ -100,6 +101,13 @@ local function isLethal(attack)
     return Actor.stats.dynamic.health(self).current - common.getDamage(attack, 'health') < 1
 end
 
+local function voiceHit(attack)
+    if NPC.objectIsInstance(self) and attack.attacker and common.hasDamage(attack)
+        and math.random(0, 99) < core.getGMST('iVoiceHitOdds') then
+        Actor._voiceHit(self)
+    end
+end
+
 local function onHit(data)
     local successful = data.successful and not godMode()
     local rawHealthDamage = common.getDamage(data, 'health')
@@ -122,10 +130,13 @@ local function onHit(data)
         core.sound.playSound3d('miss', self)
     end
     Actor._onHit(self, data)
-    -- Knocked down actors can't speak, so queue the stagger after the hit to keep its voice line
-    -- and skip it on a killing blow to keep the dying words
+    -- Knocked down actors can't speak, so queue the stagger after the hit to keep its battle cry, and the pain line
+    -- after the stagger, so that a knockdown silences it like in Morrowind
     if successful and not data.ignoreStagger and not isLethal(data) then
         I.Combat.applyStagger(data, rawHealthDamage)
+    end
+    if successful then
+        voiceHit(data)
     end
 end
 
