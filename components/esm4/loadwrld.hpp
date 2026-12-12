@@ -35,6 +35,7 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/gameformat.hpp>
 
+#include "cellcommon.hpp"
 #include "grid.hpp"
 
 namespace ESM4
@@ -104,7 +105,7 @@ namespace ESM4
 
         // ------ TES4 only -----
 
-        std::int32_t mSound; // 0 = no record, 1 = Public, 2 = Dungeon
+        MusicType mMusicType = MusicType::MusicType_Default; // TES4
         std::string mMapFile;
 
         // ------ TES5 only -----
@@ -113,7 +114,7 @@ namespace ESM4
         std::vector<ESM::FormId> mLargeReferences; // refs kept at full LOD for a longer distance
 
         // ----------------------
-        ESM::FormId mMusic;
+        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
 
         std::uint16_t mParentUseFlags{ 0 };
 

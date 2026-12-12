@@ -35,6 +35,8 @@
 #include <components/esm/formid.hpp>
 #include <components/esm/gameformat.hpp>
 
+#include "cellcommon.hpp"
+
 namespace ESM4
 {
     class Reader;
@@ -66,13 +68,6 @@ namespace ESM4
             RDSD_Cloudy = 0x02,
             RDSD_Rainy = 0x04,
             RDSD_Snowy = 0x08
-        };
-
-        enum RegionMusicType : std::uint32_t
-        {
-            RDMD_Default = 0x00, // presumably the world's
-            RDMD_Public = 0x01,
-            RDMD_Dungeon = 0x02
         };
 
         struct RegionData
@@ -116,8 +111,8 @@ namespace ESM4
         RegionData mSoundData;
         std::vector<RegionSound> mSounds;
 
-        RegionMusicType mMusicType = RDMD_Default;
-        ESM::FormId mMusicId;
+        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
+        MusicType mMusicType = MusicType::MusicType_Default; // TES4/FO3/FNV
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;

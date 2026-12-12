@@ -136,7 +136,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                     reader.skipSubRecordData();
                     break;
                 }
-                reader.getFormId(mMusicId);
+                reader.getFormId(mMusic);
                 break;
             case ESM::fourCC("RDSD"): // TES4, FO3, FNV
             {
