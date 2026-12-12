@@ -4,6 +4,7 @@
 
 #include "animblendrulesmanager.hpp"
 #include "bgsmfilemanager.hpp"
+#include "fgfilemanager.hpp"
 #include "imagemanager.hpp"
 #include "keyframemanager.hpp"
 #include "niffilemanager.hpp"
@@ -20,6 +21,7 @@ namespace Resource
         mNifFileManager = std::make_unique<NifFileManager>(vfs, encoder);
         mBgsmFileManager = std::make_unique<BgsmFileManager>(vfs, expiryDelay);
         mSptFileManager = std::make_unique<SptFileManager>(vfs, expiryDelay);
+        mFgFileManager = std::make_unique<FgFileManager>(vfs, expiryDelay);
         mImageManager = std::make_unique<ImageManager>(vfs, expiryDelay);
         mSceneManager = std::make_unique<SceneManager>(vfs, mImageManager.get(), mNifFileManager.get(),
             mBgsmFileManager.get(), mSptFileManager.get(), expiryDelay);
@@ -29,6 +31,7 @@ namespace Resource
         addResourceManager(mNifFileManager.get());
         addResourceManager(mBgsmFileManager.get());
         addResourceManager(mSptFileManager.get());
+        addResourceManager(mFgFileManager.get());
         addResourceManager(mKeyframeManager.get());
         // note, scene references images so add images afterwards for correct implementation of updateCache()
         addResourceManager(mSceneManager.get());
@@ -66,6 +69,11 @@ namespace Resource
     SptFileManager* ResourceSystem::getSptFileManager()
     {
         return mSptFileManager.get();
+    }
+
+    FgFileManager* ResourceSystem::getFgFileManager()
+    {
+        return mFgFileManager.get();
     }
 
     KeyframeManager* ResourceSystem::getKeyframeManager()

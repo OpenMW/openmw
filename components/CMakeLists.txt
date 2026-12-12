@@ -116,6 +116,10 @@ add_component_dir (spt
     stream file readtree readprop readmap readmisc readext
     )
 
+add_component_dir (fg
+    stream tri egm egt ctl shape morph face
+    )
+
 add_component_dir (bsa
     bsafile compressedbsafile ba2gnrlfile ba2dx10file ba2file memorystream
     )
@@ -135,6 +139,7 @@ add_component_dir (vfs
 add_component_dir (resource
     scenemanager keyframemanager imagemanager animblendrulesmanager bulletshapemanager bulletshape niffilemanager objectcache resourcesystem
     resourcemanager stats animation foreachbulletobject errormarker selectionmarker cachestats bgsmfilemanager sptfilemanager
+    fgfilemanager
     )
 
 add_component_dir (shader

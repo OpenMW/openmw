@@ -9,6 +9,10 @@
 #include <vector>
 
 #include <components/bgsm/file.hpp>
+#include <components/fg/ctl.hpp>
+#include <components/fg/egm.hpp>
+#include <components/fg/egt.hpp>
+#include <components/fg/tri.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/constrainedfilestream.hpp>
 #include <components/files/conversion.hpp>
@@ -39,6 +43,10 @@ enum class FileType
     RDT,
     PSA,
     SPT,
+    EGM,
+    EGT,
+    TRI,
+    CTL,
     Unknown,
 };
 
@@ -48,6 +56,7 @@ enum class FileClass
     Material,
     NIF,
     SPT,
+    FaceGen,
     Unknown,
 };
 
@@ -76,6 +85,14 @@ std::pair<FileType, FileClass> classifyFile(const std::filesystem::path& filenam
         return { FileType::PSA, FileClass::NIF };
     if (extension == ".spt")
         return { FileType::SPT, FileClass::SPT };
+    if (extension == ".egm")
+        return { FileType::EGM, FileClass::FaceGen };
+    if (extension == ".egt")
+        return { FileType::EGT, FileClass::FaceGen };
+    if (extension == ".tri")
+        return { FileType::TRI, FileClass::FaceGen };
+    if (extension == ".ctl")
+        return { FileType::CTL, FileClass::FaceGen };
 
     return { FileType::Unknown, FileClass::Unknown };
 }
@@ -106,6 +123,14 @@ std::string getFileTypeName(FileType fileType)
             return "PSA";
         case FileType::SPT:
             return "SPT";
+        case FileType::EGM:
+            return "EGM";
+        case FileType::EGT:
+            return "EGT";
+        case FileType::TRI:
+            return "TRI";
+        case FileType::CTL:
+            return "CTL";
         case FileType::Unknown:
         default:
             return {};
@@ -130,7 +155,8 @@ bool readFile(
     const std::filesystem::path& source, const std::filesystem::path& path, const VFS::Manager* vfs, bool quiet)
 {
     const auto [fileType, fileClass] = classifyFile(path);
-    if (fileClass != FileClass::NIF && fileClass != FileClass::Material && fileClass != FileClass::SPT)
+    if (fileClass != FileClass::NIF && fileClass != FileClass::Material && fileClass != FileClass::SPT
+        && fileClass != FileClass::FaceGen)
         return false;
 
     const std::string pathStr = Files::pathToUnicodeString(path);
@@ -170,6 +196,27 @@ bool readFile(
                     Spt::parse(vfs->get(VFS::Path::Normalized(pathStr)), pathStr);
                 else
                     Spt::parse(Files::openConstrainedFileStream(fullPath), pathStr);
+                break;
+            }
+            case FileClass::FaceGen:
+            {
+                Files::IStreamPtr stream = vfs != nullptr ? vfs->get(VFS::Path::Normalized(pathStr))
+                                                          : Files::openConstrainedFileStream(fullPath);
+                switch (fileType)
+                {
+                    case FileType::EGM:
+                        Fg::readEgm(std::move(stream));
+                        break;
+                    case FileType::EGT:
+                        Fg::readEgt(std::move(stream));
+                        break;
+                    case FileType::TRI:
+                        Fg::readTri(std::move(stream));
+                        break;
+                    default:
+                        Fg::readCtl(std::move(stream));
+                        break;
+                }
                 break;
             }
             default:
@@ -229,10 +276,12 @@ bool parseOptions(int argc, char** argv, Files::PathContainer& files, Files::Pat
     bool& writeDebugLog, bool& quiet)
 {
     bpo::options_description desc(
-        R"(Ensure that OpenMW can use the provided NIF, KF, BTO/BTR, RDT, PSA, SPT, BGEM/BGSM and BSA/BA2 files
+        R"(Ensure that OpenMW can use the provided NIF, KF, BTO/BTR, RDT, PSA, SPT, BGEM/BGSM, EGM/EGT/TRI/CTL and
+BSA/BA2 files
 
 Usages:
-  niftest <nif files, kf files, bto/btr files, rdt files, psa files, spt files, bgem/bgsm files, BSA/BA2 files, or directories>
+  niftest <nif files, kf files, bto/btr files, rdt files, psa files, spt files, bgem/bgsm files,
+           egm/egt/tri/ctl files, BSA/BA2 files, or directories>
       Scan the file or directories for NIF errors.
 
 Allowed options)");
