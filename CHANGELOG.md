@@ -89,6 +89,8 @@
     Bug #9448: ESM4 reader skips last record in content files
     Bug #9481: Crash when a Lua Hit handler reads attack.weapon for a thrown weapon
     Bug #9498: Crash when attempting to enchant
+    Bug #9518: Crash on saving from Lua script when no game is running
+    Bug #9522: Crash on opening the interface UI mod outside running game
     Feature #3602: Implement NiBillboardNode flags
     Feature #5712: Editor: Ensure content file order matches launcher order
     Feature #5887: Ability to deselect a search field
