@@ -39,22 +39,37 @@ namespace MWLua
             return const_cast<char*>(&key);
         }
 
-        // Weak keys: a record no script holds any more drops out of the set on its own.
-        void pushDynamicRecords(lua_State* state)
+        void pushRegistryValue(lua_State* state, const char& key)
         {
-            lua_pushlightuserdata(state, registryKey(sDynamicRecordsKey));
+            lua_pushlightuserdata(state, registryKey(key));
             lua_rawget(state, LUA_REGISTRYINDEX);
+        }
+
+        void copyTopToRegistry(lua_State* state, const char& key)
+        {
+            lua_pushlightuserdata(state, registryKey(key));
+            lua_pushvalue(state, -2);
+            lua_rawset(state, LUA_REGISTRYINDEX);
+        }
+
+        void pushRegistryTableOrCreate(lua_State* state, const char& key, void (*pushNewTable)(lua_State*))
+        {
+            pushRegistryValue(state, key);
             if (lua_istable(state, -1))
                 return;
             lua_pop(state, 1);
+            pushNewTable(state);
+            copyTopToRegistry(state, key);
+        }
+
+        // Weak keys: a record no script holds any more drops out of the set on its own.
+        void pushNewWeakKeyedTable(lua_State* state)
+        {
             lua_newtable(state);
             lua_newtable(state);
             lua_pushstring(state, "k");
             lua_setfield(state, -2, "__mode");
             lua_setmetatable(state, -2);
-            lua_pushlightuserdata(state, registryKey(sDynamicRecordsKey));
-            lua_pushvalue(state, -2);
-            lua_rawset(state, LUA_REGISTRYINDEX);
         }
 
         int raiseExpiredRecordError(lua_State* state)
@@ -68,13 +83,8 @@ namespace MWLua
             return 1;
         }
 
-        void pushExpiredRecordMetatable(lua_State* state)
+        void pushNewExpiredRecordMetatable(lua_State* state)
         {
-            lua_pushlightuserdata(state, registryKey(sExpiredRecordMetatableKey));
-            lua_rawget(state, LUA_REGISTRYINDEX);
-            if (lua_istable(state, -1))
-                return;
-            lua_pop(state, 1);
             lua_newtable(state);
             lua_pushcfunction(state, raiseExpiredRecordError);
             lua_setfield(state, -2, "__index");
@@ -82,9 +92,6 @@ namespace MWLua
             lua_setfield(state, -2, "__newindex");
             lua_pushcfunction(state, expiredRecordToString);
             lua_setfield(state, -2, "__tostring");
-            lua_pushlightuserdata(state, registryKey(sExpiredRecordMetatableKey));
-            lua_pushvalue(state, -2);
-            lua_rawset(state, LUA_REGISTRYINDEX);
         }
 
         template <class T>
@@ -102,7 +109,7 @@ namespace MWLua
         sol::stack::push<sol::detail::as_pointer_tag<const T>>(state, record);
         if (record == nullptr || !isDynamic(*record))
             return 1;
-        pushDynamicRecords(state);
+        pushRegistryTableOrCreate(state, sDynamicRecordsKey, pushNewWeakKeyedTable);
         lua_pushvalue(state, -2);
         lua_pushboolean(state, 1);
         lua_rawset(state, -3);
@@ -112,14 +119,13 @@ namespace MWLua
 
     void expireDynamicRecords(lua_State* state)
     {
-        lua_pushlightuserdata(state, registryKey(sDynamicRecordsKey));
-        lua_rawget(state, LUA_REGISTRYINDEX);
+        pushRegistryValue(state, sDynamicRecordsKey);
         if (!lua_istable(state, -1))
         {
             lua_pop(state, 1);
             return;
         }
-        pushExpiredRecordMetatable(state);
+        pushRegistryTableOrCreate(state, sExpiredRecordMetatableKey, pushNewExpiredRecordMetatable);
         lua_pushnil(state);
         while (lua_next(state, -3) != 0)
         {
