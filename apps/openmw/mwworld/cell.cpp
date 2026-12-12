@@ -75,6 +75,9 @@ namespace MWWorld
         }
         if (!cell.mAcousticSpace.isZeroOrUnset())
             mAcousticSpace = store.get<ESM4::AcousticSpace>().search(cell.mAcousticSpace);
+        for (const ESM::FormId& regionId : cell.mRegions)
+            if (const ESM4::Region* region = store.get<ESM4::Region>().search(regionId))
+                mEsm4Regions.push_back(region);
         mDescription = getCellDescription(cell, world);
     }
 

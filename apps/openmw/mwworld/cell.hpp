@@ -7,6 +7,8 @@
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/refid.hpp>
 
+#include <vector>
+
 namespace ESM
 {
     struct Cell;
@@ -16,6 +18,7 @@ namespace ESM4
 {
     struct AcousticSpace;
     struct Cell;
+    struct Region;
 }
 
 namespace MWWorld
@@ -43,7 +46,6 @@ namespace MWWorld
         bool hasWater() const { return mHasWater; }
         bool noSleep() const { return mNoSleep; }
         const ESM::RefId& getRegion() const { return mRegion; }
-        const ESM4::AcousticSpace* getAcousticSpace() const { return mAcousticSpace; }
         std::string_view getNameId() const { return mNameID; }
         std::string_view getDisplayName() const { return mDisplayname; }
         std::string_view getDescription() const { return mDescription; }
@@ -56,6 +58,9 @@ namespace MWWorld
         {
             return ESM::ExteriorCellLocation(mGridPos.x(), mGridPos.y(), getWorldSpace());
         }
+
+        const ESM4::AcousticSpace* getAcousticSpace() const { return mAcousticSpace; }
+        const std::vector<const ESM4::Region*>& getEsm4Regions() const { return mEsm4Regions; }
 
     private:
         bool mIsExterior;
@@ -74,6 +79,7 @@ namespace MWWorld
         MoodData mMood;
 
         const ESM4::AcousticSpace* mAcousticSpace = nullptr;
+        std::vector<const ESM4::Region*> mEsm4Regions;
     };
 }
 
