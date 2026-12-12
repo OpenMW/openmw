@@ -38,6 +38,7 @@ namespace CSMDoc
 
 namespace CSMWorld
 {
+    class CellCoordinates;
     class CommandMacro;
     class IdTable;
 }
@@ -107,6 +108,8 @@ namespace CSVRender
         void mouseMoveEvent(QMouseEvent* event) override;
 
         std::shared_ptr<TerrainSelection> getTerrainSelection();
+
+        void removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates);
 
     private:
         /// \brief Handle brush mechanics, maths regarding worldspace hit etc.

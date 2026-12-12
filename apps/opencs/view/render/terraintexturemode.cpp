@@ -868,6 +868,26 @@ std::shared_ptr<CSVRender::TerrainSelection> CSVRender::TerrainTextureMode::getT
     return mTerrainTextureSelection;
 }
 
+void CSVRender::TerrainTextureMode::removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates)
+{
+    if (!mTerrainTextureSelection)
+        return;
+
+    auto selection = mTerrainTextureSelection->getTerrainSelection();
+    const std::string removedCellId = CSMWorld::CellCoordinates::generateId(coordinates.getX(), coordinates.getY());
+    const auto newEnd = std::remove_if(selection.begin(), selection.end(), [&removedCellId](const auto& position) {
+        auto selectedCellId = CSMWorld::CellCoordinates::textureGlobalToCellId(position);
+        return selectedCellId == removedCellId;
+    });
+
+    if (newEnd == selection.end())
+        return;
+
+    selection.erase(newEnd, selection.end());
+    mTerrainTextureSelection->onlySelect(selection);
+    mTerrainTextureSelection->clearTemporarySelection();
+}
+
 void CSVRender::TerrainTextureMode::setBrushSize(int brushSize)
 {
     mBrushSize = brushSize;
