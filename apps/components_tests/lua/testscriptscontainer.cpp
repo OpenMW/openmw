@@ -570,6 +570,33 @@ CUSTOM: customdata.lua
         EXPECT_EQ(counter6, 1); // Real-time timer fires at 10 seconds
     }
 
+    TEST_F(LuaScriptsContainerTest, TimerSetUpByTimerCallbackShouldRunAtNextUpdate)
+    {
+        using TimerType = LuaUtil::ScriptsContainer::TimerType;
+        const int testId = getId(test1Path);
+        for (TimerType type : { TimerType::SIMULATION_TIME, TimerType::GAME_TIME, TimerType::REAL_TIME })
+        {
+            LuaUtil::ScriptsContainer scripts(&mLua, "Test");
+            testing::internal::CaptureStdout();
+            EXPECT_TRUE(scripts.addCustomScript(testId));
+            EXPECT_EQ(internal::GetCapturedStdout(), "");
+
+            int calls = 0;
+            sol::function callback;
+            // The limit makes the test fail instead of hanging if the timers run in a loop
+            callback = sol::make_object(mLua.unsafeState(), [&] {
+                if (++calls < 100)
+                    scripts.setupUnsavableTimer(type, 0, testId, callback);
+            });
+            scripts.setupUnsavableTimer(type, 0, testId, callback);
+
+            scripts.processTimers(1, 1, 1);
+            EXPECT_EQ(calls, 1);
+            scripts.processTimers(1, 1, 1);
+            EXPECT_EQ(calls, 2);
+        }
+    }
+
     TEST_F(LuaScriptsContainerTest, CallbackWrapper)
     {
         sol::state_view view = mLua.unsafeState();
