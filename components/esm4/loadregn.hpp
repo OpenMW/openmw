@@ -33,6 +33,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
 
 namespace ESM4
 {
@@ -41,7 +42,7 @@ namespace ESM4
 
     struct Region
     {
-        enum RegionDataType
+        enum RegionDataType : std::uint32_t
         {
             RDAT_None = 0x00,
             RDAT_Objects = 0x02,
@@ -53,38 +54,70 @@ namespace ESM4
             RDAT_Imposter = 0x08
         };
 
-#pragma pack(push, 1)
+        enum RegionDataOverride : std::uint8_t
+        {
+            RDAT_NoOverride = 0x00,
+            RDAT_Override = 0x01
+        };
+
+        enum RegionSoundFlags
+        {
+            RDSD_Pleasant = 0x01,
+            RDSD_Cloudy = 0x02,
+            RDSD_Rainy = 0x04,
+            RDSD_Snowy = 0x08
+        };
+
+        enum RegionMusicType : std::uint32_t
+        {
+            RDMD_Default = 0x00, // presumably the world's
+            RDMD_Public = 0x01,
+            RDMD_Dungeon = 0x02
+        };
+
         struct RegionData
         {
-            std::uint32_t type;
-            std::uint8_t flag;
-            std::uint8_t priority;
-            std::uint16_t unknown;
+            RegionDataType mType = RDAT_None;
+            RegionDataOverride mFlag = RDAT_NoOverride;
+            std::uint8_t mPriority = 0;
+            std::uint16_t mUnknown = 0;
         };
 
         struct RegionSound
         {
-            ESM::FormId32 sound;
-            std::uint32_t flags; // 0 pleasant, 1 cloudy, 2 rainy, 3 snowy
-            std::uint32_t chance;
+            ESM::FormId mSoundId;
+            std::uint32_t mFlags = 0;
+            float mChance = 0.f;
         };
-#pragma pack(pop)
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
-        std::uint32_t mColour; // RGBA
+        std::uint32_t mColour = 0; // RGBA
         ESM::FormId mWorldId; // worldspace formid
 
         std::string mShader; //?? ICON
         std::string mMapName;
 
-        std::uint32_t mEdgeFalloff;
-        std::vector<std::uint32_t> mRPLD; // unknown, point data?
+        std::uint32_t mEdgeFalloff = 0;
+        // Seems to be the x/y pairs of a polygon in the editor. Sounds change at the cell border, so I
+        // think the shape only matters for deciding which cells include the region, and cells store that separately.
+        std::vector<std::uint32_t> mRegionArea;
 
-        RegionData mData;
+        RegionData mObjectData;
+        RegionData mWeatherData;
+        RegionData mMapData;
+        RegionData mLandscapeData;
+        RegionData mGrassData;
+        RegionData mImposterData;
+
+        RegionData mSoundData;
         std::vector<RegionSound> mSounds;
+
+        RegionMusicType mMusicType = RDMD_Default;
+        ESM::FormId mMusicId;
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
