@@ -8,6 +8,8 @@
         <file alias="body-part">body-part.svg</file>
         <file alias="book">book.svg</file>
         <file alias="cell">cell.svg</file>
+        <file alias="checkbox-checked">checkbox-checked.svg</file>
+        <file alias="checkbox-unchecked">checkbox-unchecked.svg</file>
         <file alias="class">class.svg</file>
         <file alias="clothing">clothing.svg</file>
         <file alias="column-hide">column-hide.svg</file>

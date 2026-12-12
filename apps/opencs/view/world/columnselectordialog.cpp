@@ -4,6 +4,7 @@
 #include "table.hpp"
 
 #include <QAbstractItemModel>
+#include <QAction>
 #include <QCheckBox>
 #include <QCollator>
 #include <QHBoxLayout>
@@ -12,6 +13,7 @@
 #include <QLineEdit>
 #include <QList>
 #include <QMargins>
+#include <QMenu>
 #include <QPair>
 #include <QPalette>
 #include <QPushButton>
@@ -22,6 +24,8 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <components/misc/scalableicon.hpp>
+
 #include <algorithm>
 
 #include "../../model/world/columnbase.hpp"
@@ -29,6 +33,12 @@
 
 namespace
 {
+    void setCheckStateForSelectedItems(QTreeWidget& list, Qt::CheckState state)
+    {
+        for (QTreeWidgetItem* selectedItem : list.selectedItems())
+            selectedItem->setCheckState(0, state);
+    }
+
     class ColumnTreeWidget final : public QTreeWidget
     {
         QWidget* mRowRemainder;
@@ -39,8 +49,14 @@ namespace
             QTreeWidgetItem* item = currentItem();
             if (item != nullptr && event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier)
             {
-                bool checked = item->checkState(0) == Qt::Checked;
-                item->setCheckState(0, checked ? Qt::Unchecked : Qt::Checked);
+                const bool checked = item->checkState(0) == Qt::Checked;
+                const Qt::CheckState state = checked ? Qt::Unchecked : Qt::Checked;
+                const QList<QTreeWidgetItem*> selected = selectedItems();
+                if (selected.isEmpty())
+                    item->setCheckState(0, state);
+                else
+                    setCheckStateForSelectedItems(*this, state);
+
                 event->accept();
                 return;
             }
@@ -150,6 +166,8 @@ namespace CSVWorld
         mColumns->headerItem()->setTextAlignment(1, Qt::AlignLeft | Qt::AlignVCenter);
         mColumns->setRootIsDecorated(false);
         mColumns->setUniformRowHeights(true);
+        mColumns->setSelectionMode(QAbstractItemView::ExtendedSelection);
+        mColumns->setSelectionBehavior(QAbstractItemView::SelectRows);
 
         auto* columnsHeader = new CheckableHeaderView(
             mColumns, QStringLiteral("selectAllColumnsCheckBox"), tr("Select or clear all columns"));
@@ -222,6 +240,22 @@ namespace CSVWorld
         connect(resetButton, &QPushButton::clicked, this, &ColumnSelectorDialog::resetColumnVisibility);
         connect(mOkButton, &QPushButton::clicked, this, &ColumnSelectorDialog::applyColumnVisibility);
         connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+
+        auto* contextMenu = new QMenu(mColumns);
+        auto checkedIcon = Misc::ScalableIcon::load(":checkbox-checked");
+        auto uncheckedIcon = Misc::ScalableIcon::load(":checkbox-unchecked");
+        QAction* checkSelected = contextMenu->addAction(checkedIcon, tr("Check Selected"));
+        QAction* uncheckSelected = contextMenu->addAction(uncheckedIcon, tr("Uncheck Selected"));
+
+        connect(checkSelected, &QAction::triggered, this,
+            [this]() { setCheckStateForSelectedItems(*mColumns, Qt::Checked); });
+        connect(uncheckSelected, &QAction::triggered, this,
+            [this]() { setCheckStateForSelectedItems(*mColumns, Qt::Unchecked); });
+
+        mColumns->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(mColumns, &QWidget::customContextMenuRequested, this, [this, contextMenu](const QPoint& position) {
+            contextMenu->exec(mColumns->viewport()->mapToGlobal(position));
+        });
     }
 
     void ColumnSelectorDialog::columnSelectionChanged(QTreeWidgetItem*, int column)
@@ -233,8 +267,19 @@ namespace CSVWorld
     void ColumnSelectorDialog::updateSelection()
     {
         int checkedCount = 0;
+        int visibleItemCount = 0;
+        int visibleCheckedCount = 0;
         for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
-            checkedCount += mColumns->topLevelItem(i)->checkState(0) == Qt::Checked;
+        {
+            const QTreeWidgetItem* item = mColumns->topLevelItem(i);
+            const bool checked = item->checkState(0) == Qt::Checked;
+            checkedCount += checked;
+            if (!item->isHidden())
+            {
+                ++visibleItemCount;
+                visibleCheckedCount += checked;
+            }
+        }
 
         const bool hasVisibleColumns = checkedCount > 0;
         if (mOkButton->isEnabled() != hasVisibleColumns)
@@ -245,11 +290,12 @@ namespace CSVWorld
         }
 
         auto selectAllState = Qt::PartiallyChecked;
-        if (checkedCount == 0)
+        if (visibleCheckedCount == 0)
             selectAllState = Qt::Unchecked;
-        else if (checkedCount == mColumns->topLevelItemCount())
+        else if (visibleCheckedCount == visibleItemCount)
             selectAllState = Qt::Checked;
 
+        mSelectAllCheckBox->setEnabled(visibleItemCount > 0);
         mSelectAllCheckBox->setCheckState(selectAllState);
     }
 
@@ -257,9 +303,15 @@ namespace CSVWorld
     {
         for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
         {
-            bool hasMatch = mColumns->topLevelItem(i)->text(0).contains(text, Qt::CaseInsensitive);
-            mColumns->topLevelItem(i)->setHidden(!hasMatch);
+            QTreeWidgetItem* item = mColumns->topLevelItem(i);
+            const bool hasMatch = item->text(0).contains(text, Qt::CaseInsensitive);
+            if (!hasMatch)
+                item->setSelected(false);
+
+            item->setHidden(!hasMatch);
         }
+
+        updateSelection();
     }
 
     void ColumnSelectorDialog::toggleAllColumns()
@@ -269,7 +321,11 @@ namespace CSVWorld
             // Block itemChanged() signal call for every setCheckState()
             const QSignalBlocker blocker(mColumns);
             for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
-                mColumns->topLevelItem(i)->setCheckState(0, state);
+            {
+                QTreeWidgetItem* item = mColumns->topLevelItem(i);
+                if (!item->isHidden())
+                    item->setCheckState(0, state);
+            }
         }
 
         updateSelection();
