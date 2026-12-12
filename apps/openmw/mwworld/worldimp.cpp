@@ -602,37 +602,20 @@ namespace MWWorld
         if (!cell.isExterior() || !cell.getDisplayName().empty())
             return cell.getDisplayName();
 
-        std::string_view regionName;
-        if (!cell.getRegion().empty())
-        {
-            regionName
-                = ESM::visit(ESM::VisitOverload{
-                                 [&](const ESM::Cell& cellIn) -> std::string_view {
-                                     if (const ESM::Region* region = mStore.get<ESM::Region>().search(cell.getRegion()))
-                                         return !region->mName.empty() ? region->mName : region->mId.getRefIdString();
-                                     return {};
-                                 },
-                                 [&](const ESM4::Cell& cellIn) -> std::string_view { return {}; },
-                             },
-                    cell);
-        }
-        if (!cell.getEsm4Regions().empty())
-        {
-            std::uint8_t maxPriority = 0;
-            const std::vector<const ESM4::Region*>& regions = cell.getEsm4Regions();
-            for (const ESM4::Region* region : regions)
-            {
-                if (region == nullptr)
-                    continue;
-                if (region->mMapData.mType != ESM4::Region::RDAT_Map)
-                    continue;
-                if (region->mMapData.mPriority >= maxPriority)
-                {
-                    regionName = region->mMapName;
-                    maxPriority = region->mMapData.mPriority;
-                }
-            }
-        }
+        const std::string_view regionName = ESM::visit(
+            ESM::VisitOverload{
+                [&](const ESM::Cell&) -> std::string_view {
+                    if (const ESM::Region* region = mStore.get<ESM::Region>().search(cell.getRegion()))
+                        return !region->mName.empty() ? region->mName : region->mId.getRefIdString();
+                    return {};
+                },
+                [&](const ESM4::Cell&) -> std::string_view {
+                    if (const ESM4::Region* region = mStore.get<ESM4::Region>().search(cell.getRegion(ESM4::RDAT_Map)))
+                        return region->mMapName;
+                    return {};
+                },
+            },
+            cell);
         if (!regionName.empty())
             return regionName;
 

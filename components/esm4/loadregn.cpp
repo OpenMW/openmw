@@ -211,4 +211,36 @@ void ESM4::Region::load(ESM4::Reader& reader)
 //{
 // }
 
+const ESM4::Region::RegionData* ESM4::Region::getData(RegionDataType type) const
+{
+    const RegionData* data = nullptr;
+    switch (type)
+    {
+        case RDAT_Objects:
+            data = &mObjectData;
+            break;
+        case RDAT_Weather:
+            data = &mWeatherData;
+            break;
+        case RDAT_Map:
+            data = &mMapData;
+            break;
+        case RDAT_Landscape:
+            data = &mLandscapeData;
+            break;
+        case RDAT_Grass:
+            data = &mGrassData;
+            break;
+        case RDAT_Sound:
+            data = &mSoundData;
+            break;
+        case RDAT_Imposter:
+            data = &mImposterData;
+            break;
+        default:
+            return nullptr;
+    }
+    return data->mType == type ? data : nullptr;
+}
+
 void ESM4::Region::blank() {}

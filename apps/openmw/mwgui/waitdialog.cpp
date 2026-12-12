@@ -196,10 +196,10 @@ namespace MWGui
         MWWorld::Ptr player = world->getPlayerPtr();
         if (mSleeping && player.getCell()->isExterior())
         {
-            const ESM::RefId& regionstr = player.getCell()->getCell()->getRegion();
-            if (!regionstr.empty())
+            const ESM::Region* region
+                = world->getStore().get<ESM::Region>().search(player.getCell()->getCell()->getRegion());
+            if (region != nullptr)
             {
-                const ESM::Region* region = world->getStore().get<ESM::Region>().find(regionstr);
                 if (!region->mSleepList.empty())
                 {
                     // figure out if player will be woken while sleeping
