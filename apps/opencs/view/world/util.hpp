@@ -116,6 +116,8 @@ namespace CSVWorld
         /// cells, a 0-pointer can be passed here.
         CommandDelegate(CSMWorld::CommandDispatcher* commandDispatcher, CSMDoc::Document& document, QObject* parent);
 
+        QString displayText(const QVariant& value, const QLocale& locale) const override;
+
         void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
 
         QWidget* createEditor(
