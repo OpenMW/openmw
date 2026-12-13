@@ -84,12 +84,14 @@ namespace SceneUtil
         else
         {
             stateset->addUniform(new osg::Uniform("envMapColor", mColor));
+            stateset->setTextureAttribute(mTexUnit, new TextureType("envMap"), osg::StateAttribute::ON);
         }
     }
 
     void GlowUpdater::removeTexture(osg::StateSet* stateset)
     {
         stateset->removeTextureAttribute(mTexUnit, osg::StateAttribute::TEXTURE);
+        stateset->removeTextureAttribute(mTexUnit, TextureType::AttributeType);
         stateset->removeUniform("envMapColor");
 
         osg::StateSet::TextureAttributeList& list = stateset->getTextureAttributeList();
