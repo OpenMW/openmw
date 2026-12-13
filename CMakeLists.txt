@@ -812,32 +812,10 @@ set(CPACK_PACKAGE_VENDOR "OpenMW.org")
 set(CUSTOM_CPACK_OS_NAME "")
 set(CUSTOM_CPACK_ARCHITECTURE "")
 
-function(_sanitize_custom_cpack_label out_var current_label max_length)
-    set(_new_label "${current_label}")
-
-    string(REGEX REPLACE "[^A-Za-z0-9._+-]+" "-" _new_label "${_new_label}")
-    string(REGEX REPLACE "-+" "-" _new_label "${_new_label}")
-    string(REGEX REPLACE "\\.\\.+" "." _new_label "${_new_label}")
-    string(REGEX REPLACE "^[-.]+" "" _new_label "${_new_label}")
-    string(REGEX REPLACE "[-.]+$" "" _new_label "${_new_label}")
-
-    string(LENGTH "${_new_label}" _len)
-    if (_len GREATER ${max_length})
-        string(SUBSTRING "${_new_label}" 0 ${max_length} _new_label)
-        string(REGEX REPLACE "[-.]+$" "" _new_label "${_new_label}")
-    endif ()
-
-    if (_new_label STREQUAL "")
-        set(_new_label "${CPACK_PACKAGE_VERSION}")
-    endif ()
-
-    set(${out_var} "${_new_label}" PARENT_SCOPE)
-endfunction()
-
 set(CUSTOM_CPACK_LABEL "" CACHE STRING "Override CPack package label. If blank, CPACK_PACKAGE_VERSION will be used.")
 if (CUSTOM_CPACK_LABEL)
     set(_custom_cpack_label "${CUSTOM_CPACK_LABEL}")
-    _sanitize_custom_cpack_label(_custom_cpack_label "${_custom_cpack_label}" 40)
+    sanitize_filename(_custom_cpack_label "${_custom_cpack_label}")
 else ()
     set(_custom_cpack_label "${CPACK_PACKAGE_VERSION}")
 endif ()
