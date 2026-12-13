@@ -1767,7 +1767,7 @@ namespace MWMechanics
         const bool isAttacking = mReadyToHit
             && (mUpperBodyState == UpperBodyState::AttackRelease
                 || (mUpperBodyState == UpperBodyState::AttackEnd && (attackEndCanBreakInvisibility)));
-        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
+        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast && mResetIdleOnAttackEnd;
 
         mInvisibilityDelayedBreak = (isAttacking || isCasting)
             && (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f);
