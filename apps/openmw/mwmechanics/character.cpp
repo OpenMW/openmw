@@ -1143,8 +1143,6 @@ namespace MWMechanics
                 else if (groupname == "attack3" || groupname == "swimattack3")
                     charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim,
                         mAttackHitPos, mAttackSuccess);
-
-                mReadyToHit = false;
             }
         }
         else if (action == "shoot attach")
