@@ -529,7 +529,7 @@ namespace MWRender
         fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER,
             osg::FrameBufferAttachment(fpDepthRb));
 
-        if (mSamples > 1)
+        if (mSamples > 0)
         {
             fbos[FBO_Multisample] = new osg::FrameBufferObject;
             fbos[FBO_Intercept] = new osg::FrameBufferObject;
