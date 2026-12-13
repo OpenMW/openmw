@@ -837,8 +837,7 @@ namespace MWSound
         const float hour = MWBase::Environment::get().getWorld()->getTimeStamp().getHour();
         if (sound != nullptr && !sound->checkAllowedTimeOfDay(hour))
             return false;
-        const ESM4::SoundReference* soundRef = store.get<ESM4::SoundReference>().search(soundId);
-        return soundRef == nullptr || !soundRef->mHasCondition; // TODO: Handle ESM4 sound conditions
+        return true; // TODO: Handle ESM4 sound reference conditions
     }
 
     bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId) const
