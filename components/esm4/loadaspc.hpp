@@ -50,7 +50,7 @@ namespace ESM4
 
         // 0 Dawn (5:00 start), 1 Afternoon (8:00), 2 Dusk (18:00), 3 Night (20:00)
         std::vector<ESM::FormId> mAmbientLoopSounds;
-        ESM::FormId mSoundRegion;
+        ESM::FormId mRegion;
 
         std::uint32_t mIsInterior; // if true only use mAmbientLoopSounds[0]
 

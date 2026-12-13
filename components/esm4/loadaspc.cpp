@@ -51,7 +51,7 @@ void ESM4::AcousticSpace::load(ESM4::Reader& reader)
                 reader.getFormId(mAmbientLoopSounds.emplace_back());
                 break;
             case ESM::fourCC("RDAT"):
-                reader.getFormId(mSoundRegion);
+                reader.getFormId(mRegion);
                 break;
             case ESM::fourCC("INAM"):
                 reader.get(mIsInterior);

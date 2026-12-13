@@ -126,10 +126,13 @@ namespace MWWorld
             if (region == nullptr)
                 continue;
             const ESM4::Region::RegionData* data = region->getData(type);
-            if (data != nullptr && data->mPriority > maxPriority)
+            if (data == nullptr)
+                continue;
+            const int priority = (data->mFlag == ESM4::Region::RDAT_Override ? 256 : 0) + data->mPriority;
+            if (priority > maxPriority)
             {
                 result = id;
-                maxPriority = data->mPriority;
+                maxPriority = priority;
             }
         }
         return result;
