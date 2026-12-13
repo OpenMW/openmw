@@ -114,8 +114,10 @@ namespace MWWorld
 
     ESM::RefId Cell::getRegion(ESM::RegionDataType type) const
     {
-        if (type == ESM::RegionDataType::None)
+        if (!isEsm4())
             return mRegions.empty() ? ESM::RefId() : mRegions.front();
+        if (type == ESM::RegionDataType::None)
+            return ESM::RefId();
 
         // Search for the active ESM4 region of the given type
         const Store<ESM4::Region>& store = MWBase::Environment::get().getESMStore()->get<ESM4::Region>();
