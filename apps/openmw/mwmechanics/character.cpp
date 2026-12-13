@@ -1558,6 +1558,7 @@ namespace MWMechanics
                         world->breakInvisibility(mPtr);
                         // Enchanted items by default do not use casting animations
                         world->castSpell(mPtr);
+                        mCanCast = false;
                         // Spellcasting animation needs to "play" for at least one frame to reset the aiming factor
                         animPlaying = true;
                         mUpperBodyState = UpperBodyState::Casting;
@@ -1765,7 +1766,7 @@ namespace MWMechanics
         const bool isAttacking = mReadyToHit
             && (mUpperBodyState == UpperBodyState::AttackRelease
                 || (mUpperBodyState == UpperBodyState::AttackEnd && (attackEndCanBreakInvisibility)));
-        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast && mResetIdleOnAttackEnd;
+        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
 
         mInvisibilityDelayedBreak = (isAttacking || isCasting)
             && (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f);
