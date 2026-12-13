@@ -88,25 +88,25 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 reader.get(data);
                 switch (data.mType)
                 {
-                    case RegionDataType::RDAT_Objects:
+                    case ESM::RegionDataType::Objects:
                         mObjectData = data;
                         break;
-                    case RegionDataType::RDAT_Weather:
+                    case ESM::RegionDataType::Weather:
                         mWeatherData = data;
                         break;
-                    case RegionDataType::RDAT_Map:
+                    case ESM::RegionDataType::Map:
                         mMapData = data;
                         break;
-                    case RegionDataType::RDAT_Landscape:
+                    case ESM::RegionDataType::Landscape:
                         mLandscapeData = data;
                         break;
-                    case RegionDataType::RDAT_Grass:
+                    case ESM::RegionDataType::Grass:
                         mGrassData = data;
                         break;
-                    case RegionDataType::RDAT_Sound:
+                    case ESM::RegionDataType::Sound:
                         mSoundData = data;
                         break;
-                    case RegionDataType::RDAT_Imposter:
+                    case ESM::RegionDataType::Imposter:
                         mImposterData = data;
                         break;
                     default:
@@ -118,7 +118,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("RDMP"):
             {
-                if (mMapData.mType == RegionDataType::RDAT_None)
+                if (mMapData.mType == ESM::RegionDataType::None)
                 {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing map data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
@@ -128,7 +128,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 break;
             }
             case ESM::fourCC("RDMD"):
-                if (mSoundData.mType == RegionDataType::RDAT_None)
+                if (mSoundData.mType == ESM::RegionDataType::None)
                 {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
@@ -137,7 +137,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 reader.get(mMusicType);
                 break;
             case ESM::fourCC("RDMO"):
-                if (mSoundData.mType == RegionDataType::RDAT_None)
+                if (mSoundData.mType == ESM::RegionDataType::None)
                 {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
@@ -147,7 +147,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("RDSD"): // TES4, FO3, FNV
             {
-                if (mSoundData.mType == RegionDataType::RDAT_None)
+                if (mSoundData.mType == ESM::RegionDataType::None)
                 {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
@@ -174,7 +174,7 @@ void ESM4::Region::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("RDSA"): // TES5, FO4
             {
-                if (mSoundData.mType == RegionDataType::RDAT_None)
+                if (mSoundData.mType == ESM::RegionDataType::None)
                 {
                     Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
                     reader.skipSubRecordData();
@@ -218,30 +218,30 @@ void ESM4::Region::load(ESM4::Reader& reader)
 //{
 // }
 
-const ESM4::Region::RegionData* ESM4::Region::getData(RegionDataType type) const
+const ESM4::Region::RegionData* ESM4::Region::getData(ESM::RegionDataType type) const
 {
     const RegionData* data = nullptr;
     switch (type)
     {
-        case RDAT_Objects:
+        case ESM::RegionDataType::Objects:
             data = &mObjectData;
             break;
-        case RDAT_Weather:
+        case ESM::RegionDataType::Weather:
             data = &mWeatherData;
             break;
-        case RDAT_Map:
+        case ESM::RegionDataType::Map:
             data = &mMapData;
             break;
-        case RDAT_Landscape:
+        case ESM::RegionDataType::Landscape:
             data = &mLandscapeData;
             break;
-        case RDAT_Grass:
+        case ESM::RegionDataType::Grass:
             data = &mGrassData;
             break;
-        case RDAT_Sound:
+        case ESM::RegionDataType::Sound:
             data = &mSoundData;
             break;
-        case RDAT_Imposter:
+        case ESM::RegionDataType::Imposter:
             data = &mImposterData;
             break;
         default:

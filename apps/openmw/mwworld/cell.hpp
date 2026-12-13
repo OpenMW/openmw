@@ -3,10 +3,10 @@
 
 #include <osg/Vec2i>
 
+#include <components/esm/defs.hpp>
 #include <components/esm/esmbridge.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
 #include <components/esm/refid.hpp>
-#include <components/esm4/loadregn.hpp>
 
 #include <vector>
 
@@ -45,7 +45,7 @@ namespace MWWorld
         bool isQuasiExterior() const { return mIsQuasiExterior; }
         bool hasWater() const { return mHasWater; }
         bool noSleep() const { return mNoSleep; }
-        ESM::RefId getRegion(ESM4::RegionDataType type = ESM4::RDAT_None) const;
+        ESM::RefId getRegion(ESM::RegionDataType type = ESM::RegionDataType::None) const;
         std::string_view getNameId() const { return mNameID; }
         std::string_view getDisplayName() const { return mDisplayname; }
         std::string_view getDescription() const { return mDescription; }

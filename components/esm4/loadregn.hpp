@@ -42,18 +42,6 @@ namespace ESM4
     class Reader;
     class Writer;
 
-    enum RegionDataType : std::uint32_t
-    {
-        RDAT_None = 0x00,
-        RDAT_Objects = 0x02,
-        RDAT_Weather = 0x03,
-        RDAT_Map = 0x04,
-        RDAT_Landscape = 0x05,
-        RDAT_Grass = 0x06,
-        RDAT_Sound = 0x07,
-        RDAT_Imposter = 0x08
-    };
-
     struct Region
     {
         enum RegionDataOverride : std::uint8_t
@@ -72,7 +60,7 @@ namespace ESM4
 
         struct RegionData
         {
-            RegionDataType mType = RDAT_None;
+            ESM::RegionDataType mType = ESM::RegionDataType::None;
             RegionDataOverride mFlag = RDAT_NoOverride;
             std::uint8_t mPriority = 0;
             std::uint16_t mUnknown = 0;
@@ -127,7 +115,7 @@ namespace ESM4
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
 
-        const RegionData* getData(RegionDataType type) const;
+        const RegionData* getData(ESM::RegionDataType type) const;
 
         void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_REGN4;

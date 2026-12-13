@@ -7,6 +7,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm4/loadaspc.hpp>
 #include <components/esm4/loadcell.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/misc/algorithm.hpp>
 
@@ -111,9 +112,9 @@ namespace MWWorld
             mGridPos = {};
     }
 
-    ESM::RefId Cell::getRegion(ESM4::RegionDataType type) const
+    ESM::RefId Cell::getRegion(ESM::RegionDataType type) const
     {
-        if (type == ESM4::RDAT_None)
+        if (type == ESM::RegionDataType::None)
             return mRegions.empty() ? ESM::RefId() : mRegions.front();
 
         // Search for the active ESM4 region of the given type

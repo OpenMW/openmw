@@ -22,6 +22,18 @@ namespace ESM
     // Pixel color value. Standard four-byte rr,gg,bb,aa format.
     typedef uint32_t Color;
 
+    enum class RegionDataType : std::uint32_t
+    {
+        None = 0x00,
+        Objects = 0x02,
+        Weather = 0x03,
+        Map = 0x04,
+        Landscape = 0x05,
+        Grass = 0x06,
+        Sound = 0x07,
+        Imposter = 0x08
+    };
+
     enum RangeType
     {
         RT_Self = 0,
