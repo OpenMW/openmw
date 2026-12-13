@@ -15,6 +15,7 @@
 #include <components/esm3/loadsndg.hpp>
 #include <components/esm3/loadsoun.hpp>
 #include <components/esm4/loadaspc.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/misc/convert.hpp>
@@ -939,6 +940,7 @@ namespace MWSound
             if (const ESM::Region* region = store.get<ESM::Region>().search(cellStore->getCell()->getRegion()))
                 for (const ESM::Region::SoundRef& sound : region->mSoundList)
                     enqueueWarmSound(sound.mSound);
+            // TODO: Handle ESM4 region sounds, variations, and descriptors
 
             cellStore->forEachConst([&](const MWWorld::ConstPtr& ptr) {
                 const ESM::RefId sound = ptr.getClass().getSound(ptr);
@@ -1008,7 +1010,7 @@ namespace MWSound
         if (mCurrentRegionSound && mOutput->isSoundPlaying(mCurrentRegionSound))
             return;
 
-        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, cell->getRegion());
+        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, cell->getRegion(ESM::RegionDataType::Sound));
         if (!next.empty())
             mCurrentRegionSound = playSound(next, 1.0f, 1.0f);
     }

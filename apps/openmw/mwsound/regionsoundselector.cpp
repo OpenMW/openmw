@@ -1,10 +1,12 @@
 #include "regionsoundselector.hpp"
 
 #include <components/esm3/loadregn.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/rng.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/soundmanager.hpp"
 #include "../mwworld/esmstore.hpp"
 
 namespace MWSound
@@ -26,16 +28,28 @@ namespace MWSound
         mTimeToNextEnvSound = mMinTimeBetweenSounds + (mMaxTimeBetweenSounds - mMinTimeBetweenSounds) * a;
         mTimePassed = 0;
 
-        const ESM::Region* const region
-            = MWBase::Environment::get().getESMStore()->get<ESM::Region>().search(regionName);
+        const ESM::Region* region = MWBase::Environment::get().getESMStore()->get<ESM::Region>().search(regionName);
 
-        if (region == nullptr)
+        if (region != nullptr)
+        {
+            for (const ESM::Region::SoundRef& sound : region->mSoundList)
+            {
+                if (Misc::Rng::roll0to99() < sound.mChance)
+                    return sound.mSound;
+            }
+            return {};
+        }
+        const ESM4::Region* region4 = MWBase::Environment::get().getESMStore()->get<ESM4::Region>().search(regionName);
+
+        if (region4 == nullptr)
             return {};
 
-        for (const ESM::Region::SoundRef& sound : region->mSoundList)
+        MWBase::SoundManager& soundManager = *MWBase::Environment::get().getSoundManager();
+        for (const ESM4::Region::RegionSound& entry : region4->mSounds)
         {
-            if (Misc::Rng::roll0to99() < sound.mChance)
-                return sound.mSound;
+            // TODO: Account for weather flags and script conditions
+            if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollClosedProbability() < entry.mChance)
+                return ESM::RefId(entry.mSoundId);
         }
         return {};
     }
