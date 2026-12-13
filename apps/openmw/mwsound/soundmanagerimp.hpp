@@ -124,8 +124,7 @@ namespace MWSound
         Sound* mCurrentRegionSound;
 
         const ESM4::AcousticSpace* mCurrentAcousticSpace;
-        Sound* mCurrentAmbientSound;
-        ESM::FormId mCurrentAmbientSoundId;
+        std::vector<std::pair<ESM::FormId, Sound*>> mAmbientLoops;
 
         SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
 
@@ -153,6 +152,7 @@ namespace MWSound
         void updateRegionSound(float duration);
         void warmCellSounds();
         void enqueueWarmSound(const ESM::RefId& soundId);
+        ESM::RefId getSoundRegion(const MWWorld::Cell& cell) const;
         void updateAmbientSound();
         void updateWaterSound();
         void updateMusic(float duration);

@@ -95,6 +95,7 @@ namespace ESM4
         SoundInfo mData{};
 
         TargetCondition mTargetCondition;
+        bool mHasCondition = false;
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
