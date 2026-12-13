@@ -1005,12 +1005,15 @@ namespace MWSound
         const MWWorld::ConstPtr player = world->getPlayerPtr();
         auto cell = player.getCell()->getCell();
 
-        if (!cell->isExterior() && !cell->isQuasiExterior())
+        if (!cell->isEsm4() && !cell->isExterior() && !cell->isQuasiExterior())
             return;
         if (mCurrentRegionSound && mOutput->isSoundPlaying(mCurrentRegionSound))
             return;
 
-        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, cell->getRegion(ESM::RegionDataType::Sound));
+        ESM::RefId regionId = cell->getRegion(ESM::RegionDataType::Sound);
+        if (regionId.empty() && mCurrentAcousticSpace != nullptr && !mCurrentAcousticSpace->mRegion.isZeroOrUnset())
+            regionId = ESM::RefId(mCurrentAcousticSpace->mRegion);
+        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, regionId);
         if (!next.empty())
             mCurrentRegionSound = playSound(next, 1.0f, 1.0f);
     }
