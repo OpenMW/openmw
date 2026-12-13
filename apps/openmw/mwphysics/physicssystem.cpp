@@ -106,7 +106,10 @@ namespace MWPhysics
 
         mCollisionConfiguration = std::make_unique<btDefaultCollisionConfiguration>();
         mDispatcher = std::make_unique<btCollisionDispatcher>(mCollisionConfiguration.get());
-        mBroadphase = std::make_unique<btDbvtBroadphase>();
+        auto broadphase = std::make_unique<btDbvtBroadphase>();
+        // Explicit collision queries use the trees directly, so we can skip building the pair cache.
+        broadphase->m_deferedcollide = true;
+        mBroadphase = std::move(broadphase);
 
         mCollisionWorld
             = std::make_unique<btCollisionWorld>(mDispatcher.get(), mBroadphase.get(), mCollisionConfiguration.get());
@@ -705,8 +708,8 @@ namespace MWPhysics
                 changed = false;
             }
         }
-        for (auto& [_, object] : mObjects)
-            object->resetCollisions();
+        // A hit published by a worker after this point counts toward the new render frame, even on a zero-step frame.
+        mTaskScheduler->advanceCollisionFrame();
 
 #ifndef BT_NO_PROFILE
         CProfileManager::Reset();
@@ -918,33 +921,5 @@ namespace MWPhysics
         : mIsInStorm(MWBase::Environment::get().getWorld()->isInStorm())
         , mStormDirection(MWBase::Environment::get().getWorld()->getStormDirection())
     {
-    }
-
-    LOSRequest::LOSRequest(const std::weak_ptr<Actor>& a1, const std::weak_ptr<Actor>& a2)
-        : mResult(false)
-        , mStale(false)
-        , mAge(0)
-    {
-        // we use raw actor pointer pair to uniquely identify request
-        // sort the pointer value in ascending order to not duplicate equivalent requests, eg. getLOS(A, B) and
-        // getLOS(B, A)
-        auto* raw1 = a1.lock().get();
-        auto* raw2 = a2.lock().get();
-        assert(raw1 != raw2);
-        if (raw1 < raw2)
-        {
-            mActors = { a1, a2 };
-            mRawActors = { raw1, raw2 };
-        }
-        else
-        {
-            mActors = { a2, a1 };
-            mRawActors = { raw2, raw1 };
-        }
-    }
-
-    bool operator==(const LOSRequest& lhs, const LOSRequest& rhs) noexcept
-    {
-        return lhs.mRawActors == rhs.mRawActors;
     }
 }

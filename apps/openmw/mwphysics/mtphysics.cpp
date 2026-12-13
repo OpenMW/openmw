@@ -1,5 +1,7 @@
 #include "mtphysics.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cassert>
 #include <functional>
 #include <mutex>
@@ -123,6 +125,20 @@ namespace MWPhysics
 
 namespace
 {
+    struct AnyHitRayResultCallback final : btCollisionWorld::RayResultCallback
+    {
+        btScalar addSingleResult(btCollisionWorld::LocalRayResult& result, bool /*normalInWorldSpace*/) override
+        {
+            m_collisionObject = result.m_collisionObject;
+            // A zero fraction tells Bullet to stop the ray at the first blocker.
+            m_closestHitFraction = 0;
+            return 0;
+        }
+
+    private:
+        using btCollisionWorld::RayResultCallback::m_closestHitFraction;
+    };
+
     bool isUnderWater(const MWPhysics::ActorFrameData& actorData)
     {
         return actorData.mPosition.z() < actorData.mSwimLevel;
@@ -673,13 +689,16 @@ namespace MWPhysics
     {
         MaybeExclusiveLock lock(mLOSCacheMutex, mLockingPolicy);
 
-        auto req = LOSRequest(actor1, actor2);
-        auto result = std::find(mLOSCache.begin(), mLOSCache.end(), req);
+        assert(actor1 != actor2);
+        // A request and its reverse share a cache entry.
+        const auto [first, second] = std::minmax(actor1, actor2);
+        const std::array<const Actor*, 2> actors{ first.get(), second.get() };
+        auto result = std::ranges::find(mLOSCache, actors, &LOSRequest::mRawActors);
         if (result == mLOSCache.end())
         {
-            req.mResult = hasLineOfSight(actor1.get(), actor2.get());
-            mLOSCache.push_back(req);
-            return req.mResult;
+            const bool visible = hasLineOfSight(first.get(), second.get());
+            mLOSCache.push_back({ .mActors = { first, second }, .mRawActors = actors, .mResult = visible });
+            return visible;
         }
         result->mAge = 0;
         return result->mResult;
@@ -761,7 +780,7 @@ namespace MWPhysics
         if ((pos2 - pos1).fuzzyZero())
             return true;
 
-        btCollisionWorld::ClosestRayResultCallback resultCallback(pos1, pos2);
+        AnyHitRayResultCallback resultCallback;
         resultCallback.m_collisionFilterGroup = CollisionType_AnyPhysical;
         resultCallback.m_collisionFilterMask = CollisionType_World | CollisionType_HeightMap | CollisionType_Door;
 

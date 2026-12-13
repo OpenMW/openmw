@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <set>
@@ -46,6 +47,10 @@ namespace MWPhysics
             Misc::FrameClock::time_point statsEpoch, unsigned int frameNumber, Misc::FrameStats& stats);
 
         void resetSimulation(const ActorMap& actors);
+
+        // Scripted collisions expire once per render frame, including frames with no physics step.
+        void advanceCollisionFrame() { mCollisionFrame.fetch_add(1, std::memory_order_relaxed); }
+        std::uint32_t getCollisionFrame() const { return mCollisionFrame.load(std::memory_order_relaxed); }
 
         // Thread safe wrappers
         void rayTest(const btVector3& rayFromWorld, const btVector3& rayToWorld,
@@ -117,6 +122,7 @@ namespace MWPhysics
         mutable std::mutex mUpdateAabbMutex;
 
         unsigned int mFrameNumber;
+        std::atomic<std::uint32_t> mCollisionFrame{ 0 };
 
         unsigned mPrevStepCount;
         Misc::BudgetMeasurement mBudget;
