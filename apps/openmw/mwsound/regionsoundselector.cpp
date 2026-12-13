@@ -28,7 +28,8 @@ namespace MWSound
         mTimeToNextEnvSound = mMinTimeBetweenSounds + (mMaxTimeBetweenSounds - mMinTimeBetweenSounds) * a;
         mTimePassed = 0;
 
-        const ESM::Region* region = MWBase::Environment::get().getESMStore()->get<ESM::Region>().search(regionName);
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const ESM::Region* region = store.get<ESM::Region>().search(regionName);
 
         if (region != nullptr)
         {
@@ -39,7 +40,7 @@ namespace MWSound
             }
             return {};
         }
-        const ESM4::Region* region4 = MWBase::Environment::get().getESMStore()->get<ESM4::Region>().search(regionName);
+        const ESM4::Region* region4 = store.get<ESM4::Region>().search(regionName);
 
         if (region4 == nullptr)
             return {};
@@ -47,6 +48,8 @@ namespace MWSound
         MWBase::SoundManager& soundManager = *MWBase::Environment::get().getSoundManager();
         for (const ESM4::Region::RegionSound& entry : region4->mSounds)
         {
+            if (!soundManager.isESM4SoundAllowed(entry.mSoundId))
+                continue;
             // TODO: Account for weather flags and script conditions
             if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollClosedProbability() < entry.mChance)
                 return ESM::RefId(entry.mSoundId);

@@ -101,6 +101,8 @@ namespace ESM4
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
 
+        bool checkAllowedTimeOfDay(float hour) const;
+
         // void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SOUN4;
     };

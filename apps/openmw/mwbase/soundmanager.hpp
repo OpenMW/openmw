@@ -216,6 +216,7 @@ namespace MWBase
         ///< @param duration Time until volume reaches 0.
 
         virtual bool isESM4SoundLooping(const ESM::RefId& soundId) const = 0;
+        virtual bool isESM4SoundAllowed(const ESM::RefId& soundId) const = 0;
 
         virtual bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const = 0;
         ///< Is the given sound currently playing on the given object?

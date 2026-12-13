@@ -830,6 +830,17 @@ namespace MWSound
         return refDescriptor != nullptr && refDescriptor->mLoopInfo.mLoopType != ESM4::SNDR_LoopType_None;
     }
 
+    bool SoundManager::isESM4SoundAllowed(const ESM::RefId& soundId) const
+    {
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const ESM4::Sound* sound = store.get<ESM4::Sound>().search(soundId);
+        const float hour = MWBase::Environment::get().getWorld()->getTimeStamp().getHour();
+        if (sound != nullptr && !sound->checkAllowedTimeOfDay(hour))
+            return false;
+        const ESM4::SoundReference* soundRef = store.get<ESM4::SoundReference>().search(soundId);
+        return soundRef == nullptr || !soundRef->mHasCondition; // TODO: Handle ESM4 sound conditions
+    }
+
     bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId) const
     {
         SoundMap::const_iterator snditer = mActiveSounds.find(ptr.mRef);
@@ -1034,12 +1045,12 @@ namespace MWSound
         mCurrentAcousticSpace = space;
 
         std::vector<ESM::FormId> nextIds;
+        const float hour = world->getTimeStamp().getHour();
         if (space != nullptr && !space->mAmbientLoopSounds.empty())
         {
             ESM::FormId nextId = space->mAmbientLoopSounds[0];
             if (!space->mIsInterior && space->mAmbientLoopSounds.size() >= 4)
             {
-                const float hour = world->getTimeStamp().getHour();
                 const std::size_t slot = hour < 5 ? 3
                     : hour < 8                    ? 0
                     : hour < 18                   ? 1
@@ -1057,11 +1068,7 @@ namespace MWSound
         {
             for (const ESM4::Region::RegionSound& entry : region->mSounds)
             {
-                const ESM::RefId soundId(entry.mSoundId);
-                const ESM4::SoundReference* soundRef = store.get<ESM4::SoundReference>().search(soundId);
-                if (soundRef != nullptr && soundRef->mHasCondition) // TODO: Handle ESM4 sound conditions
-                    continue;
-                if (entry.mChance > 0.f && isESM4SoundLooping(soundId))
+                if (entry.mChance > 0.f && isESM4SoundAllowed(entry.mSoundId) && isESM4SoundLooping(entry.mSoundId))
                     nextIds.push_back(entry.mSoundId);
             }
         }
