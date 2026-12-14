@@ -70,10 +70,9 @@ namespace MWMechanics
 
     void Spells::add(const ESM::Spell* spell, bool modifyBase)
     {
+        addSpell(spell);
         if (modifyBase)
             mSpellList->add(spell);
-        else
-            addSpell(spell);
     }
 
     void Spells::add(const ESM::RefId& spellId, bool modifyBase)
