@@ -766,9 +766,8 @@ namespace MWClass
         CreatureCustomData& customData = ptr.getRefData().getCustomData()->asCreatureCustomData();
 
         customData.mContainerStore->readState(creatureState.mInventory);
-        bool spellsInitialised = customData.mCreatureStats.getSpells().setSpells(ptr.get<ESM::Creature>()->mBase->mId);
-        if (spellsInitialised)
-            customData.mCreatureStats.getSpells().clear();
+        customData.mCreatureStats.getSpells().setSpells(ptr.get<ESM::Creature>()->mBase->mId);
+        customData.mCreatureStats.getSpells().clear();
         customData.mCreatureStats.readState(creatureState.mCreatureStats);
     }
 

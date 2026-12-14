@@ -1223,11 +1223,9 @@ namespace MWClass
             const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(base->mRace);
             autoCalculateAttributes(base, race, customData.mNpcStats);
             autoCalculateSkills(base, race, customData.mNpcStats, spellsInitialised);
-            customData.mNpcStats.getSpells().addAllToInstance(race->mPowers.mList);
         }
         customData.mNpcStats.readState(npcState.mNpcStats);
-        if (spellsInitialised)
-            customData.mNpcStats.getSpells().clear();
+        customData.mNpcStats.getSpells().clear();
         customData.mNpcStats.readState(npcState.mCreatureStats);
     }
 
