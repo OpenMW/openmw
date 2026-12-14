@@ -206,7 +206,7 @@ namespace ESM4
 
         float mHeight = 0.f; // FO3/FNV race override; TES5 multiplier; FO4 minimum
         float mHeightMax = 0.f; // only FO4 for rolling height variation
-        float mWeight = 0.f; // FO3/FNV race override; TES5 multiplier; FO4 unused
+        float mWeight = 0.f; // FO3/FNV/TES5/FO4 unknown purpose, if any 
 
         std::vector<ESM::FormId> mHeadParts; // FO3/FNV/TES5
 

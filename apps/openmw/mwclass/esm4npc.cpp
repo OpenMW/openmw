@@ -9,6 +9,7 @@
 #include <components/esm4/loadrace.hpp>
 
 #include <components/misc/resourcehelpers.hpp>
+#include <components/misc/rng.hpp>
 
 #include "../mwworld/customdata.hpp"
 #include "../mwworld/esmstore.hpp"
@@ -180,5 +181,52 @@ namespace MWClass
         if (baseData == nullptr)
             return {};
         return baseData->mFullName;
+    }
+
+    void ESM4Npc::adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const
+    {
+        if (!rendering)
+            return;
+
+        const ESM4NpcCustomData& data = getCustomData(ptr);
+        if (data.mTraits == nullptr)
+            return;
+
+        const ESM4::Npc& traits = *data.mTraits;
+        const ESM4::Race& race = *data.mRace;
+
+        float height = data.mIsFemale ? race.mHeightFemale : race.mHeightMale;
+        float traitHeight = traits.mHeight;
+        if (traits.mHeightMax > traitHeight) // FO4
+        {
+            Misc::Rng::Generator generator(ptr.getCellRef().getRefNum().mIndex);
+            traitHeight += (traits.mHeightMax - traitHeight) * Misc::Rng::rollProbability(generator);
+        }
+
+        switch (data.mTraits->mGameFormat)
+        {
+            case ESM::GameFormat::TES4:
+            {
+                float weight = data.mIsFemale ? race.mWeightFemale : race.mWeightMale;
+                scale.x() *= weight;
+                scale.y() *= weight;
+                scale.z() *= height; // No trait height in TES4
+                return;
+            }
+            // Newer games use height-based uniform scale
+            case ESM::GameFormat::FO3:
+            case ESM::GameFormat::FNV:
+                if (traitHeight > 0)
+                    height = traitHeight;
+                break;
+            case ESM::GameFormat::TES5:
+            case ESM::GameFormat::FO4:
+                if (traitHeight > 0)
+                    height *= traitHeight;
+                break;
+            default:
+                break;
+        }
+        scale *= height;
     }
 }

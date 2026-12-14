@@ -26,6 +26,7 @@
 */
 #include "loadrace.hpp"
 
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <optional>
@@ -44,6 +45,15 @@ namespace
         if (index >= values.size())
             reader.fail(std::format("{} index is out of range: {} >= {}", name, index, values.size()));
         return values[index];
+    }
+
+    float getFloatOrDefault(ESM4::Reader& reader, float defaultValue)
+    {
+        float value;
+        reader.get(value);
+        if (!std::isfinite(value))
+            value = defaultValue;
+        return value;
     }
 }
 
@@ -149,10 +159,10 @@ void ESM4::Race::load(ESM4::Reader& reader)
                         reader.get(bonus);
                         mSkillBonus[static_cast<SkillIndex>(skill)] = bonus;
                     }
-                    reader.get(mHeightMale);
-                    reader.get(mHeightFemale);
-                    reader.get(mWeightMale);
-                    reader.get(mWeightFemale);
+                    mHeightMale = getFloatOrDefault(reader, 1.f);
+                    mHeightFemale = getFloatOrDefault(reader, 1.f);
+                    mWeightMale = getFloatOrDefault(reader, 1.f);
+                    mWeightFemale = getFloatOrDefault(reader, 1.f);
                     reader.get(mRaceFlags);
                 }
                 else if (mGameFormat == ESM::GameFormat::TES5 && (subHdr.dataSize == 128 || subHdr.dataSize == 164))
@@ -168,10 +178,10 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     std::uint16_t unknown;
                     reader.get(unknown);
 
-                    reader.get(mHeightMale);
-                    reader.get(mHeightFemale);
-                    reader.get(mWeightMale);
-                    reader.get(mWeightFemale);
+                    mHeightMale = getFloatOrDefault(reader, 1.f);
+                    mHeightFemale = getFloatOrDefault(reader, 1.f);
+                    mWeightMale = getFloatOrDefault(reader, 1.f);
+                    mWeightFemale = getFloatOrDefault(reader, 1.f);
                     reader.get(mRaceFlags);
 
                     // FIXME
@@ -217,8 +227,8 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
                 else if (mGameFormat == ESM::GameFormat::FO4 && subHdr.dataSize == 200)
                 {
-                    reader.get(mHeightMale);
-                    reader.get(mHeightFemale);
+                    mHeightMale = getFloatOrDefault(reader, 1.f);
+                    mHeightFemale = getFloatOrDefault(reader, 1.f);
 
                     // FIXME
                     float dummy;

@@ -26,12 +26,25 @@
 */
 #include "loadnpc.hpp"
 
+#include <cmath>
 #include <cstring>
 #include <stdexcept>
 #include <string> // getline
 
 #include "reader.hpp"
 //#include "writer.hpp"
+
+namespace
+{
+    float getFloatOrDefault(ESM4::Reader& reader, float defaultValue)
+    {
+        float value;
+        reader.get(value);
+        if (!std::isfinite(value))
+            value = defaultValue;
+        return value;
+    }
+}
 
 void ESM4::Npc::load(ESM4::Reader& reader)
 {
@@ -246,15 +259,15 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 break; // AI package list
             case ESM::fourCC("NAM4"):
                 if (mGameFormat == ESM::GameFormat::FO4)
-                    reader.get(mHeightMax);
+                    mHeightMax = getFloatOrDefault(reader, 0.f);
                 else
                     reader.skipSubRecordData(); // FIXME: FO3, FONV impact material
                 break;
             case ESM::fourCC("NAM6"):
-                reader.get(mHeight);
+                mHeight = getFloatOrDefault(reader, 0.f);
                 break;
             case ESM::fourCC("NAM7"):
-                reader.get(mWeight);
+                mWeight = getFloatOrDefault(reader, 0.f);
                 break;
             case ESM::fourCC("NAM9"): // TES5 face morphs
             {
