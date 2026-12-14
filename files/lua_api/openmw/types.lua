@@ -414,6 +414,7 @@
 -- @return #ActorSpells
 
 --- List of spells (modifications are only allowed in global scripts or on self).
+-- Modifications only affect this actor, not other actors with the same record.
 -- @type ActorSpells
 -- @usage -- print available spells
 -- local mySpells = types.Actor.spells(self)
