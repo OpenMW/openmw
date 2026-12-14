@@ -1,5 +1,6 @@
 local testing = require('testing_util')
 local matchers = require('matchers')
+local core = require('openmw.core')
 local menu = require('openmw.menu')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
@@ -80,6 +81,10 @@ testing.registerMenuTest('named cursors', function()
     ui.setCursorPosition(previousPosition)
     ui.setCursorMode(previousMode)
     coroutine.yield()
+end)
+
+testing.registerMenuTest('setCursor should reject a record', function()
+    testing.expectEqual(pcall(ui.setCursor, core.magic.effects.records.fortifyhealth), false)
 end)
 
 testing.setSetupGlobalTest(function()
