@@ -118,6 +118,12 @@ if [[ -n $USE_WERROR ]]; then
     )
 fi
 
+if [[ "${CUSTOM_CPACK_LABEL}" ]]; then
+    CMAKE_CONF_OPTS+=(
+        -DCUSTOM_CPACK_LABEL="${CUSTOM_CPACK_LABEL}"
+    )
+fi
+
 if [[ -n $VERBOSE ]]; then
     echo CMake arguments: \
         "${CMAKE_CONF_OPTS[@]}" \

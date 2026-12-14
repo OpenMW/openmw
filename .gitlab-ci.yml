@@ -121,7 +121,7 @@ Almalinux_Generic:
     CXX: g++
     OPENMW_LOCAL_INSTALL: 1
     CI_OPENMW_USE_VCPKG: true
-    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_SLUG
+    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_NAME
     CCACHE_SIZE: 1G
   before_script:
     - dnf install -y epel-release
@@ -275,7 +275,7 @@ Coverity_Upload:
     - curl https://scan.coverity.com/builds?project=$COVERITY_SCAN_PROJECT_NAME
       --form token=$COVERITY_SCAN_TOKEN --form email=$GITLAB_USER_EMAIL
       --form version="$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA"
-      --form description="CI_COMMIT_SHORT_SHA / $CI_COMMIT_TITLE / $CI_COMMIT_REF_NAME:$CI_PIPELINE_ID"
+      --form description="$CI_COMMIT_SHORT_SHA / $CI_COMMIT_TITLE / $CI_COMMIT_REF_NAME:$CI_PIPELINE_ID"
       --form url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$OPENMW_JOB_ID/artifacts/cov-int.tar.gz"
   needs:
     - Coverity
@@ -711,7 +711,6 @@ Ubuntu_GCC_integration_tests_asan:
     - CI/before_script.macos.sh -C
     - CI/macos/build.sh
     - cd build
-    - for dmg in *.dmg; do mv "$dmg" "${dmg%.dmg}_${CI_COMMIT_REF_NAME##*/}.dmg"; done
     - brew install s3cmd
     - |
       if [[ -n "${AWS_ACCESS_KEY_ID}" ]]; then
@@ -732,6 +731,12 @@ Ubuntu_GCC_integration_tests_asan:
     paths:
       - build/OpenMW-*.dmg
       - "**/CMakeCache.txt"
+  variables:
+    CUSTOM_CPACK_LABEL: $CI_COMMIT_REF_NAME
+    CCACHE_SIZE: 3G
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_EMOJI: true
+    HOMEBREW_NO_INSTALL_CLEANUP: true
 
 macOS26_Xcode26_amd64:
   extends: .MacOS
@@ -748,11 +753,7 @@ macOS26_Xcode26_amd64:
     paths:
       - ccache/
   variables:
-    CCACHE_SIZE: 3G
     MACOS_AMD64: true
-    HOMEBREW_NO_AUTO_UPDATE: 1
-    HOMEBREW_NO_EMOJI: true
-    HOMEBREW_NO_INSTALL_CLEANUP: true
 
 macOS26_Xcode26_arm64:
   extends: .MacOS
@@ -766,11 +767,6 @@ macOS26_Xcode26_arm64:
         - CI/macos/deps_versions.sh
     paths:
       - ccache/
-  variables:
-    CCACHE_SIZE: 3G
-    HOMEBREW_NO_AUTO_UPDATE: 1
-    HOMEBREW_NO_EMOJI: true
-    HOMEBREW_NO_INSTALL_CLEANUP: true
 
 .Compress_And_Upload_Symbols_Base:
   extends: .Ubuntu_Image

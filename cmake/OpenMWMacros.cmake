@@ -230,3 +230,12 @@ macro (copy_all_resource_files source_dir destination_dir_base destination_dir_r
         copy_resource_file("${source_dir}/${f}" "${destination_dir_base}" "${destination_dir_relative}/${f}")
     endforeach (f)
 endmacro (copy_all_resource_files)
+
+function(sanitize_filename out_var current_filename)
+    set(_new_filename "${current_filename}")
+
+    string(REGEX REPLACE "[\"<>:=/\\]" "_" _new_filename "${_new_filename}")
+    string(REGEX REPLACE "(.)[_.]+$" "\\1" _new_filename "${_new_filename}")
+
+    set(${out_var} "${_new_filename}" PARENT_SCOPE)
+endfunction()
