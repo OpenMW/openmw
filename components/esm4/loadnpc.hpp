@@ -257,6 +257,10 @@ namespace ESM4
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
 
+        std::uint16_t getTemplateFlags() const;
+        std::uint16_t getFaceTemplateFlag() const;
+        bool isFemale() const;
+
         // void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_NPC_4;
     };

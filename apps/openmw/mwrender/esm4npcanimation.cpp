@@ -178,7 +178,14 @@ namespace MWRender
             insertPart(bodyParts[i].mMesh);
         }
 
-        const Fg::Face face = Fg::buildFace(makeFaceBlueprint(traits, *race, isFemale), *mResourceSystem);
+        const ESM4::Npc* modelData = MWClass::ESM4Npc::getModelDataRecord(mPtr);
+        Fg::FaceBlueprint blueprint;
+        if (modelData != nullptr)
+            blueprint = makeFaceBlueprint(*modelData, *race, isFemale);
+        else
+            blueprint = makeFaceBlueprint(traits, *race, isFemale);
+        const Fg::Face face = Fg::buildFace(blueprint, *mResourceSystem);
+
         if (mHeadSpace == nullptr)
         {
             constexpr std::string_view headNode = "Bip01 Head"; // TES4,FO3,FNV

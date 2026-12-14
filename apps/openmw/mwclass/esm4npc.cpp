@@ -35,28 +35,8 @@ namespace MWClass
     static const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, uint16_t flag)
     {
         for (const auto* rec : recs)
-        {
-            switch (rec->mGameFormat)
-            {
-                case ESM::GameFormat::TES4:
-                    return rec;
-                case ESM::GameFormat::FO3:
-                case ESM::GameFormat::FNV:
-                    if (!(rec->mBaseConfig.fo3.templateFlags & flag))
-                        return rec;
-                    break;
-                case ESM::GameFormat::TES5:
-                    if (!(rec->mBaseConfig.tes5.templateFlags & flag))
-                        return rec;
-                    break;
-                case ESM::GameFormat::FO4:
-                    if (!(rec->mBaseConfig.fo4.templateFlags & flag))
-                        return rec;
-                    break;
-                default:
-                    break; // Skip
-            }
-        }
+            if (!(rec->getTemplateFlags() & flag))
+                return rec;
         return nullptr;
     }
 
@@ -65,6 +45,7 @@ namespace MWClass
     public:
         const ESM4::Npc* mTraits;
         const ESM4::Npc* mBaseData;
+        const ESM4::Npc* mModelData;
         const ESM4::Race* mRace;
         bool mIsFemale;
 
@@ -106,29 +87,16 @@ namespace MWClass
             Log(Debug::Warning) << "Base data is not found for ESM4 NPC base record: \"" << base->mEditorId << "\" ("
                                 << ESM::RefId(base->mId) << ")";
 
+        data->mModelData = chooseTemplate(npcRecs, base->getFaceTemplateFlag());
+
+        if (data->mModelData == nullptr)
+            Log(Debug::Warning) << "Model data is not found for ESM4 NPC base record: \"" << base->mEditorId << "\" ("
+                                << ESM::RefId(base->mId) << ")";
+
         if (data->mTraits != nullptr)
         {
             data->mRace = store->get<ESM4::Race>().find(data->mTraits->mRace);
-            switch (data->mTraits->mGameFormat)
-            {
-                case ESM::GameFormat::TES4:
-                    data->mIsFemale = data->mTraits->mBaseConfig.tes4.flags & ESM4::Npc::TES4_Female;
-                    break;
-                case ESM::GameFormat::FO3:
-                case ESM::GameFormat::FNV:
-                    data->mIsFemale = data->mTraits->mBaseConfig.fo3.flags & ESM4::Npc::FO3_Female;
-                    break;
-                case ESM::GameFormat::TES5:
-                    data->mIsFemale = data->mTraits->mBaseConfig.tes5.flags & ESM4::Npc::TES5_Female;
-                    break;
-                case ESM::GameFormat::FO4:
-                    data->mIsFemale = data->mTraits->mBaseConfig.fo4.flags
-                        & ESM4::Npc::TES5_Female; // FO4 flags are the same as TES5
-                    break;
-                default:
-                    data->mIsFemale = false; // TODO: Starfield, FO76
-                    break;
-            }
+            data->mIsFemale = data->mTraits->isFemale();
         }
 
         if (auto inv = chooseTemplate(npcRecs, ESM4::Npc::Template_UseInventory))
@@ -179,6 +147,11 @@ namespace MWClass
         return getCustomData(ptr).mTraits;
     }
 
+    const ESM4::Npc* ESM4Npc::getModelDataRecord(const MWWorld::Ptr& ptr)
+    {
+        return getCustomData(ptr).mModelData;
+    }
+
     const ESM4::Race* ESM4Npc::getRace(const MWWorld::Ptr& ptr)
     {
         return getCustomData(ptr).mRace;
@@ -194,16 +167,11 @@ namespace MWClass
         const ESM4NpcCustomData& data = getCustomData(ptr);
         if (data.mTraits == nullptr)
             return {};
-        switch (data.mTraits->mGameFormat)
-        {
-            case ESM::GameFormat::TES4:
-            case ESM::GameFormat::FO3:
-            case ESM::GameFormat::FNV:
-                return data.mTraits->mModel.getNormalized(); // Skeleton in the NPC record
-            default: // TES5, FO4: Skeleton in the race record
-                return data.mIsFemale ? data.mRace->mModelFemale.getNormalized()
-                                      : data.mRace->mModelMale.getNormalized();
-        }
+        if (data.mModelData != nullptr && !data.mModelData->mModel.empty())
+            return data.mModelData->mModel.getNormalized(); // TES4/FO3/FNV
+        if (data.mRace == nullptr)
+            return {};
+        return data.mIsFemale ? data.mRace->mModelFemale.getNormalized() : data.mRace->mModelMale.getNormalized();
     }
 
     std::string_view ESM4Npc::getName(const MWWorld::ConstPtr& ptr) const
