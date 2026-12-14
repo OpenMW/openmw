@@ -65,7 +65,7 @@ namespace ESM4
 
         float mBoundRadius;
 
-        std::uint32_t mClothingFlags; // see Armor::ArmorFlags for the values
+        std::uint32_t mClothingFlags; // see Armor::ArmorFlags enums for the values
         ESM::FormId mScriptId;
         std::uint16_t mEnchantmentPoints;
         ESM::FormId mEnchantment;

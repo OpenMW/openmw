@@ -177,14 +177,22 @@ namespace ESM4
             Blend_HardLight = 4,
         };
 
-        enum BodyPartIndex // TES4
+        enum BodyPartIndexTES4
         {
-            UpperBody = 0,
-            LowerBody = 1,
-            Hands = 2,
-            Feet = 3,
-            Tail = 4,
-            NumBodyParts = 5
+            TES4_UpperBody = 0,
+            TES4_LowerBody = 1,
+            TES4_Hands = 2,
+            TES4_Feet = 3,
+            TES4_Tail = 4,
+            TES4_NumBodyParts = 5
+        };
+
+        enum BodyPartIndexFO3 // FO3, FNV
+        {
+            FO3_UpperBody = 0,
+            FO3_LeftHand = 1,
+            FO3_RightHand = 2,
+            FO3_UpperBodyTexture = 3
         };
 
         struct BodyPart
@@ -245,8 +253,8 @@ namespace ESM4
         std::vector<BodyPart> mHeadParts; // see HeadPartIndex enums
         std::vector<BodyPart> mHeadPartsFemale; // see HeadPartIndexFO3
 
-        std::vector<BodyPart> mBodyPartsMale; // see BodyPartIndex
-        std::vector<BodyPart> mBodyPartsFemale; // see BodyPartIndex
+        std::vector<BodyPart> mBodyPartsMale; // see BodyPartIndex enums
+        std::vector<BodyPart> mBodyPartsFemale; // see BodyPartIndex enums
 
         std::vector<ESM::FormId> mEyeChoices; // texture only
         std::vector<ESM::FormId> mHairChoices; // not for TES5
