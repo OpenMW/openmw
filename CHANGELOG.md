@@ -91,6 +91,7 @@
     Bug #9498: Crash when attempting to enchant
     Bug #9518: Crash on saving from Lua script when no game is running
     Bug #9522: Crash on opening the interface UI mod outside running game
+    Bug #9537: First-person arms and weapons are not drawn with antialiasing 1 on Mesa
     Feature #3602: Implement NiBillboardNode flags
     Feature #5712: Editor: Ensure content file order matches launcher order
     Feature #5887: Ability to deselect a search field
