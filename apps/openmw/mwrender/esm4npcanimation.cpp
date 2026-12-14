@@ -64,6 +64,30 @@ namespace MWRender
         return modelPaths;
     }
 
+    static std::vector<const ESM4::HeadPart*> getNpcHeadParts(const std::vector<ESM::FormId>& partIds)
+    {
+        const MWWorld::Store<ESM4::HeadPart>& store = MWBase::Environment::get().getESMStore()->get<ESM4::HeadPart>();
+        std::vector<ESM::FormId> searchList = partIds;
+        std::vector<const ESM4::HeadPart*> foundParts;
+
+        for (std::size_t i = 0; i < searchList.size(); ++i)
+        {
+            if (searchList[i].isZeroOrUnset())
+                continue;
+            if (std::find(searchList.begin(), searchList.begin() + i, searchList[i]) != searchList.begin() + i)
+                continue;
+            const ESM4::HeadPart* part = store.search(searchList[i]);
+            if (part == nullptr)
+            {
+                Log(Debug::Error) << "Head part not found: " << ESM::RefId(searchList[i]);
+                continue;
+            }
+            searchList.insert(searchList.end(), part->mExtraParts.begin(), part->mExtraParts.end());
+            foundParts.push_back(part);
+        }
+        return foundParts;
+    }
+
     static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
     {
         Fg::FaceBlueprint blueprint;
@@ -82,15 +106,44 @@ namespace MWRender
 
         // Oblivion genders share head parts, but later games have female-specific
         const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
-        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
-            addPart(VFS::Path::Normalized(bodyPart.mMesh));
-        if (!traits.mHair.isZeroOrUnset())
+        const std::vector<ESM4::Race::BodyPart>& raceHeadParts = femaleHead ? race.mHeadPartsFemale : race.mHeadParts;
+
+        if (traits.mGameFormat != ESM::GameFormat::TES4)
+        {
+            for (const ESM4::Race::BodyPart& raceHeadPart : raceHeadParts)
+                addPart(VFS::Path::Normalized(raceHeadPart.mMesh));
+        }
+        else
+        {
+            for (std::size_t i = 0; i < raceHeadParts.size(); ++i)
+            {
+                if (isFemale && i == ESM4::Race::TES4_EarMale)
+                    continue;
+                if (!isFemale && i == ESM4::Race::TES4_EarFemale)
+                    continue;
+                addPart(VFS::Path::Normalized(raceHeadParts[i].mMesh));
+            }
+        }
+
+        for (const ESM4::HeadPart* npcHeadPart : getNpcHeadParts(traits.mHeadParts))
+            addPart(npcHeadPart->mModel.getNormalized());
+
+        ESM::FormId hairId = traits.mHair;
+        if (hairId.isZeroOrUnset())
+        {
+            // Oddly, TES4 skips the default hair even though it has the subrecord
+            if (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV)
+                hairId = race.mDefaultHair[isFemale];
+            else if (!race.mHairChoices.empty())
+                hairId = race.mHairChoices.front();
+        }
+        if (!hairId.isZeroOrUnset())
         {
             const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
-            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
+            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(hairId))
                 addPart(hair->mModel.getNormalized());
             else
-                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
+                Log(Debug::Error) << "Hair not found: " << ESM::RefId(hairId);
         }
         return blueprint;
     }

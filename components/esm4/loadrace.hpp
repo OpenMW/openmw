@@ -80,18 +80,30 @@ namespace ESM4
             Skill_Unknown = 0x00
         };
 
-        enum HeadPartIndex // TES4
+        enum HeadPartIndexTES4
         {
-            Head = 0,
-            EarMale = 1,
-            EarFemale = 2,
-            Mouth = 3,
-            TeethLower = 4,
-            TeethUpper = 5,
-            Tongue = 6,
-            EyeLeft = 7, // no texture
-            EyeRight = 8, // no texture
-            NumHeadParts = 9
+            TES4_Head = 0,
+            TES4_EarMale = 1,
+            TES4_EarFemale = 2,
+            TES4_Mouth = 3,
+            TES4_TeethLower = 4,
+            TES4_TeethUpper = 5,
+            TES4_Tongue = 6,
+            TES4_EyeLeft = 7, // no texture
+            TES4_EyeRight = 8, // no texture
+            TES4_NumHeadParts = 9
+        };
+
+        enum HeadPartIndexFO3 // FO3, FNV
+        {
+            FO3_Head = 0,
+            FO3_Ears = 1,
+            FO3_Mouth = 2,
+            FO3_TeethLower = 3,
+            FO3_TeethUpper = 4,
+            FO3_Tongue = 5,
+            FO3_EyeLeft = 6,
+            FO3_EyeRight = 7
         };
 
         enum RaceFlags // TES5, FO4
@@ -230,8 +242,8 @@ namespace ESM4
         float mWeightFemale = 1.0f;
         std::uint32_t mRaceFlags = 0;
 
-        std::vector<BodyPart> mHeadParts; // see HeadPartIndex
-        std::vector<BodyPart> mHeadPartsFemale; // see HeadPartIndex
+        std::vector<BodyPart> mHeadParts; // see HeadPartIndex enums
+        std::vector<BodyPart> mHeadPartsFemale; // see HeadPartIndexFO3
 
         std::vector<BodyPart> mBodyPartsMale; // see BodyPartIndex
         std::vector<BodyPart> mBodyPartsFemale; // see BodyPartIndex
