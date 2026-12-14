@@ -1,6 +1,7 @@
 #include "esm4npcanimation.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include <components/esm4/loadarma.hpp>
 #include <components/esm4/loadarmo.hpp>
@@ -64,7 +65,7 @@ namespace MWRender
         return modelPaths;
     }
 
-    static std::vector<const ESM4::HeadPart*> getNpcHeadParts(const std::vector<ESM::FormId>& partIds)
+    static std::vector<const ESM4::HeadPart*> resolveHeadParts(const std::vector<ESM::FormId>& partIds)
     {
         const MWWorld::Store<ESM4::HeadPart>& store = MWBase::Environment::get().getESMStore()->get<ESM4::HeadPart>();
         std::vector<ESM::FormId> searchList = partIds;
@@ -125,7 +126,7 @@ namespace MWRender
             }
         }
 
-        for (const ESM4::HeadPart* npcHeadPart : getNpcHeadParts(traits.mHeadParts))
+        for (const ESM4::HeadPart* npcHeadPart : resolveHeadParts(traits.mHeadParts))
             addPart(npcHeadPart->mModel.getNormalized());
 
         ESM::FormId hairId = traits.mHair;
@@ -205,30 +206,47 @@ namespace MWRender
     }
 
     template <class Record>
-    static std::string_view chooseTes4EquipmentModel(const Record* rec, bool isFemale)
+    static std::string_view chooseModel(const Record& rec, bool isFemale)
     {
-        if (isFemale && !rec->mModelFemale.empty())
-            return rec->mModelFemale.getOriginal();
-        else if (!isFemale && !rec->mModelMale.empty())
-            return rec->mModelMale.getOriginal();
-        else
-            return rec->mModel.getOriginal();
+        if (isFemale && !rec.mModelFemale.empty())
+            return rec.mModelFemale.getOriginal();
+        return rec.mModelMale.getOriginal();
     }
 
     void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits)
     {
+        constexpr std::array<std::string_view, 2> sTES4BodyMeshes[] = {
+            { "characters/_male/upperbody.nif", "characters/_male/femaleupperbody.nif" },
+            { "characters/_male/lowerbody.nif", "characters/_male/femalelowerbody.nif" },
+            { "characters/_male/hand.nif", "characters/_male/femalehand.nif" },
+            { "characters/_male/foot.nif", "characters/_male/femalefoot.nif" },
+        };
+
         const ESM4::Race* race = MWClass::ESM4Npc::getRace(mPtr);
         bool isFemale = MWClass::ESM4Npc::isFemale(mPtr);
 
         // TODO: Body and head parts are placed incorrectly, need to attach to bones
 
         const std::vector<ESM4::Race::BodyPart>& bodyParts = isFemale ? race->mBodyPartsFemale : race->mBodyPartsMale;
-        for (std::size_t i = 0; i < bodyParts.size(); ++i)
+        if (traits.mGameFormat != ESM::GameFormat::TES4)
         {
-            // FO3 and FNV's 4th body part is the upper body texture
-            if (i == 3 && (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV))
-                continue;
-            insertPart(bodyParts[i].mMesh);
+            for (std::size_t i = 0; i < bodyParts.size(); ++i)
+            {
+                if (i == ESM4::Race::FO3_UpperBodyTexture)
+                    continue;
+                insertPart(bodyParts[i].mMesh);
+            }
+        }
+        else
+        {
+            for (std::size_t i = 0; i < bodyParts.size(); ++i)
+            {
+                // TES4-specific fallback meshes
+                std::string_view mesh = bodyParts[i].mMesh;
+                if (mesh.empty() && i < std::size(sTES4BodyMeshes))
+                    mesh = sTES4BodyMeshes[i][isFemale];
+                insertPart(mesh);
+            }
         }
 
         const ESM4::Npc* modelData = MWClass::ESM4Npc::getModelDataRecord(mPtr);
@@ -251,15 +269,16 @@ namespace MWRender
             (part.mSkinned ? mObjectRoot.get() : headSpace)->addChild(part.mNode);
 
         for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))
-            insertPart(chooseTes4EquipmentModel(armor, isFemale));
+            insertPart(chooseModel(*armor, isFemale));
         for (const ESM4::Clothing* clothing : MWClass::ESM4Npc::getEquippedClothing(mPtr))
-            insertPart(chooseTes4EquipmentModel(clothing, isFemale));
+            insertPart(chooseModel(*clothing, isFemale));
     }
 
     void ESM4NpcAnimation::insertHeadParts(
         const std::vector<ESM::FormId>& partIds, std::set<uint32_t>& usedHeadPartTypes)
     {
         const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
+        std::vector<ESM::FormId> chosenIds;
         for (ESM::FormId partId : partIds)
         {
             if (partId.isZeroOrUnset())
@@ -271,8 +290,10 @@ namespace MWRender
                 continue;
             }
             if (usedHeadPartTypes.emplace(part->mType).second)
-                insertPart(part->mModel.getOriginal());
+                chosenIds.push_back(partId);
         }
+        for (const ESM4::HeadPart* part : resolveHeadParts(chosenIds))
+            insertPart(part->mModel.getOriginal());
     }
 
     void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits)
@@ -356,23 +377,34 @@ namespace MWRender
             std::sort(armorAddons.begin(), armorAddons.end(),
                 [](auto x, auto y) { return x->mMalePriority > y->mMalePriority; });
 
-        uint32_t usedParts = 0;
+        uint32_t bodySlots, hairSlots, usedParts = 0;
+        if (traits.mGameFormat == ESM::GameFormat::TES5)
+        {
+            bodySlots = ESM4::Armor::TES5_Body;
+            hairSlots = ESM4::Armor::TES5_Hair;
+        }
+        else
+        {
+            bodySlots = ESM4::Armor::FO4_Body;
+            hairSlots = ESM4::Armor::FO4_HairTop | ESM4::Armor::FO4_HairLong;
+        }
+
         for (const ESM4::ArmorAddon* arma : armorAddons)
         {
             const uint32_t covers = arma->mBodyTemplate.bodyPart;
             // if body is already covered, skip to avoid clipping
-            if (covers & usedParts & ESM4::Armor::TES5_Body)
+            if (covers & usedParts & bodySlots)
                 continue;
             // if covers at least something that wasn't covered before - add model
             if (covers & ~usedParts)
             {
                 usedParts |= covers;
-                insertPart(isFemale ? arma->mModelFemale.getOriginal() : arma->mModelMale.getOriginal());
+                insertPart(chooseModel(*arma, isFemale));
             }
         }
 
         std::set<uint32_t> usedHeadPartTypes;
-        if (usedParts & ESM4::Armor::TES5_Hair)
+        if (usedParts & hairSlots)
             usedHeadPartTypes.insert(ESM4::HeadPart::Type_Hair);
         insertHeadParts(traits.mHeadParts, usedHeadPartTypes);
         insertHeadParts(isFemale ? race->mHeadPartIdsFemale : race->mHeadPartIdsMale, usedHeadPartTypes);
