@@ -43,6 +43,9 @@ namespace ESM
                 mSpells.emplace_back(esm.getRefId());
         }
 
+        while (esm.isNextSub("NOSP"))
+            mRemovedBaseSpells.emplace_back(esm.getRefId());
+
         // Obsolete
         while (esm.isNextSub("PERM"))
         {
@@ -97,6 +100,9 @@ namespace ESM
     {
         for (const ESM::RefId& spell : mSpells)
             esm.writeHNRefId("SPEL", spell);
+
+        for (const ESM::RefId& spell : mRemovedBaseSpells)
+            esm.writeHNRefId("NOSP", spell);
 
         for (auto it = mUsedPowers.begin(); it != mUsedPowers.end(); ++it)
         {
