@@ -177,7 +177,7 @@ namespace
         // std::map<osg::Vec2i, ...> orders by x, then y; the glm replacement must keep that order.
         const std::vector<osg::Vec2i> points{ { 1, 2 }, { 0, 5 }, { 1, -1 }, { -3, 7 }, { 0, 0 } };
         std::map<osg::Vec2i, int> osgOrder;
-        std::map<glm::ivec2, int, std::less<glm::ivec2>> glmOrder;
+        std::map<glm::ivec2, int> glmOrder;
         for (std::size_t i = 0; i < points.size(); ++i)
         {
             osgOrder.emplace(points[i], static_cast<int>(i));
@@ -189,6 +189,27 @@ namespace
         for (const auto& [key, value] : glmOrder)
             glmSequence.push_back(value);
         EXPECT_EQ(glmSequence, osgSequence);
+    }
+
+    TEST(OsgGlmEquivalence, floatVectorsHaveTheSameRelationalOperators)
+    {
+        // Few distinct values, so that components are often equal.
+        const std::array<float, 3> values{ -1.5f, 0.f, 2.f };
+        std::vector<osg::Vec3f> vectors;
+        for (float x : values)
+            for (float y : values)
+                for (float z : values)
+                    vectors.emplace_back(x, y, z);
+        for (const osg::Vec3f& a : vectors)
+        {
+            for (const osg::Vec3f& b : vectors)
+            {
+                EXPECT_EQ(toGlm(a) < toGlm(b), a < b);
+                EXPECT_EQ(toGlm(a) > toGlm(b), b < a);
+                EXPECT_EQ(toGlm(a) <= toGlm(b), !(b < a));
+                EXPECT_EQ(toGlm(a) >= toGlm(b), !(a < b));
+            }
+        }
     }
 
     // Quaternions
@@ -396,8 +417,13 @@ namespace
             const osg::Quat q = random.quat();
             const osg::Vec3f right = q * osg::Vec3f(1, 0, 0), dir = q * osg::Vec3f(0, 1, 0),
                              up = q * osg::Vec3f(0, 0, 1);
-            const osg::Matrixf m(right.x(), right.y(), right.z(), 0, dir.x(), dir.y(), dir.z(), 0, up.x(), up.y(),
-                up.z(), 0, 0, 0, 0, 1);
+            // clang-format off
+            const osg::Matrixf m(
+                right.x(), right.y(), right.z(), 0,
+                dir.x(), dir.y(), dir.z(), 0,
+                up.x(), up.y(), up.z(), 0,
+                0, 0, 0, 1);
+            // clang-format on
             osg::Quat o;
             o.set(m);
             const glm::quat g = glm::quat_cast(glm::mat3(toGlm(right), toGlm(dir), toGlm(up)));
