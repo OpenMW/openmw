@@ -153,7 +153,7 @@ namespace MWSound
         void warmCellSounds();
         void enqueueWarmSound(const ESM::RefId& soundId);
         ESM::RefId getSoundRegion(const MWWorld::Cell& cell) const;
-        void updateAmbientSound();
+        void updateAmbientSounds();
         void updateWaterSound();
         void updateMusic(float duration);
 

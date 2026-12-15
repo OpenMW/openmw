@@ -1031,7 +1031,7 @@ namespace MWSound
         return regionId;
     }
 
-    void SoundManager::updateAmbientSound()
+    void SoundManager::updateAmbientSounds()
     {
         MWBase::World* world = MWBase::Environment::get().getWorld();
         const MWWorld::ConstPtr player = world->getPlayerPtr();
@@ -1067,6 +1067,7 @@ namespace MWSound
         {
             for (const ESM4::Region::RegionSound& entry : region->mSounds)
             {
+                // TODO: Research how chances are applied here
                 if (entry.mChance > 0.f && isESM4SoundAllowed(entry.mSoundId) && isESM4SoundLooping(entry.mSoundId))
                     nextIds.push_back(entry.mSoundId);
             }
@@ -1228,6 +1229,10 @@ namespace MWSound
 
         updateMusic(duration);
 
+        MWBase::StateManager::State state = MWBase::Environment::get().getStateManager()->getState();
+        if (state != MWBase::StateManager::State_NoGame)
+            updateAmbientSounds();
+
         // Check if any sounds are finished playing, and trash them
         SoundMap::iterator snditer = mActiveSounds.begin();
         while (snditer != mActiveSounds.end())
@@ -1364,8 +1369,6 @@ namespace MWSound
                 streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
         }
 
-        if (state != MWBase::StateManager::State_NoGame)
-            updateAmbientSound();
         updateSounds(duration);
         if (state != MWBase::StateManager::State_NoGame)
         {
