@@ -1,5 +1,6 @@
 local testing = require('testing_util')
 local matchers = require('matchers')
+local core = require('openmw.core')
 local menu = require('openmw.menu')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
@@ -119,6 +120,19 @@ testing.registerMenuTest('save and load', function()
 
     menu.deleteGame(' - 1', 'save_and_load.omwsave')
     testing.expectThat(menu.getAllSaves(), matchers.equalTo({}))
+end)
+
+testing.registerMenuTest('weather pointers remain valid in a new game', function()
+    menu.newGame({ bypass = true });
+    coroutine.yield()
+    local record = core.weather.records[1]
+    local name = record.name
+    local string = tostring(record)
+    coroutine.yield()
+    menu.newGame({ bypass = true })
+    coroutine.yield()
+    testing.expectEqual(record.name, name)
+    testing.expectEqual(tostring(record), string)
 end)
 
 testing.registerMenuTest('load while teleporting', function()

@@ -612,13 +612,21 @@ namespace MWWorld
     {
         if (mInitial.empty())
         {
-            for (const Weather* weather : mShared)
-                mInitial.push_back(*weather);
+            // store initial state
+            mInitial.reserve(mShared.size());
+            for (Weather* weather : mShared)
+                mInitial.push_back(std::move(*weather));
+            mShared.clear();
+            mStatic.clear();
+            for (const Weather& weather : mInitial)
+                insertStatic(weather);
         }
-        mShared.clear();
-        mStatic.clear();
-        for (const Weather& weather : mInitial)
-            insertStatic(weather);
+        else
+        {
+            // restore initial state without invalidating pointers
+            for (const Weather& weather : mInitial)
+                mStatic[weather.mId] = weather;
+        }
     }
 
     const Weather* WeatherStore::search(ESM::RefId id) const
