@@ -1,31 +1,5 @@
 #include "dynamicrecords.hpp"
 
-#include <components/esm3/loadacti.hpp>
-#include <components/esm3/loadalch.hpp>
-#include <components/esm3/loadappa.hpp>
-#include <components/esm3/loadarmo.hpp>
-#include <components/esm3/loadbook.hpp>
-#include <components/esm3/loadclas.hpp>
-#include <components/esm3/loadclot.hpp>
-#include <components/esm3/loadcont.hpp>
-#include <components/esm3/loadcrea.hpp>
-#include <components/esm3/loaddoor.hpp>
-#include <components/esm3/loadench.hpp>
-#include <components/esm3/loadingr.hpp>
-#include <components/esm3/loadlevlist.hpp>
-#include <components/esm3/loadligh.hpp>
-#include <components/esm3/loadlock.hpp>
-#include <components/esm3/loadmisc.hpp>
-#include <components/esm3/loadnpc.hpp>
-#include <components/esm3/loadprob.hpp>
-#include <components/esm3/loadrepa.hpp>
-#include <components/esm3/loadspel.hpp>
-#include <components/esm3/loadstat.hpp>
-#include <components/esm3/loadweap.hpp>
-
-#include "../mwbase/environment.hpp"
-#include "../mwworld/esmstore.hpp"
-
 namespace MWLua
 {
     namespace
@@ -93,28 +67,16 @@ namespace MWLua
             lua_pushcfunction(state, expiredRecordToString);
             lua_setfield(state, -2, "__tostring");
         }
-
-        template <class T>
-        bool isDynamic(const T& record)
-        {
-            const MWWorld::Store<T>& store = MWBase::Environment::get().getESMStore()->get<T>();
-            // A dynamic record can override a static one with the same id; the static one stays valid.
-            return store.isDynamic(record.mId) && store.search(record.mId) == &record;
-        }
     }
 
-    template <class T>
-    int pushRecord(lua_State* state, const T* record)
+    void expireWhenGameEnds(lua_State* state, int recordIndex)
     {
-        sol::stack::push<sol::detail::as_pointer_tag<const T>>(state, record);
-        if (record == nullptr || !isDynamic(*record))
-            return 1;
+        lua_pushvalue(state, recordIndex);
         pushRegistryTableOrCreate(state, sDynamicRecordsKey, pushNewWeakKeyedTable);
-        lua_pushvalue(state, -2);
+        lua_insert(state, -2);
         lua_pushboolean(state, 1);
         lua_rawset(state, -3);
         lua_pop(state, 1);
-        return 1;
     }
 
     void expireDynamicRecords(lua_State* state)
@@ -141,28 +103,4 @@ namespace MWLua
         lua_pushnil(state);
         lua_rawset(state, LUA_REGISTRYINDEX);
     }
-
-    template int pushRecord(lua_State*, const ESM::Activator*);
-    template int pushRecord(lua_State*, const ESM::Apparatus*);
-    template int pushRecord(lua_State*, const ESM::Armor*);
-    template int pushRecord(lua_State*, const ESM::Book*);
-    template int pushRecord(lua_State*, const ESM::Class*);
-    template int pushRecord(lua_State*, const ESM::Clothing*);
-    template int pushRecord(lua_State*, const ESM::Container*);
-    template int pushRecord(lua_State*, const ESM::Creature*);
-    template int pushRecord(lua_State*, const ESM::CreatureLevList*);
-    template int pushRecord(lua_State*, const ESM::Door*);
-    template int pushRecord(lua_State*, const ESM::Enchantment*);
-    template int pushRecord(lua_State*, const ESM::Ingredient*);
-    template int pushRecord(lua_State*, const ESM::ItemLevList*);
-    template int pushRecord(lua_State*, const ESM::Light*);
-    template int pushRecord(lua_State*, const ESM::Lockpick*);
-    template int pushRecord(lua_State*, const ESM::Miscellaneous*);
-    template int pushRecord(lua_State*, const ESM::NPC*);
-    template int pushRecord(lua_State*, const ESM::Potion*);
-    template int pushRecord(lua_State*, const ESM::Probe*);
-    template int pushRecord(lua_State*, const ESM::Repair*);
-    template int pushRecord(lua_State*, const ESM::Spell*);
-    template int pushRecord(lua_State*, const ESM::Static*);
-    template int pushRecord(lua_State*, const ESM::Weapon*);
 }
