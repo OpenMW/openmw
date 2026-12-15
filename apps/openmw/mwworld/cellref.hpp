@@ -146,8 +146,7 @@ namespace MWWorld
         // even if it has an Owner field.
         // Used by bed rent scripts to allow the player to use the bed for the duration of the rent.
         ESM::RefId getGlobalVariable() const;
-
-        void resetGlobalVariable();
+        void setGlobalVariable(const ESM::RefId& globalVariable);
 
         // ID of creature trapped in this soul gem
         ESM::RefId getSoul() const

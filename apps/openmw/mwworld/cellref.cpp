@@ -245,15 +245,15 @@ namespace MWWorld
             mCellRef.mVariant);
     }
 
-    void CellRef::resetGlobalVariable()
+    void CellRef::setGlobalVariable(const ESM::RefId& globalVariable)
     {
-        if (!getGlobalVariable().empty())
+        if (globalVariable != getGlobalVariable())
         {
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
                            [&](ESM4::ActorCharacter& /*ref*/) {},
-                           [&](ESM::CellRef& ref) { ref.mGlobalVariable = ESM::RefId(); },
+                           [&](ESM::CellRef& ref) { ref.mGlobalVariable = globalVariable; },
                        },
                 mCellRef.mVariant);
         }

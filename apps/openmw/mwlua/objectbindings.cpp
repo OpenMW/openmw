@@ -1,6 +1,7 @@
 #include "objectbindings.hpp"
 
 #include <components/esm3/loadfact.hpp>
+#include <components/esm3/loadglob.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/shapes/box.hpp>
@@ -297,13 +298,30 @@ namespace MWLua
             objectT["isValid"] = [](const ObjectT& o) { return !o.ptrOrEmpty().isEmpty(); };
             objectT["recordId"] = sol::readonly_property(
                 [](const ObjectT& o) -> std::string { return o.ptr().getCellRef().getRefId().serializeText(); });
-            objectT["globalVariable"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<std::string> {
+            auto getGlobalVariable = [](const ObjectT& o) -> sol::optional<std::string> {
                 ESM::RefId globalVariable = o.ptr().getCellRef().getGlobalVariable();
                 if (globalVariable.empty())
                     return sol::nullopt;
                 else
                     return globalVariable.serializeText();
-            });
+            };
+            auto setGlobalVariable = [](const ObjectT& o, const sol::object& value) {
+                if (std::is_same_v<ObjectT, LObject> && !o.isSelfObject())
+                    throw std::runtime_error("Local scripts can set a global variable only on self");
+                const MWWorld::Ptr& ptr = o.ptr();
+
+                if (value == sol::nil)
+                {
+                    ptr.getCellRef().setGlobalVariable(ESM::RefId());
+                    return;
+                }
+                ESM::RefId globalVariable = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(value));
+                const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+                if (!store.get<ESM::Global>().search(globalVariable))
+                    throw std::runtime_error("Invalid global variable id");
+                ptr.getCellRef().setGlobalVariable(globalVariable);
+            };
+            objectT["globalVariable"] = sol::property(getGlobalVariable, setGlobalVariable);
             objectT["cell"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<Cell<ObjectT>> {
                 const MWWorld::Ptr& ptr = o.ptr();
                 MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
