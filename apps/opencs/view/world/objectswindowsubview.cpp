@@ -279,7 +279,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     mNavigation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     mNavigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     mNavigation->setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
-    navigationLayout->addWidget(mNavigation);
+    navigationLayout->addWidget(mNavigation, 1);
+    navigationLayout->addStretch();
 
     mPageStack = new QStackedWidget;
 
@@ -413,6 +414,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     table->selectionSizeUpdate();
 
     mPageStack->addWidget(page.mContainer);
+    table->installEventFilter(this);
 
     return page;
 }
@@ -500,6 +502,14 @@ bool CSVWorld::ObjectsWindowSubView::event(QEvent* event)
 
 bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 {
+    if (object == mNavigation && (event->type() == QEvent::Move || event->type() == QEvent::Show))
+        updateTableAlignment();
+    else if (event->type() == QEvent::Resize)
+    {
+        if (const Page* page = getCurrentPage(); page != nullptr && object == page->mTable)
+            updateTableAlignment();
+    }
+
     if (object == mNavigation && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange))
     {
         for (int i = 0; i < mNavigation->topLevelItemCount(); ++i)
@@ -545,12 +555,33 @@ void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current,
     Page& page = getPage(type);
     syncFilters(page);
     mPageStack->setCurrentWidget(page.mContainer);
+    updateTableAlignment();
 
     if (page.mBottomShown)
         page.mBottom->show();
 
     mStatus->setFullText(page.mStatus);
     updateBottomRow();
+}
+
+void CSVWorld::ObjectsWindowSubView::updateTableAlignment()
+{
+    const Page* page = getCurrentPage();
+    if (page == nullptr)
+        return;
+
+    // Reserve room opposite the ID filter so the tree and table start at the same height.
+    const int top = mNavigation->y();
+    if (mPageStack->contentsMargins().top() != top)
+        mPageStack->setContentsMargins(0, top, 0, 0);
+
+    // Follow the table's actual geometry rather than its container's pending resize.
+    const int tableHeight = page->mTable->height();
+    if (mNavigation->maximumHeight() != tableHeight)
+    {
+        mNavigation->setMaximumHeight(tableHeight);
+        mNavigationPanel->layout()->activate();
+    }
 }
 
 void CSVWorld::ObjectsWindowSubView::updateBottomRow()

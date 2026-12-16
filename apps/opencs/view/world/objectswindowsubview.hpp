@@ -92,6 +92,8 @@ namespace CSVWorld
 
         void selectType(CSMWorld::UniversalId::Type type);
 
+        void updateTableAlignment();
+
         void updateBottomRow();
         ///< Place the statistics and the record creator of the visible table in the bottom row.
 
