@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QCloseEvent>
+#include <QEvent>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -66,11 +67,14 @@ namespace
 namespace CSVDoc
 {
     static void updateSubViewSize(QMainWindow& view, QMainWindow& subViewsWindow, QScrollArea* scroll,
-        std::string_view scrollbarMode, WidthUpdate update, const QRect& screen, int manualMinimumWidth)
+        std::string_view scrollbarMode, WidthUpdate update, const QRect& screen, int manualMinimumWidth,
+        int startupWidth)
     {
         if (scrollbarMode == ScrollbarOnly)
         {
-            subViewsWindow.setMinimumWidth(manualMinimumWidth);
+            if (update == WidthUpdate::Recalculate)
+                subViewsWindow.setMinimumWidth(manualMinimumWidth);
+
             return;
         }
 
@@ -78,21 +82,17 @@ namespace CSVDoc
 
         if (scrollbarMode == GrowOnly)
         {
-            subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
+            view.setMinimumWidth(std::max(startupWidth, requiredWidth));
             return;
         }
 
         if (scrollbarMode == GrowThenScroll)
         {
             if (!scroll || update == WidthUpdate::Recalculate)
-            {
-                subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
                 return;
-            }
 
             const int currentVisibleAreaWidth = scroll->viewport()->width();
             const int currentViewWidth = view.width();
-            subViewsWindow.setMinimumWidth(std::max(requiredWidth, manualMinimumWidth));
 
             // When we increase a scroll area's width, we should also increase a main windows's width.
             // A new width can not be larger than a screen's width, and we should reserve a space for the outer frame.
@@ -119,7 +119,18 @@ namespace CSVDoc
 
 bool CSVDoc::View::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched != &mSubViewWindow || !mScroll)
+    if (watched != &mSubViewWindow)
+        return QMainWindow::eventFilter(watched, event);
+
+    if (event->type() == QEvent::LayoutRequest)
+    {
+        if (!mScroll)
+            updateWidth(false);
+        else if (mManualMinimumWidth != 0)
+            mSubViewWindow.setMinimumWidth(std::max(mManualMinimumWidth, mSubViewWindow.minimumSizeHint().width()));
+    }
+
+    if (!mScroll)
         return QMainWindow::eventFilter(watched, event);
 
     if (mSeparatorResize && (!mSeparatorResize->mResizeLeft || !mSeparatorResize->mResizeRight))
@@ -225,11 +236,10 @@ void CSVDoc::View::updateSeparatorResize(int position)
     const int dockWidth = resize.mResizeWindowWidth + widthChange;
     mManualExtraWidth = resize.mResizeStartExtraWidth + widthChange;
 
-    const bool scrollbarOnly = CSMPrefs::get()["Windows"]["mainwindow-scrollbar"].toString() == ScrollbarOnly;
     const int layoutMinimum = mSubViewWindow.minimumSizeHint().width();
 
     mManualMinimumWidth = mManualExtraWidth > 0 ? dockWidth : 0;
-    mSubViewWindow.setMinimumWidth(std::max(scrollbarOnly ? 0 : layoutMinimum, mManualMinimumWidth));
+    mSubViewWindow.setMinimumWidth(mManualMinimumWidth != 0 ? std::max(layoutMinimum, mManualMinimumWidth) : 0);
     mSubViewWindow.resize(
         std::max({ dockWidth, layoutMinimum, mScroll->viewport()->width() }), mSubViewWindow.height());
 
@@ -680,11 +690,11 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, int tot
 {
     CSMPrefs::Category& windows = CSMPrefs::State::get()["Windows"];
 
-    const int width = std::max(windows["default-width"].toInt(), 300);
+    mStartupWidth = std::max(windows["default-width"].toInt(), 300);
     const int height = std::max(windows["default-height"].toInt(), 300);
 
-    setMinimumSize(width, height);
-    resize(width, height);
+    setMinimumSize(mStartupWidth, height);
+    resize(mStartupWidth, height);
 
     // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
     // the window and makes it blink when the first 3D view (e.g. a preview) is added to it.
@@ -905,6 +915,7 @@ void CSVDoc::View::settingChanged(const CSMPrefs::Setting* setting)
         mSeparatorResize.reset();
         mManualMinimumWidth = 0;
         mManualExtraWidth = 0;
+        mSubViewWindow.setMinimumWidth(0);
         if (mode != GrowOnly)
         {
             if (!mScroll)
@@ -1290,13 +1301,17 @@ void CSVDoc::View::updateWidth(bool grow)
     const bool releaseManualWidth = !grow && mManualMinimumWidth != 0;
     if (!grow)
     {
+        if (releaseManualWidth)
+            mSubViewWindow.setMinimumWidth(0);
+
         mManualMinimumWidth = 0;
         mManualExtraWidth = 0;
         mSeparatorResize.reset();
     }
 
     auto updateMode = grow ? WidthUpdate::Grow : WidthUpdate::Recalculate;
-    updateSubViewSize(*this, mSubViewWindow, mScroll, scrollbarMode, updateMode, screen, mManualMinimumWidth);
+    updateSubViewSize(
+        *this, mSubViewWindow, mScroll, scrollbarMode, updateMode, screen, mManualMinimumWidth, mStartupWidth);
     if (releaseManualWidth && mScroll)
     {
         const auto width = std::max(mScroll->viewport()->width(), mSubViewWindow.minimumSizeHint().width());
@@ -1308,8 +1323,10 @@ void CSVDoc::View::createScrollArea()
 {
     mScroll = new QScrollArea(this);
     mScroll->setWidgetResizable(true);
+    // Let the scroll area follow the dock layout's minimum as its contents change.
     mScroll->setWidget(&mSubViewWindow);
     setCentralWidget(mScroll);
+    setMinimumWidth(mStartupWidth);
 }
 
 void CSVDoc::View::onRequestFocus(const std::string& id)
