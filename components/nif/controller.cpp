@@ -800,7 +800,7 @@ namespace Nif
         nif->read(mWeight);
         nif->read(mNormalizedWeight);
         if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 110))
-            mPriority = int32_t{ nif->get<int8_t>() };
+            mPriority = nif->get<uint8_t>();
         else
             nif->read(mPriority);
         nif->read(mEaseSpinner);
