@@ -52,6 +52,35 @@ namespace
 
     constexpr int sTypeRole = Qt::UserRole;
 
+    class ObjectsSplitter final : public QSplitter
+    {
+        const QWidget& mTablePanel;
+        int mNavigationWidth = 0;
+
+    public:
+        explicit ObjectsSplitter(const QWidget& tablePanel)
+            : QSplitter(Qt::Horizontal)
+            , mTablePanel(tablePanel)
+        {
+        }
+
+        void reserveNavigationWidth(int width)
+        {
+            mNavigationWidth = width;
+            updateGeometry();
+        }
+
+        QSize minimumSizeHint() const override
+        {
+            // Reserve room to reopen the tree without limiting the divider's travel.
+            QSize size = QSplitter::minimumSizeHint();
+            auto tableWidth = mTablePanel.minimumSizeHint().width();
+            const int width = mNavigationWidth + handleWidth() + tableWidth + 2 * frameWidth();
+            size.setWidth(std::max(size.width(), width));
+            return size;
+        }
+    };
+
     struct NavigationEntry
     {
         const char* mLabel;
@@ -295,7 +324,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
 
     mPageStack = new QStackedWidget;
 
-    mSplitter = new QSplitter(Qt::Horizontal);
+    auto* splitter = new ObjectsSplitter(*mPageStack);
+    mSplitter = splitter;
     mSplitter->addWidget(mNavigationPanel);
     mSplitter->addWidget(mPageStack);
     mSplitter->setStretchFactor(0, 0);
@@ -338,6 +368,7 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
         + mNavigation->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, mNavigation);
     const int navigationWidth = std::max(treeWidth, mNavigationPanel->minimumSizeHint().width());
     mNavigationPanel->setMaximumWidth(navigationWidth);
+    splitter->reserveNavigationWidth(navigationWidth);
     const int tableWidth = allPage.mTable->horizontalHeader()->length();
     mSplitter->setSizes({ navigationWidth, tableWidth });
 
