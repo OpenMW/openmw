@@ -680,9 +680,10 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, int tot
 {
     CSMPrefs::Category& windows = CSMPrefs::State::get()["Windows"];
 
-    int width = std::max(windows["default-width"].toInt(), 300);
-    int height = std::max(windows["default-height"].toInt(), 300);
+    const int width = std::max(windows["default-width"].toInt(), 300);
+    const int height = std::max(windows["default-height"].toInt(), 300);
 
+    setMinimumSize(width, height);
     resize(width, height);
 
     // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
