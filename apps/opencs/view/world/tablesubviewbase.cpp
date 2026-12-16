@@ -44,12 +44,13 @@ void CSVWorld::WholeRowTableContainer::resizeEvent(QResizeEvent* event)
 CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
 {
-    int spacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
-    if (spacing < 0)
-        spacing = 6;
+    mToolbarSpacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
+    if (mToolbarSpacing < 0)
+        mToolbarSpacing = 6;
+
     mLayout = new QVBoxLayout;
-    mLayout->setSpacing(spacing);
-    mLayout->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin), std::max(0, spacing - 1),
+    mLayout->setSpacing(0);
+    mLayout->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin), std::max(0, mToolbarSpacing - 1),
         style()->pixelMetric(QStyle::PM_LayoutRightMargin), style()->pixelMetric(QStyle::PM_LayoutBottomMargin));
 
     mFilterBox = new CSVFilter::FilterBox(document.getData(), this);
@@ -96,6 +97,11 @@ const QList<QAction*>& CSVWorld::TableSubViewBase::getSettingsActions() const
 QVBoxLayout* CSVWorld::TableSubViewBase::getLayout()
 {
     return mLayout;
+}
+
+int CSVWorld::TableSubViewBase::getToolbarSpacing() const
+{
+    return mToolbarSpacing;
 }
 
 void CSVWorld::TableSubViewBase::setPreferredWidth(int width)

@@ -17,6 +17,7 @@ CSVWorld::TableSubView::TableSubView(
     mBottom = new TableBottomBox(creatorFactory, document, id, this);
     mTable = new Table(id, mBottom->canCreateAndDelete(), sorting, document);
     layout->addWidget(new TableToolbar(*mTable, getSettingsActions(), this));
+    layout->addSpacing(getToolbarSpacing());
     layout->addWidget(new WholeRowTableContainer(mTable, this), 2);
     int sectionSize = mTable->verticalHeader()->defaultSectionSize();
     getFilterBox()->setFixedHeight(sectionSize);

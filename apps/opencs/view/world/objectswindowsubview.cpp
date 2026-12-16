@@ -285,8 +285,6 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     , mShowStatusBar(false)
     , mStatusBar(nullptr)
 {
-    const int layoutSpacing = getLayout()->spacing();
-
     // Navigation panel
     mNavigationPanel = new QWidget;
     QVBoxLayout* navigationLayout = new QVBoxLayout(mNavigationPanel);
@@ -308,7 +306,7 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     const int bottomPadding = verticalPadding - topPadding;
     idFilterLayout->addWidget(idFilterLabel);
     idFilterLayout->addWidget(mIdFilter);
-    idFilterLayout->setContentsMargins(0, topPadding, 0, layoutSpacing + bottomPadding);
+    idFilterLayout->setContentsMargins(0, topPadding, 0, getToolbarSpacing() + bottomPadding);
     navigationLayout->addLayout(idFilterLayout);
 
     mNavigation = new WholeRowNavigationTree;
@@ -435,7 +433,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     page.mWidget = new QWidget(mPageStack);
     QVBoxLayout* pageLayout = new QVBoxLayout(page.mWidget);
     pageLayout->setContentsMargins(0, 0, 0, 0);
-    pageLayout->setSpacing(getLayout()->spacing());
+    pageLayout->setSpacing(getToolbarSpacing());
     pageLayout->addWidget(new TableToolbar(*page.mTable, getSettingsActions(), page.mWidget));
     pageLayout->addWidget(new WholeRowTableContainer(page.mTable, page.mWidget), 1);
 

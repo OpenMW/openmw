@@ -57,6 +57,7 @@ namespace CSVWorld
         QList<QAction*> mSettingsActions;
         CSVDoc::SizeHintWidget* mWidget;
         QVBoxLayout* mLayout;
+        int mToolbarSpacing;
 
     protected:
         TableSubViewBase(const CSMWorld::UniversalId& id, CSMDoc::Document& document);
@@ -66,6 +67,8 @@ namespace CSVWorld
         const QList<QAction*>& getSettingsActions() const;
 
         QVBoxLayout* getLayout();
+
+        int getToolbarSpacing() const;
 
         void setPreferredWidth(int width);
         ///< Prefer the given width and the height of the screen.
