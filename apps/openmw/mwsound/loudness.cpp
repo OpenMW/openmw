@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 
 namespace MWSound
@@ -16,7 +17,9 @@ namespace MWSound
         T readSample(const std::deque<char>& queue, std::size_t offset)
         {
             std::array<char, sizeof(T)> bytes;
-            std::copy_n(queue.begin() + static_cast<std::ptrdiff_t>(offset), bytes.size(), bytes.begin());
+            auto it = queue.cbegin();
+            std::advance(it, offset);
+            std::copy_n(it, bytes.size(), bytes.begin());
             return std::bit_cast<T>(bytes);
         }
     }
