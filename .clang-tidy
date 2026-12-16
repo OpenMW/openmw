@@ -8,6 +8,7 @@ Checks: >
   -clang-analyzer-cplusplus.NewDelete,
   -clang-analyzer-core.CallAndMessage,
   modernize-avoid-bind,
+  bugprone-signed-char-misuse,
   readability-identifier-naming
 WarningsAsErrors: '*'
 HeaderFilterRegex: '(apps|components)/'
