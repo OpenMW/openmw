@@ -5,16 +5,18 @@
 #include <map>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include <SDL_events.h>
 #include <osg/Quat>
 #include <osg/Vec3f>
 
-#include "../mwgui/mode.hpp"
+#include <components/esm3/refnum.hpp>
+#include <components/sdlutil/events.hpp>
+
 #include "../mwmechanics/attacktype.hpp"
 #include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwrender/animationpriority.hpp"
-#include <components/sdlutil/events.hpp>
 
 namespace MWWorld
 {
@@ -35,6 +37,7 @@ namespace ESM
     struct LuaScripts;
     struct DialInfo;
     struct Dialogue;
+    struct IndexedENAMstruct;
 }
 
 namespace LuaUtil
@@ -94,8 +97,8 @@ namespace MWBase
         virtual void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) = 0;
         virtual void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, int useType, float scale) = 0;
         virtual void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
-            const MWWorld::Ptr& ammo, int attackType, float attackStrength, float damage, bool isHealth,
-            const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType)
+            const MWWorld::Ptr& ammo, int attackType, float attackStrength, float attackWindUp, float damage,
+            bool isHealth, const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType)
             = 0;
         virtual void exteriorCreated(MWWorld::CellStore& cell) = 0;
         virtual void actorDied(const MWWorld::Ptr& actor) = 0;
@@ -107,7 +110,13 @@ namespace MWBase
         virtual void uiModeChanged(const MWWorld::Ptr& arg) = 0;
         virtual void viewportResized(int width, int height) = 0;
         virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
-
+        virtual void applyMagicEffects(ESM::RefId id, const MWWorld::Ptr& caster, ESM::RefNum item,
+            const MWWorld::Ptr& target, const std::vector<ESM::IndexedENAMstruct>& effects, bool ignoreReflect,
+            bool ignoreSpellAbsorption, bool stackable, bool isReflect)
+            = 0;
+        virtual void magicProjectileHit(ESM::RefId spellId, const MWWorld::Ptr& caster, ESM::RefNum item,
+            const MWWorld::Ptr& victim, const osg::Vec3f& position, const osg::Vec3f& normal)
+            = 0;
         // TODO: notify LuaManager about other events
         // virtual void objectOnHit(const MWWorld::Ptr &ptr, float damage, bool ishealth, const MWWorld::Ptr &object,
         //                          const MWWorld::Ptr &attacker, const osg::Vec3f &hitPosition, bool successful,

@@ -37,8 +37,12 @@ namespace CSVRender
         const CSMWorld::Data& mData;
         std::array<float, ESM::Land::LAND_SIZE * ESM::Land::LAND_SIZE> mAlteredHeight;
 
-        osg::ref_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellLocation) override;
+        std::shared_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellLocation) override;
         const VFS::Path::Normalized* getLandTexture(std::uint16_t index, int plugin) override;
+
+        const ESM4::LandTexture* getEsm4LandTexture(ESM::RefId ltexId) const override;
+        const ESM4::TextureSet* getEsm4TextureSet(ESM::RefId txstId) const override;
+        Bgsm::MaterialFilePtr getEsm4Material(VFS::Path::NormalizedView path) const override;
 
         void getBounds(float& minX, float& maxX, float& minY, float& maxY, ESM::RefId worldspace) override;
 

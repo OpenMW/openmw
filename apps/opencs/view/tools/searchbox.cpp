@@ -39,7 +39,9 @@ void CSVTools::SearchBox::updateSearchButtons()
 
     mText.setStyleSheet(style);
     mSearch.setEnabled(canSearch);
-    mReplace.setEnabled(mAllowReplace && mSearchResultCount > 0);
+
+    bool typeAllowsReplace = type == CSMTools::Search::Type_Text || type == CSMTools::Search::Type_TextRegEx;
+    mReplace.setEnabled(mAllowReplace && mSearchResultCount > 0 && typeAllowsReplace);
 }
 
 CSVTools::SearchBox::SearchBox(QWidget* parent)
@@ -55,8 +57,8 @@ CSVTools::SearchBox::SearchBox(QWidget* parent)
         = CSMWorld::Columns::getEnums(CSMWorld::Columns::ColumnId_Modification);
     states.resize(states.size() - 1); // ignore erased state
 
-    for (std::vector<std::pair<int, std::string>>::const_iterator iter(states.begin()); iter != states.end(); ++iter)
-        mRecordState.addItem(QString::fromUtf8(iter->second.c_str()));
+    for (const auto& [_, stateId] : states)
+        mRecordState.addItem(QString::fromUtf8(stateId.c_str()));
 
     mMode.addItem(tr("Text"));
     mMode.addItem(tr("Text (RegEx)"));

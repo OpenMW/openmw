@@ -36,14 +36,10 @@ void CSVWorld::TableBottomBox::updateSize()
 
 void CSVWorld::TableBottomBox::updateStatus()
 {
-    if (mShowStatusBar)
-    {
-        if (!mStatusMessage.isEmpty())
-        {
-            mStatus->setText(mStatusMessage);
-            return;
-        }
+    QString status = mStatusMessage;
 
+    if (status.isEmpty())
+    {
         static const char* sLabels[4] = { "record", "deleted", "touched", "selected" };
         static const char* sLabelsPlural[4] = { "records", "deleted", "touched", "selected" };
 
@@ -72,8 +68,13 @@ void CSVWorld::TableBottomBox::updateStatus()
             stream << "(" << mRow << ", " << mColumn << ")";
         }
 
-        mStatus->setText(QString::fromUtf8(stream.str().c_str()));
+        status = QString::fromUtf8(stream.str().c_str());
     }
+
+    if (mShowStatusBar)
+        mStatus->setText(status);
+
+    emit statusChanged(status);
 }
 
 void CSVWorld::TableBottomBox::extendedConfigRequest(
@@ -105,6 +106,7 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
     connect(mLayout, &QStackedLayout::currentChanged, this, &TableBottomBox::currentWidgetChanged);
 
     mStatus = new QLabel;
+    mStatus->setTextFormat(Qt::PlainText);
 
     mStatusBar = new QStatusBar(this);
 

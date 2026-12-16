@@ -12,6 +12,8 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/settings/settings.hpp>
 
+#include <glm/vec3.hpp>
+
 #include "../mwbase/soundmanager.hpp"
 
 #include "regionsoundselector.hpp"
@@ -30,6 +32,11 @@ namespace ESM
     struct Cell;
 }
 
+namespace ESM4
+{
+    struct AcousticSpace;
+}
+
 namespace MWWorld
 {
     class Cell;
@@ -42,6 +49,8 @@ namespace MWSound
     class SoundBase;
     class Sound;
     class Stream;
+    class HeadCache;
+    class WarmQueue;
 
     using SoundPtr = Misc::ObjectPtr<Sound>;
     using StreamPtr = Misc::ObjectPtr<Stream>;
@@ -49,6 +58,10 @@ namespace MWSound
     class SoundManager : public MWBase::SoundManager
     {
         const VFS::Manager* mVFS;
+
+        std::unique_ptr<HeadCache> mHeadCache;
+        std::unique_ptr<WarmQueue> mWarmQueue;
+        const MWWorld::Cell* mLastWarmedCell = nullptr;
 
         std::unique_ptr<SoundOutput> mOutput;
 
@@ -89,10 +102,10 @@ namespace MWSound
         MusicType mMusicType;
 
         bool mListenerUnderwater;
-        osg::Vec3f mListenerPos;
-        osg::Vec3f mListenerDir;
-        osg::Vec3f mListenerUp;
-        osg::Vec3f mListenerVel;
+        glm::vec3 mListenerPos;
+        glm::vec3 mListenerDir;
+        glm::vec3 mListenerUp;
+        glm::vec3 mListenerVel;
 
         int mPausedSoundTypes[BlockerType::MaxCount] = {};
 
@@ -110,6 +123,10 @@ namespace MWSound
 
         Sound* mCurrentRegionSound;
 
+        const ESM4::AcousticSpace* mCurrentAcousticSpace;
+        Sound* mCurrentAmbientSound;
+        ESM::FormId mCurrentAmbientSoundId;
+
         SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
 
         // returns a decoder to start streaming, or nullptr if the sound was not found
@@ -118,7 +135,7 @@ namespace MWSound
         SoundPtr getSoundRef();
         StreamPtr getStreamRef();
 
-        StreamPtr playVoice(DecoderPtr decoder, const osg::Vec3f& pos, bool playlocal);
+        StreamPtr playVoice(DecoderPtr decoder, const glm::vec3& pos, bool playlocal);
 
         void streamMusicFull(VFS::Path::NormalizedView filename);
         void advanceMusic(VFS::Path::NormalizedView filename, float fadeOut = 1.f);
@@ -134,6 +151,9 @@ namespace MWSound
 
         void updateSounds(float duration);
         void updateRegionSound(float duration);
+        void warmCellSounds();
+        void enqueueWarmSound(const ESM::RefId& soundId);
+        void updateAmbientSound();
         void updateWaterSound();
         void updateMusic(float duration);
 
@@ -153,6 +173,7 @@ namespace MWSound
 
     protected:
         DecoderPtr getDecoder();
+        DecoderPtr getStreamDecoder();
         friend class OpenALOutput;
 
         void stopSound(SoundBuffer* sfx, const MWWorld::ConstPtr& ptr);
@@ -161,6 +182,8 @@ namespace MWSound
     public:
         SoundManager(const VFS::Manager* vfs, bool useSound);
         ~SoundManager() override;
+
+        void warmStoreSounds();
 
         void processChangedSettings(const Settings::CategorySettingVector& settings) override;
 
@@ -236,8 +259,8 @@ namespace MWSound
         ///< Play_NoTrack is specified.
         ///< @param offset Number of seconds into the sound to start playback.
 
-        Sound* playSound3D(const osg::Vec3f& initialPos, const ESM::RefId& soundId, float volume, float pitch,
-            Type type, PlayMode mode, float offset = 0) override;
+        Sound* playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch, Type type,
+            PlayMode mode, float offset = 0) override;
         ///< Play a 3D sound at \a initialPos. If the sound should be moving, it must be updated using
         ///< Sound::setPosition.
         ///< @param offset Number of seconds into the sound to start playback.
@@ -264,6 +287,8 @@ namespace MWSound
         ///< @param soundId ID of the sound to fade out.
         ///< @param duration Time until volume reaches 0.
 
+        bool isESM4SoundLooping(const ESM::RefId& soundId) const override;
+
         bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const override;
         ///< Is the given sound currently playing on the given object?
 
@@ -282,11 +307,13 @@ namespace MWSound
         void update(float duration);
 
         void setListenerPosDir(
-            const osg::Vec3f& pos, const osg::Vec3f& dir, const osg::Vec3f& up, bool underwater) override;
+            const glm::vec3& pos, const glm::vec3& dir, const glm::vec3& up, bool underwater) override;
 
-        void setListenerVel(const osg::Vec3f& vel) override;
+        void setListenerVel(const glm::vec3& vel) override;
 
         void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) override;
+
+        void resetAcousticSpace() override { mCurrentAcousticSpace = nullptr; }
 
         void clear() override;
     };

@@ -3,6 +3,7 @@ local util = require('openmw.util')
 local self = require('openmw.self')
 local core = require('openmw.core')
 local ambient = require('openmw.ambient')
+local auxUtil = require('openmw_aux.util')
 
 local MODE = ui._getAllUiModes()
 local WINDOW = ui._getAllWindowIds()
@@ -10,6 +11,7 @@ local WINDOW = ui._getAllWindowIds()
 local replacedWindows = {}
 local hiddenWindows = {}
 local modeStack = {}
+local lastWindows = {}  -- mode -> last options.windows, re-applied when the mode is re-entered
 
 local modePause = {}
 for _, mode in pairs(MODE) do
@@ -57,9 +59,17 @@ local function updateHidden(mode, options)
     end
 end
 
+local function copyVisibleWindows(opts)
+    if not opts then return nil end
+    local windows = opts.windows
+    if not windows then return nil end
+    return auxUtil.shallowCopy(windows)
+end
+
 local function setMode(mode, options)
     local function impl()
         updateHidden(mode, options)
+        lastWindows[mode] = copyVisibleWindows(options)
         ui._setUiModeStack({mode}, options and options.target)
     end
     if mode then
@@ -74,6 +84,7 @@ end
 local function addMode(mode, options)
     local function impl()
         updateHidden(mode, options)
+        lastWindows[mode] = copyVisibleWindows(options)
         ui._setUiModeStack(modeStack, options and options.target)
     end
     modeStack[#modeStack + 1] = mode
@@ -99,10 +110,20 @@ local function removeMode(mode)
 end
 
 local oldMode = nil
-local function onUiModeChanged(changedByLua, arg)
+local function onUiModeChanged(arg)
     local newStack = ui._getUiModeStack()
     for i = 1, math.max(#modeStack, #newStack) do
         modeStack[i] = newStack[i]
+    end
+    -- forget whitelists of modes that are no longer active
+    local active = {}
+    for _, m in pairs(modeStack) do
+        active[m] = true
+    end
+    for m in pairs(lastWindows) do
+        if not active[m] then
+            lastWindows[m] = nil
+        end
     end
     for w, state in pairs(replacedWindows) do
         if state.visible then
@@ -112,9 +133,8 @@ local function onUiModeChanged(changedByLua, arg)
     end
     local mode = newStack[#newStack]
     if mode then
-        if not changedByLua then
-            updateHidden(mode)
-        end
+        local remembered = lastWindows[mode]
+        updateHidden(mode, remembered and { windows = remembered } or nil)
         for _, w in pairs(ui._getAllowedWindows(mode)) do
             local state = replacedWindows[w]
             if state and not hiddenWindows[w] then

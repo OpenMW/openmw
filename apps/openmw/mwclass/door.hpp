@@ -32,7 +32,7 @@ namespace MWClass
         bool useAnim() const override;
 
         std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
-        ///< \return name or ID; can return an empty string.
+        ///< @return name or ID; can return an empty string.
 
         std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override;
         ///< Generate action for activation

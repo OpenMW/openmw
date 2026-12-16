@@ -10,9 +10,11 @@
 #include <osg/Math>
 
 #include <apps/opencs/model/world/cell.hpp>
+#include <components/esm/attr.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loaddial.hpp>
+#include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadinfo.hpp>
 #include <components/esm3/loadltex.hpp>
 #include <components/esm3/loadrace.hpp>
@@ -31,6 +33,7 @@
 #include "info.hpp"
 #include "land.hpp"
 #include "record.hpp"
+#include "variantconversion.hpp"
 
 namespace CSMWorld
 {
@@ -191,7 +194,7 @@ namespace CSMWorld
             {
                 case ESM::VT_String:
 
-                    record2.mValue.setString(data.toString().toUtf8().constData());
+                    record2.mValue.setString(getString(data));
                     break;
 
                 case ESM::VT_Int:
@@ -233,7 +236,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mDescription = data.toString().toUtf8().constData();
+            record2.mDescription = getString(data);
 
             record.setModified(record2);
         }
@@ -296,13 +299,16 @@ namespace CSMWorld
         {
         }
 
-        QVariant get(const Record<ESXRecordT>& record) const override { return record.get().mData.mAttribute; }
+        QVariant get(const Record<ESXRecordT>& record) const override
+        {
+            return ESM::Attribute::refIdToIndex(record.get().mData.mAttribute);
+        }
 
         void set(Record<ESXRecordT>& record, const QVariant& data) override
         {
             ESXRecordT record2 = record.get();
 
-            record2.mData.mAttribute = data.toInt();
+            record2.mData.mAttribute = ESM::Attribute::indexToRefId(data.toInt());
 
             record.setModified(record2);
         }
@@ -327,7 +333,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mName = data.toString().toUtf8().constData();
+            record2.mName = getString(data);
 
             record.setModified(record2);
         }
@@ -352,7 +358,7 @@ namespace CSMWorld
         {
             CSMWorld::Cell record2 = record.get();
 
-            record2.mName = data.toString().toUtf8().constData();
+            record2.mName = getString(data);
 
             record.setModified(record2);
         }
@@ -371,13 +377,16 @@ namespace CSMWorld
         {
         }
 
-        QVariant get(const Record<ESXRecordT>& record) const override { return record.get().mData.mAttribute[mIndex]; }
+        QVariant get(const Record<ESXRecordT>& record) const override
+        {
+            return ESM::Attribute::refIdToIndex(record.get().mData.mAttribute[mIndex]);
+        }
 
         void set(Record<ESXRecordT>& record, const QVariant& data) override
         {
             ESXRecordT record2 = record.get();
 
-            record2.mData.mAttribute[mIndex] = data.toInt();
+            record2.mData.mAttribute[mIndex] = ESM::Attribute::indexToRefId(data.toInt());
 
             record.setModified(record2);
         }
@@ -403,8 +412,7 @@ namespace CSMWorld
 
         QVariant get(const Record<ESXRecordT>& record) const override
         {
-            return QString::fromStdString(
-                ESM::Skill::indexToRefId(record.get().mData.getSkill(mIndex, mMajor)).getRefIdString());
+            return QString::fromStdString(record.get().mData.getSkill(mIndex, mMajor).getRefIdString());
         }
 
         void set(Record<ESXRecordT>& record, const QVariant& data) override
@@ -413,7 +421,7 @@ namespace CSMWorld
             {
                 ESXRecordT record2 = record.get();
 
-                record2.mData.getSkill(mIndex, mMajor) = static_cast<int>(*index);
+                record2.mData.getSkill(mIndex, mMajor) = ESM::Skill::indexToRefId(static_cast<int>(*index));
 
                 record.setModified(record2);
             }
@@ -430,13 +438,13 @@ namespace CSMWorld
         {
         }
 
-        QVariant get(const Record<ESXRecordT>& record) const override { return record.get().mData.mIsPlayable != 0; }
+        QVariant get(const Record<ESXRecordT>& record) const override { return record.get().mData.mIsPlayable; }
 
         void set(Record<ESXRecordT>& record, const QVariant& data) override
         {
             ESXRecordT record2 = record.get();
 
-            record2.mData.mIsPlayable = data.toInt();
+            record2.mData.mIsPlayable = data.toBool();
 
             record.setModified(record2);
         }
@@ -452,13 +460,18 @@ namespace CSMWorld
         {
         }
 
-        QVariant get(const Record<ESXRecordT>& record) const override { return record.get().mData.mIsHidden != 0; }
+        QVariant get(const Record<ESXRecordT>& record) const override
+        {
+            return (record.get().mData.mFlags & ESM::Faction::Hidden) != 0;
+        }
 
         void set(Record<ESXRecordT>& record, const QVariant& data) override
         {
             ESXRecordT record2 = record.get();
-
-            record2.mData.mIsHidden = data.toInt();
+            if (data.toInt())
+                record2.mData.mFlags |= ESM::Faction::Hidden;
+            else
+                record2.mData.mFlags &= ~ESM::Faction::Hidden;
 
             record.setModified(record2);
         }
@@ -689,7 +702,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mSound = data.toString().toUtf8().constData();
+            record2.mSound = getString(data);
 
             record.setModified(record2);
         }
@@ -734,7 +747,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mSleepList = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mSleepList = getRefId(data);
 
             record.setModified(record2);
         }
@@ -759,7 +772,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mTexture = data.toString().toUtf8().constData();
+            record2.mTexture = getString(data);
 
             record.setModified(record2);
         }
@@ -835,7 +848,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mScriptText = data.toString().toUtf8().constData();
+            record2.mScriptText = getString(data);
 
             record.setModified(record2);
         }
@@ -860,7 +873,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mRegion = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mRegion = getRefId(data);
 
             record.setModified(record2);
         }
@@ -889,7 +902,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mCell = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mCell = getRefId(data);
 
             record.setModified(record2);
         }
@@ -916,7 +929,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mOriginalCell = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mOriginalCell = getRefId(data);
 
             record.setModified(record2);
         }
@@ -943,7 +956,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mRefID = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mRefID = getRefId(data);
 
             record.setModified(record2);
         }
@@ -988,7 +1001,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mOwner = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mOwner = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1013,7 +1026,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mSoul = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mSoul = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1038,7 +1051,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mFaction = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mFaction = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1167,7 +1180,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mDestCell = data.toString().toUtf8().constData();
+            record2.mDestCell = getString(data);
 
             record.setModified(record2);
         }
@@ -1241,7 +1254,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mKey = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mKey = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1266,7 +1279,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mTrap = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mTrap = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1291,7 +1304,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mFilter = data.toString().toUtf8().constData();
+            record2.mFilter = getString(data);
 
             record.setModified(record2);
         }
@@ -1442,7 +1455,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mResponse = data.toString().toUtf8().constData();
+            record2.mResponse = getString(data);
 
             record.setModified(record2);
         }
@@ -1488,7 +1501,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mTopicId = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mTopicId = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1515,7 +1528,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mActor = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mActor = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1540,7 +1553,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mRace = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mRace = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1565,7 +1578,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mClass = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mClass = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1590,7 +1603,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mPcFaction = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mPcFaction = getRefId(data);
 
             record.setModified(record2);
         }
@@ -1615,7 +1628,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mResponse = data.toString().toUtf8().constData();
+            record2.mResponse = getString(data);
 
             record.setModified(record2);
         }
@@ -1831,7 +1844,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mModel = data.toString().toUtf8().constData();
+            record2.mModel = getString(data);
 
             record.setModified(record2);
         }
@@ -1928,7 +1941,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mGlobalVariable = data.toString().toUtf8().constData();
+            record2.mGlobalVariable = getString(data);
 
             record.setModified(record2);
         }
@@ -2007,7 +2020,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mSound = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mSound = getRefId(data);
 
             record.setModified(record2);
         }
@@ -2032,7 +2045,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mCreature = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            record2.mCreature = getRefId(data);
 
             record.setModified(record2);
         }
@@ -2219,7 +2232,7 @@ namespace CSMWorld
             if (!id)
                 throw std::logic_error("Unsupported column ID");
 
-            *id = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            *id = getRefId(data);
 
             record.setModified(record2);
         }
@@ -2288,7 +2301,7 @@ namespace CSMWorld
             if (!id)
                 throw std::logic_error("Unsupported column ID");
 
-            *id = ESM::RefId::stringRefId(data.toString().toUtf8().constData());
+            *id = getRefId(data);
 
             record.setModified(record2);
         }
@@ -2326,7 +2339,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mAuthor = data.toString().toUtf8().constData();
+            record2.mAuthor = getString(data);
 
             record.setModified(record2);
         }
@@ -2351,7 +2364,7 @@ namespace CSMWorld
         {
             ESXRecordT record2 = record.get();
 
-            record2.mDescription = data.toString().toUtf8().constData();
+            record2.mDescription = getString(data);
 
             record.setModified(record2);
         }

@@ -3,9 +3,12 @@
 
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <QVariant>
+
+#include "universalid.hpp"
 
 namespace CSMWorld
 {
@@ -25,7 +28,8 @@ namespace CSMWorld
         {
             Role_Flags = Qt::UserRole,
             Role_Display = Qt::UserRole + 1,
-            Role_ColumnId = Qt::UserRole + 2
+            Role_ColumnId = Qt::UserRole + 2,
+            Role_RecordTypes = Qt::UserRole + 3
         };
 
         enum Flags
@@ -167,6 +171,9 @@ namespace CSMWorld
 
         virtual int getId() const;
 
+        virtual std::vector<UniversalId::Type> getRecordTypes() const;
+        ///< Record types which use this column, empty if all records use it.
+
         static bool isId(Display display);
 
         static bool isText(Display display);
@@ -184,6 +191,12 @@ namespace CSMWorld
         ~NestableColumn();
 
         void addColumn(CSMWorld::NestableColumn* column);
+
+        template <typename ColumnT, typename... Args>
+        void addColumn(Args&&... args)
+        {
+            addColumn(new ColumnT(std::forward<Args>(args)...));
+        }
 
         const ColumnBase& nestedColumn(int subColumn) const;
 

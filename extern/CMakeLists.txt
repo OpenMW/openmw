@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-
-set_directory_properties(PROPERTIES EXCLUDE_FROM_ALL on)
 set(CMAKE_CXX_CLANG_TIDY "")
+
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    add_compile_options(/w)
+else()
+    add_compile_options(-w)
+endif()
 
 if(NOT OPENMW_USE_SYSTEM_BULLET)
 
@@ -31,12 +35,12 @@ if(NOT OPENMW_USE_SYSTEM_BULLET)
         set(USE_MSVC_RUNTIME_LIBRARY_DLL ON CACHE BOOL "" FORCE)
     endif()
 
-    # May 7, 2021
     include(FetchContent)
     FetchContent_Declare(bullet
-        URL https://github.com/bulletphysics/bullet3/archive/refs/tags/3.17.tar.gz
-        URL_HASH SHA512=a5105bf5f1dd365a64a350755c7d2c97942f74897a18dcdb3651e6732fd55cc1030a096f5808cf50575281f05e3ac09aa50a48d271a47b94cd61f5167a72b7cc
+        URL https://github.com/bulletphysics/bullet3/archive/refs/tags/3.25.tar.gz
+        URL_HASH SHA512=7086e5fcf69635801bb311261173cb8d173b712ca1bd78be03df48fad884674e85512861190e45a1a62d5627aaad65cde08c175c44a3be9afa410d3dfd5358d4
         SOURCE_DIR fetched/bullet
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(bullet)
 
@@ -67,6 +71,7 @@ if(NOT OPENMW_USE_SYSTEM_MYGUI)
         URL https://github.com/MyGUI/mygui/archive/refs/tags/MyGUI3.4.3.zip
         URL_HASH SHA512=c804ef665e786076582367f171082cd2181fdbd214300ddcca4a4245c5a0f45e62e72778ee2d96ec46b393e22477dd729f9bb3006e6eecbf536674e34a057721
         SOURCE_DIR fetched/mygui
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(mygui)
 
@@ -108,31 +113,17 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
     endif()
     mark_as_advanced(DYNAMIC_OPENTHREADS DYNAMIC_OPENSCENEGRAPH)
 
-    if(WIN32)
-        # OSG here inherits C++17 language level because it doesn't specify its own.
-        #
-        # OSG's `using namespace std` interferes with Windows header files.
-        #
-        # See https://developercommunity.visualstudio.com/t/error-c2872-byte-ambiguous-symbol/93889
-        #
-        # An alternative way to work around this without changing the language level is:
-        #
-        # add_compile_definitions(_HAS_STD_BYTE=0)
-        #
-        # TODO: Put OSG into its own scope so that this does not leak into Recast below.
-        set(CMAKE_CXX_STANDARD 11)
-
-        if(MSVC)
-            set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
-        endif()
+    if(MSVC)
+        set(OSG_MSVC_VERSIONED_DLL OFF CACHE BOOL "")
     endif()
 
     # OSGoS branch 3.6
     include(FetchContent)
     FetchContent_Declare(osg
-        URL https://github.com/OpenMW/osg/archive/01cc2b585c8456a4ff843066b7e1a8715558289f.zip
-        URL_HASH SHA512=9b0a94c1c1d99c767f1857629d43c7a53bfcb74ef760993a121567831e168a1ebbfc10b0c67d7f2241c7b6c6dab2d0e6b876d9f17aca0fabe1a8c86b2279f956
+        URL https://github.com/OpenMW/osg/archive/e568aace1e62de021df9955c62429cbe55516fd3.zip
+        URL_HASH SHA512=d34ec0d4e09287d288f9b8d524604f44eecdcf41dc254ccf7566dfc8d387285c413864f72d0cadd722e0c251b5712691ccd84a1f5b74b632785380c14c059942
         SOURCE_DIR fetched/osg
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(osg)
 
@@ -164,6 +155,7 @@ if(NOT OPENMW_USE_SYSTEM_RECASTNAVIGATION)
         URL https://github.com/OpenMW/recastnavigation/archive/03259f3287ff8330f0d66fcd98d022edddffaa97.zip
         URL_HASH SHA512=63db2ac90904764d7f1466d3c95994ec51d777cddd870b70f8ef674c09ed166b3d16ffc4ac1d18d0eab865fda4bf51b6ea17049025b66a338d3cadd0f48dc712
         SOURCE_DIR fetched/recastnavigation
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(recastnavigation)
 endif()
@@ -174,6 +166,7 @@ if (NOT OPENMW_USE_SYSTEM_SQLITE3)
         URL https://www.sqlite.org/2023/sqlite-amalgamation-3410100.zip
         URL_HASH SHA512=7de291709e88fffc693cf24ac675950cfc35c1bf7631cfea95167105720a05cf37fb943c57c5c985db2eeaa57b31894b3c0df98a7bd2939b5746fc5a24b5ae87
         SOURCE_DIR fetched/sqlite3
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(sqlite3)
 
@@ -188,6 +181,17 @@ endif()
 
 add_subdirectory(smhasher)
 
+if(NOT OPENMW_USE_SYSTEM_GLM)
+    include(FetchContent)
+    FetchContent_Declare(glm
+        URL https://github.com/g-truc/glm/archive/refs/tags/1.0.1.tar.gz
+        URL_HASH SHA512=c6c6fa1ea7a7e97820e36ee042a78be248ae828c99c1b1111080d9bf334a5160c9993a70312351c92a867cd49907c95f9f357c8dfe2bc29946da6e83e27ba20c
+        SOURCE_DIR fetched/glm
+        SYSTEM EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(glm)
+endif()
+
 if (BUILD_BENCHMARKS AND NOT OPENMW_USE_SYSTEM_BENCHMARK)
 
     set(BENCHMARK_ENABLE_TESTING OFF)
@@ -200,6 +204,7 @@ if (BUILD_BENCHMARKS AND NOT OPENMW_USE_SYSTEM_BENCHMARK)
         URL https://github.com/google/benchmark/archive/refs/tags/v1.8.3.zip
         URL_HASH SHA512=d73587ad9c49338749e1d117a6f8c7ff9c603a91a2ffa91a7355c7df7dea82710b9a810d34ddfef20973ecdc77092ec10fb2b4e4cc8d2e7810cbed79617b3828
         SOURCE_DIR fetched/benchmark
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(benchmark)
 endif()
@@ -217,6 +222,7 @@ if (NOT OPENMW_USE_SYSTEM_YAML_CPP)
         URL https://github.com/jbeder/yaml-cpp/archive/c2680200486572baf8221ba052ef50b58ecd816e.zip
         URL_HASH SHA512=9eb328e37ff547e7f681d64e3a8f268a8a5645cb1c258106d1d9f959eec498dfc7c466690c56f210ad7d5fb95b806a30c87ccbb019cccf5c3c6135cfc3c13fe1
         SOURCE_DIR fetched/yaml-cpp
+        SYSTEM EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(yaml-cpp)
 
@@ -287,6 +293,7 @@ if ((BUILD_COMPONENTS_TESTS OR BUILD_OPENCS_TESTS OR BUILD_OPENMW_TESTS) AND NOT
         URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip
         URL_HASH SHA512=2712d6f6e7f38eb0c8d5ebba957588c70aff68ea433c7aa0b31bde8cacfbe47de908a6e5a99a021969da568f5075daa2c45fca602bbf56711d146d333b76562b
         SOURCE_DIR fetched/googletest
+        SYSTEM EXCLUDE_FROM_ALL
     )
     if (MSVC)
         set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)

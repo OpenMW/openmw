@@ -102,3 +102,14 @@ General
    Number of console history entries retrieved from the previous session.
    Older entries are discarded when the file exceeds this value.
    See :doc:`../paths` for the location of the history file.
+
+.. omw-setting::
+   :title: ignored data names
+   :type: string
+   :default: .git/, .vscode/, __MACOSX/, docs/, .git, .DS_Store, .gitkeep, README.txt, README.md, LICENSE.txt, LICENSE.md
+
+   Comma-separated list of file and directory names to skip in data directories.
+   Matching files are left out of the virtual file system, and the contents of matching directories are not read.
+   Names are case-insensitive. A name with a trailing slash (e.g. ".git/") matches only directories; any other name matches only files.
+   A name with a path in it (e.g. "docs/images") matches nothing and is reported in the log.
+   Files packed in archives are not filtered.

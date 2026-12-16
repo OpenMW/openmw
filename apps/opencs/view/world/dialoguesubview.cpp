@@ -123,6 +123,7 @@ QWidget* CSVWorld::NotEditableSubDelegate::createEditor(
     QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
     QLabel* label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;
 }
@@ -465,7 +466,7 @@ void CSVWorld::EditWidget::createEditorContextMenu(
         && CSMWorld::TableMimeData::convertEnums(display) != CSMWorld::UniversalId::Type_None)
     {
         int idColumn = mTable->findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-        QString id = mTable->data(mTable->index(currentRow, idColumn)).toString();
+        QString id = mTable->getData(currentRow, idColumn).toString();
 
         IdContextMenu* menu = new IdContextMenu(editor, display);
         // Current ID is already opened, so no need to create Edit 'ID' action for it
@@ -559,7 +560,7 @@ void CSVWorld::EditWidget::remake(int row)
     mainLayout->addStretch(1);
 
     int blockedColumn = mTable->searchColumnIndex(CSMWorld::Columns::ColumnId_Blocked);
-    bool isBlocked = mTable->data(mTable->index(row, blockedColumn)).toInt();
+    bool isBlocked = mTable->getData(row, blockedColumn).toInt();
 
     int unlocked = 0;
     int locked = 0;
@@ -571,8 +572,7 @@ void CSVWorld::EditWidget::remake(int row)
 
         if (flags & CSMWorld::ColumnBase::Flag_Dialogue)
         {
-            CSMWorld::ColumnBase::Display display = static_cast<CSMWorld::ColumnBase::Display>(
-                mTable->headerData(i, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
+            CSMWorld::ColumnBase::Display display = mTable->getColumnDisplay(i);
 
             if (mTable->hasChildren(mTable->index(row, i)) && !(flags & CSMWorld::ColumnBase::Flag_Dialogue_List))
             {
@@ -580,12 +580,7 @@ void CSVWorld::EditWidget::remake(int row)
                 mNestedModels.push_back(
                     new CSMWorld::NestedTableProxyModel(mTable->index(row, i), display, innerTable));
 
-                int idColumn = mTable->findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-                int typeColumn = mTable->findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
-
-                CSMWorld::UniversalId id = CSMWorld::UniversalId(
-                    static_cast<CSMWorld::UniversalId::Type>(mTable->data(mTable->index(row, typeColumn)).toInt()),
-                    mTable->data(mTable->index(row, idColumn)).toString().toUtf8().constData());
+                CSMWorld::UniversalId id = mTable->getUniversalId(row);
 
                 bool editable = true;
                 bool fixedRows = false;
@@ -608,7 +603,10 @@ void CSVWorld::EditWidget::remake(int row)
                         = new NestedTable(mDocument, id, mNestedModels.back(), this, editable, fixedRows);
                     table->resizeColumnsToContents();
                     if (isBlocked)
+                    {
                         table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+                        table->setEditLock(true);
+                    }
 
                     int rows = mTable->rowCount(mTable->index(row, i));
                     int rowHeight = (rows == 0) ? table->horizontalHeader()->height() : table->rowHeight(0);
@@ -800,7 +798,7 @@ void CSVWorld::SimpleDialogueSubView::setEditLock(bool locked)
     if (currentIndex.isValid())
     {
         CSMWorld::RecordBase::State state
-            = static_cast<CSMWorld::RecordBase::State>(mTable->data(mTable->index(currentIndex.row(), 1)).toInt());
+            = static_cast<CSMWorld::RecordBase::State>(mTable->getData(currentIndex.row(), 1).toInt());
 
         mEditWidget->setDisabled(state == CSMWorld::RecordBase::State_Deleted || locked);
 
@@ -816,7 +814,7 @@ void CSVWorld::SimpleDialogueSubView::dataChanged(const QModelIndex& index)
     if (currentIndex.isValid() && (index.parent().isValid() ? index.parent().row() : index.row()) == currentIndex.row())
     {
         CSMWorld::RecordBase::State state
-            = static_cast<CSMWorld::RecordBase::State>(mTable->data(mTable->index(currentIndex.row(), 1)).toInt());
+            = static_cast<CSMWorld::RecordBase::State>(mTable->getData(currentIndex.row(), 1).toInt());
 
         mEditWidget->setDisabled(state == CSMWorld::RecordBase::State_Deleted || mLocked);
 
@@ -958,21 +956,14 @@ void CSVWorld::DialogueSubView::viewRecord()
 
 void CSVWorld::DialogueSubView::switchToRow(int row)
 {
-    int idColumn = getTable().findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-    std::string id = getTable().data(getTable().index(row, idColumn)).toString().toUtf8().constData();
-
-    int typeColumn = getTable().findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
-    CSMWorld::UniversalId::Type type
-        = static_cast<CSMWorld::UniversalId::Type>(getTable().data(getTable().index(row, typeColumn)).toInt());
-
-    setUniversalId(CSMWorld::UniversalId(type, id));
+    setUniversalId(getTable().getUniversalId(row));
     updateCurrentId();
 
     getEditWidget().remake(row);
 
     int stateColumn = getTable().findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
     CSMWorld::RecordBase::State state
-        = static_cast<CSMWorld::RecordBase::State>(getTable().data(getTable().index(row, stateColumn)).toInt());
+        = static_cast<CSMWorld::RecordBase::State>(getTable().getData(row, stateColumn).toInt());
 
     getEditWidget().setDisabled(isLocked() || state == CSMWorld::RecordBase::State_Deleted);
 }

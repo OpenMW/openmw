@@ -78,8 +78,8 @@ namespace MWClass
 
         bool evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f& hitPosition) const override;
 
-        void hit(const MWWorld::Ptr& ptr, float attackStrength, int type, const MWWorld::Ptr& victim,
-            const osg::Vec3f& hitPosition, bool success) const override;
+        void hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp, int type,
+            const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const override;
 
         void onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
             const MWWorld::Ptr& attacker, bool successful,
@@ -89,6 +89,8 @@ namespace MWClass
             const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const override;
         ///< Get a list of models to preload that this object may use (directly or indirectly). default implementation:
         ///< list getModel().
+
+        std::string_view getWerewolfRefusalSoundId() const override { return "WolfNPC"; }
 
         std::unique_ptr<MWWorld::Action> activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const override;
         ///< Generate action for activation

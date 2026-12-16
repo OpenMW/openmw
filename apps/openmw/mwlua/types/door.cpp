@@ -131,20 +131,23 @@ namespace MWLua
                 world->activateDoor(ptr, MWWorld::DoorState::Closing);
         };
         door["isTeleport"] = [](const Object& o) { return doorPtr(o).getCellRef().getTeleport(); };
-        door["destPosition"]
-            = [](const Object& o) -> osg::Vec3f { return doorPtr(o).getCellRef().getDoorDest().asVec3(); };
+        door["destPosition"] = [](const Object& o) -> glm::vec3 {
+            return Misc::Convert::toGlm(doorPtr(o).getCellRef().getDoorDest().asVec3());
+        };
         door["destRotation"] = [](const Object& o) -> LuaUtil::TransformQ {
-            return { Misc::Convert::makeOsgQuat(doorPtr(o).getCellRef().getDoorDest().rot) };
+            return { Misc::Convert::makeGlmQuat(doorPtr(o).getCellRef().getDoorDest().rot) };
         };
         door["destCell"] = [](sol::this_state thisState, const Object& o) -> sol::object {
             const MWWorld::CellRef& cellRef = doorPtr(o).getCellRef();
             if (!cellRef.getTeleport())
                 return sol::nil;
-            MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
+            MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->findCell(cellRef.getDestCell());
+            if (cell == nullptr)
+                return sol::nil;
             if (o.isGObject())
-                return sol::make_object(thisState, GCell{ &cell });
+                return sol::make_object(thisState, GCell{ cell });
             else
-                return sol::make_object(thisState, LCell{ &cell });
+                return sol::make_object(thisState, LCell{ cell });
         };
 
         addRecordFunctionBinding<ESM::Door>(door, context);
@@ -155,20 +158,23 @@ namespace MWLua
     void addESM4DoorBindings(sol::table door, const Context& context)
     {
         door["isTeleport"] = [](const Object& o) { return door4Ptr(o).getCellRef().getTeleport(); };
-        door["destPosition"]
-            = [](const Object& o) -> osg::Vec3f { return door4Ptr(o).getCellRef().getDoorDest().asVec3(); };
+        door["destPosition"] = [](const Object& o) -> glm::vec3 {
+            return Misc::Convert::toGlm(door4Ptr(o).getCellRef().getDoorDest().asVec3());
+        };
         door["destRotation"] = [](const Object& o) -> LuaUtil::TransformQ {
-            return { Misc::Convert::makeOsgQuat(door4Ptr(o).getCellRef().getDoorDest().rot) };
+            return { Misc::Convert::makeGlmQuat(door4Ptr(o).getCellRef().getDoorDest().rot) };
         };
         door["destCell"] = [](sol::this_state lua, const Object& o) -> sol::object {
             const MWWorld::CellRef& cellRef = door4Ptr(o).getCellRef();
             if (!cellRef.getTeleport())
                 return sol::nil;
-            MWWorld::CellStore& cell = MWBase::Environment::get().getWorldModel()->getCell(cellRef.getDestCell());
+            MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->findCell(cellRef.getDestCell());
+            if (cell == nullptr)
+                return sol::nil;
             if (o.isGObject())
-                return sol::make_object(lua, GCell{ &cell });
+                return sol::make_object(lua, GCell{ cell });
             else
-                return sol::make_object(lua, LCell{ &cell });
+                return sol::make_object(lua, LCell{ cell });
         };
 
         addRecordFunctionBinding<ESM4::Door>(door, context, "ESM4Door");

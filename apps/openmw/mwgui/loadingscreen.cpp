@@ -1,6 +1,12 @@
 #include "loadingscreen.hpp"
 
+#include <algorithm>
 #include <array>
+#include <atomic>
+#include <format>
+#include <limits>
+#include <numeric>
+#include <string_view>
 
 #include <osgViewer/Viewer>
 
@@ -9,11 +15,14 @@
 #include <MyGUI_Gui.h>
 #include <MyGUI_ScrollBar.h>
 #include <MyGUI_TextBox.h>
+#include <MyGUI_TextIterator.h>
 #include <MyGUI_UString.h>
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/misc/strings/algorithm.hpp>
+#include <components/myguiplatform/myguirendermanager.hpp>
 #include <components/myguiplatform/myguitexture.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
@@ -50,8 +59,15 @@ namespace MWGui
         getWidget(mSplashImage, "Splash");
 
         mProgressBar->setScrollViewPage(1);
+        constexpr std::size_t smallestRangeWithTrack = 2;
+        mProgressBar->setScrollRange(smallestRangeWithTrack);
 
         findSplashScreens();
+        addFrameCopyCallbacks();
+
+        findTextBoxParts(mMainWidget);
+        if (!mLoadingText->isUserString("LoadingParts"))
+            mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -75,11 +91,93 @@ namespace MWGui
             Log(Debug::Warning) << "Warning: no splash screens found!";
     }
 
-    void LoadingScreen::setLabel(const std::string& label, bool important)
+    void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget)
+    {
+        MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
+        while (widgets.next())
+        {
+            MyGUI::Widget* current = widgets.current();
+            findTextBoxParts(current);
+
+            MyGUI::TextBox* textBox = current->castType<MyGUI::TextBox>(false);
+            if (textBox == nullptr || !textBox->isUserString("LoadingParts"))
+                continue;
+
+            std::vector<std::string_view> names;
+            Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
+
+            TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
+            for (std::string_view name : names)
+            {
+                if (const std::optional<TextPart> part = parseTextPart(name))
+                    textBoxParts.mParts.push_back(*part);
+                else if (!name.empty())
+                    Log(Debug::Warning) << "Unknown part '" << name << "' of the loading text";
+            }
+        }
+    }
+
+    std::optional<LoadingScreen::TextPart> LoadingScreen::parseTextPart(std::string_view name)
+    {
+        if (name == "Stage")
+            return TextPart::Stage;
+        if (name == "Label")
+            return TextPart::Label;
+        if (name == "Counter")
+            return TextPart::Counter;
+        if (name == "Item")
+            return TextPart::Item;
+        return std::nullopt;
+    }
+
+    void LoadingScreen::setLabel(std::string_view label, bool important)
     {
         mImportantLabel = important;
+        mLabel = label;
+        clearItems();
 
-        mLoadingText->setCaptionWithReplacing(label);
+        updateText();
+    }
+
+    std::string LoadingScreen::getText(const std::vector<TextPart>& parts) const
+    {
+        std::string text;
+        const auto append = [&](std::string_view partText) {
+            if (partText.empty())
+                return;
+            if (!text.empty())
+                text += ' ';
+            text += partText;
+        };
+
+        for (TextPart part : parts)
+        {
+            switch (part)
+            {
+                case TextPart::Stage:
+                    if (mStartedStages > 0)
+                        append(mStages[mStartedStages - 1].mLabel);
+                    break;
+                case TextPart::Label:
+                    append(mLabel);
+                    break;
+                case TextPart::Counter:
+                    if (mItemCount > 0)
+                        append(std::format("{}/{}", mStartedItems, mItemCount));
+                    break;
+                case TextPart::Item:
+                    append(MyGUI::TextIterator::toTagsString(mItemName).asUTF8());
+                    break;
+            }
+        }
+        return text;
+    }
+
+    void LoadingScreen::updateText()
+    {
+        for (const TextBoxParts& textBoxParts : mTextBoxParts)
+            textBoxParts.mTextBox->setCaptionWithReplacing(getText(textBoxParts.mParts));
+
         int padding = mLoadingBox->getWidth() - mLoadingText->getWidth();
         MyGUI::IntSize size(mLoadingText->getTextSize().width + padding, mLoadingBox->getHeight());
         size.width = std::max(300, size.width);
@@ -91,6 +189,12 @@ namespace MWGui
         else
             mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
                 mMainWidget->getHeight() - mLoadingBox->getHeight() - 8);
+    }
+
+    void LoadingScreen::clearItems()
+    {
+        mItemName.clear();
+        setItems(0, Loading::ItemBar::PerItem);
     }
 
     void LoadingScreen::setVisible(bool visible)
@@ -109,31 +213,48 @@ namespace MWGui
             return mTargetFrameRate;
     }
 
+    // The draw thread may still be drawing an older frame when a copy is requested, so the request is a frame number
     class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
     {
     public:
         CopyFramebufferToTextureCallback(osg::Texture2D* texture)
-            : mOneshot(true)
-            , mTexture(texture)
+            : mTexture(texture)
         {
         }
 
         void operator()(osg::RenderInfo& renderInfo) const override
         {
+            if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
+                return;
+
             const osg::Viewport* viewPort = renderInfo.getCurrentCamera()->getViewport();
             int w = static_cast<int>(viewPort->width());
             int h = static_cast<int>(viewPort->height());
             mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
-
-            mOneshot = false;
         }
 
-        void reset() { mOneshot = true; }
+        void request(unsigned int frame) { mFrame = frame; }
 
     private:
-        mutable bool mOneshot;
+        std::atomic<unsigned int> mFrame = std::numeric_limits<unsigned int>::max();
         osg::ref_ptr<osg::Texture2D> mTexture;
     };
+
+    void LoadingScreen::addFrameCopyCallbacks()
+    {
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D;
+        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        texture->setInternalFormat(GL_RGB);
+        texture->setResizeNonPowerOfTwoHint(false);
+        mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture);
+
+        osg::Camera* guiCamera = MyGUIPlatform::RenderManager::getInstance().getCamera();
+        mCopyBeforeGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPreDrawCallback(mCopyBeforeGui);
+        mCopyAfterGui = new CopyFramebufferToTextureCallback(texture);
+        guiCamera->addPostDrawCallback(mCopyAfterGui);
+    }
 
     class DontComputeBoundCallback : public osg::Node::ComputeBoundingSphereCallback
     {
@@ -183,7 +304,7 @@ namespace MWGui
             // we may still want to show the label if the caller requested it
             if (mImportantLabel)
             {
-                MWBase::Environment::get().getWindowManager()->messageBox(mLoadingText->getCaption());
+                MWBase::Environment::get().getWindowManager()->messageBox(mLabel);
                 mImportantLabel = false;
             }
         }
@@ -203,6 +324,8 @@ namespace MWGui
 
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Loading);
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_LoadingWallpaper);
+
+        setStages({});
     }
 
     void LoadingScreen::changeWallpaper()
@@ -223,34 +346,96 @@ namespace MWGui
 
     void LoadingScreen::setProgressRange(size_t range)
     {
-        mProgressBar->setScrollRange(range + 1);
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(0);
+        mProgressRange = range;
         mProgress = 0;
+        updateProgressBar();
     }
 
     void LoadingScreen::setProgress(size_t value)
     {
         // skip expensive update if there isn't enough visible progress
-        if (mProgressBar->getWidth() <= 0
-            || value - mProgress < mProgressBar->getScrollRange() / mProgressBar->getWidth())
+        if (mProgressBar->getWidth() <= 0 || value - mProgress < (mProgressRange + 1) / mProgressBar->getWidth())
             return;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(
-            static_cast<int>(value / (float)(mProgressBar->getScrollRange()) * mProgressBar->getLineSize()));
+        updateProgressBar();
         draw();
     }
 
     void LoadingScreen::increaseProgress(size_t increase)
     {
-        mProgressBar->setScrollPosition(0);
         size_t value = mProgress + increase;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setTrackSize(
-            static_cast<int>(value / (float)(mProgressBar->getScrollRange()) * mProgressBar->getLineSize()));
+        updateProgressBar();
+        draw();
+    }
+
+    float LoadingScreen::getBarFill() const
+    {
+        float fill = mProgress / static_cast<float>(mProgressRange + 1);
+
+        if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
+        {
+            const std::size_t itemIndex = std::min(mStartedItems, mItemCount) - 1;
+            fill = (itemIndex + fill) / mItemCount;
+        }
+
+        if (mStartedStages == 0)
+            return fill;
+
+        const auto addWeight = [](float weight, const Loading::Stage& stage) { return weight + stage.mWeight; };
+        const auto currentStage = mStages.begin() + (mStartedStages - 1);
+        const float finishedWeight = std::accumulate(mStages.begin(), currentStage, 0.f, addWeight);
+        const float totalWeight = std::accumulate(mStages.begin(), mStages.end(), 0.f, addWeight);
+        if (totalWeight <= 0.f)
+            return fill;
+
+        return (finishedWeight + currentStage->mWeight * fill) / totalWeight;
+    }
+
+    void LoadingScreen::updateProgressBar()
+    {
+        const int lineSize = mProgressBar->getLineSize();
+        const int largestVisibleTrack = lineSize - 1;
+        mProgressBar->setScrollPosition(0);
+        mProgressBar->setTrackSize(std::min(static_cast<int>(getBarFill() * lineSize), largestVisibleTrack));
+    }
+
+    void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages)
+    {
+        if (mNestedLoadingCount > 1)
+            return;
+
+        mStages = stages;
+        mStartedStages = 0;
+        clearItems();
+    }
+
+    void LoadingScreen::startStage()
+    {
+        if (mNestedLoadingCount > 1 || mStartedStages == mStages.size())
+            return;
+
+        ++mStartedStages;
+        setLabel({}, false);
+        setProgressRange(0);
+    }
+
+    void LoadingScreen::setItems(std::size_t count, Loading::ItemBar bar)
+    {
+        mItemCount = count;
+        mItemBar = bar;
+        mStartedItems = 0;
+    }
+
+    void LoadingScreen::startItem(std::string_view name, std::size_t range)
+    {
+        mItemName = name;
+        ++mStartedItems;
+
+        updateText();
+        setProgressRange(range);
         draw();
     }
 
@@ -269,7 +454,7 @@ namespace MWGui
         {
             // bump the delay by the current progress - i.e. if during the initial delay the loading
             // has almost finished, no point showing the loading screen now
-            diff -= mProgress / static_cast<float>(mProgressBar->getScrollRange()) * 100.f;
+            diff -= getBarFill() * 100.f;
         }
 
         if (!mShowWallpaper && diff < initialDelay * 1000)
@@ -277,34 +462,16 @@ namespace MWGui
         return true;
     }
 
-    void LoadingScreen::setupCopyFramebufferToTextureCallback()
+    void LoadingScreen::showFrameCopy()
     {
         // Copy the current framebuffer onto a texture and display that texture as the background image
         // Note, we could also set the camera to disable clearing and have the background image transparent,
         // but then we get shaking effects on buffer swaps.
 
-        if (!mTexture)
-        {
-            mTexture = new osg::Texture2D;
-            mTexture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
-            mTexture->setInternalFormat(GL_RGB);
-            mTexture->setResizeNonPowerOfTwoHint(false);
-        }
-
-        if (!mGuiTexture.get())
-        {
-            mGuiTexture = std::make_unique<MyGUIPlatform::OSGTexture>(mTexture);
-        }
-
-        if (!mCopyFramebufferToTextureCallback)
-        {
-            mCopyFramebufferToTextureCallback = new CopyFramebufferToTextureCallback(mTexture);
-        }
-
-        mViewer->getCamera()->removeInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mViewer->getCamera()->addInitialDrawCallback(mCopyFramebufferToTextureCallback);
-        mCopyFramebufferToTextureCallback->reset();
+        // The window may hold any of the previous frames, so a copy of the frame drawn right before this one is kept
+        const unsigned int frame = mViewer->getFrameStamp()->getFrameNumber();
+        if (mCopiedFrame != frame - 1)
+            mCopyBeforeGui->request(frame);
 
         mSplashImage->setBackgroundImage({});
         mSplashImage->setVisible(false);
@@ -313,6 +480,12 @@ namespace MWGui
         // The widget is Y-down, the RTT image is Y-up, so this UV is inverted
         mSceneImage->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
         mSceneImage->setVisible(true);
+    }
+
+    void LoadingScreen::copyNextFrame()
+    {
+        mCopiedFrame = mViewer->getFrameStamp()->getFrameNumber();
+        mCopyAfterGui->request(*mCopiedFrame);
     }
 
     void LoadingScreen::draw()
@@ -328,7 +501,7 @@ namespace MWGui
 
         if (!mShowWallpaper && mLastRenderTime < mLoadingOnTime)
         {
-            setupCopyFramebufferToTextureCallback();
+            showFrameCopy();
         }
 
         MWBase::Environment::get().getInputManager()->update(0, true, true);

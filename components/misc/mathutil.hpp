@@ -1,11 +1,16 @@
 #ifndef MISC_MATHUTIL_H
 #define MISC_MATHUTIL_H
 
-#include <osg/Math>
-#include <osg/Matrixf>
-#include <osg/Quat>
+#include <components/misc/convert.hpp>
+
 #include <osg/Vec2f>
-#include <osg/Vec3f>
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <cmath>
 #include <type_traits>
@@ -15,64 +20,106 @@ namespace Misc
     /// Normalizes given angle to the range [-PI, PI]. E.g. PI*3/2 -> -PI/2.
     inline double normalizeAngle(double angle)
     {
-        double fullTurns = angle / (2 * osg::PI) + 0.5;
-        return (fullTurns - floor(fullTurns) - 0.5) * (2 * osg::PI);
+        double fullTurns = angle / glm::two_pi<double>() + 0.5;
+        return (fullTurns - std::floor(fullTurns) - 0.5) * glm::two_pi<double>();
     }
 
     /// Rotates given 2d vector counterclockwise. Angle is in radians.
-    inline osg::Vec2f rotateVec2f(osg::Vec2f vec, float angle)
+    inline glm::vec2 rotateVec2f(const glm::vec2& vec, float angle)
     {
-        float s = std::sin(angle);
-        float c = std::cos(angle);
-        return osg::Vec2f(vec.x() * c + vec.y() * -s, vec.x() * s + vec.y() * c);
+        const float c = std::cos(angle);
+        const float s = std::sin(angle);
+        return glm::vec2(c * vec.x - s * vec.y, s * vec.x + c * vec.y);
     }
 
-    inline osg::Vec3f toEulerAnglesXZ(osg::Vec3f forward)
+    inline osg::Vec2f rotateVec2f(const osg::Vec2f& vec, float angle)
     {
-        float x = -std::asin(forward.z());
-        float z = std::atan2(forward.x(), forward.y());
-        return osg::Vec3f(x, 0, z);
+        return Misc::Convert::toOsg(rotateVec2f(Misc::Convert::toGlm(vec), angle));
     }
 
-    inline osg::Vec3f toEulerAnglesXZ(const osg::Quat& quat)
+    namespace Detail
     {
-        osg::Vec3f forward = quat * osg::Vec3f(0, 1, 0);
-        forward.normalize();
-        return toEulerAnglesXZ(forward);
+        // Keep these in double: near pitch = +/- pi/2, float gives errors of about 1e-3 rad.
+        // Pass a glm::dquat to keep double-precision input.
+
+        inline glm::dvec3 eulerAnglesXZ(const glm::dvec3& forward)
+        {
+            return glm::dvec3(-std::asin(forward.z), 0, std::atan2(forward.x, forward.y));
+        }
+
+        inline glm::dvec3 eulerAnglesZYX(const glm::dvec3& forward, const glm::dvec3& up)
+        {
+            const double y = -std::asin(up.x);
+            const double x = std::atan2(up.y, up.z);
+            // osg::Quat::operator* composes in the reverse order of glm's. The osg original was
+            // Quat(x, X) * Quat(y, Y), so the operands are swapped here.
+            const glm::dquat q = glm::angleAxis(y, glm::dvec3(0, 1, 0)) * glm::angleAxis(x, glm::dvec3(1, 0, 0));
+            const glm::dvec3 forwardZ = q * forward;
+            return glm::dvec3(x, y, std::atan2(forwardZ.x, forwardZ.y));
+        }
+
+        inline glm::dvec3 forward(const glm::dquat& q)
+        {
+            return glm::normalize(q * glm::dvec3(0, 1, 0));
+        }
+
+        inline glm::dvec3 up(const glm::dquat& q)
+        {
+            return glm::normalize(q * glm::dvec3(0, 0, 1));
+        }
+
+        // osg stores row-major with row-vector semantics: row 1 is the image of the local +Y axis. In
+        // glm::make_mat4(osg.ptr()) column-major storage that same row is column 1, and row 2 is column 2.
+        inline glm::dvec3 forward(const glm::mat4& m)
+        {
+            return glm::normalize(glm::dvec3(m[1]));
+        }
+
+        inline glm::dvec3 up(const glm::mat4& m)
+        {
+            return glm::normalize(glm::dvec3(m[2]));
+        }
     }
 
-    inline osg::Vec3f toEulerAnglesXZ(const osg::Matrixf& m)
+    /// Pitch (x) and yaw (z) of a forward vector; y is always 0.
+    inline glm::vec3 toEulerAnglesXZ(const glm::vec3& forward)
     {
-        osg::Vec3f forward(m(1, 0), m(1, 1), m(1, 2));
-        forward.normalize();
-        return toEulerAnglesXZ(forward);
+        return glm::vec3(Detail::eulerAnglesXZ(glm::dvec3(forward)));
     }
 
-    inline osg::Vec3f toEulerAnglesZYX(osg::Vec3f forward, osg::Vec3f up)
+    inline glm::vec3 toEulerAnglesXZ(const glm::dquat& quat)
     {
-        float y = -std::asin(up.x());
-        float x = std::atan2(up.y(), up.z());
-        osg::Vec3f forwardZ = (osg::Quat(x, osg::Vec3f(1, 0, 0)) * osg::Quat(y, osg::Vec3f(0, 1, 0))) * forward;
-        float z = std::atan2(forwardZ.x(), forwardZ.y());
-        return osg::Vec3f(x, y, z);
+        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(quat)));
     }
 
-    inline osg::Vec3f toEulerAnglesZYX(const osg::Quat& quat)
+    inline glm::vec3 toEulerAnglesXZ(const glm::quat& quat)
     {
-        osg::Vec3f forward = quat * osg::Vec3f(0, 1, 0);
-        forward.normalize();
-        osg::Vec3f up = quat * osg::Vec3f(0, 0, 1);
-        up.normalize();
-        return toEulerAnglesZYX(forward, up);
+        return toEulerAnglesXZ(glm::dquat(quat));
     }
 
-    inline osg::Vec3f toEulerAnglesZYX(const osg::Matrixf& m)
+    inline glm::vec3 toEulerAnglesXZ(const glm::mat4& m)
     {
-        osg::Vec3f forward(m(1, 0), m(1, 1), m(1, 2));
-        osg::Vec3f up(m(2, 0), m(2, 1), m(2, 2));
-        forward.normalize();
-        up.normalize();
-        return toEulerAnglesZYX(forward, up);
+        return glm::vec3(Detail::eulerAnglesXZ(Detail::forward(m)));
+    }
+
+    inline glm::vec3 toEulerAnglesZYX(const glm::vec3& forward, const glm::vec3& up)
+    {
+        return glm::vec3(Detail::eulerAnglesZYX(glm::dvec3(forward), glm::dvec3(up)));
+    }
+
+    inline glm::vec3 toEulerAnglesZYX(const glm::dquat& quat)
+    {
+        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(quat), Detail::up(quat)));
+    }
+
+    inline glm::vec3 toEulerAnglesZYX(const glm::quat& quat)
+    {
+        return toEulerAnglesZYX(glm::dquat(quat));
+    }
+
+    inline glm::vec3 toEulerAnglesZYX(const glm::mat4& m)
+    {
+        return glm::vec3(Detail::eulerAnglesZYX(Detail::forward(m), Detail::up(m)));
     }
 
     template <class T>

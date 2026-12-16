@@ -26,7 +26,9 @@ namespace Resource
     class SceneManager;
     class ImageManager;
     class BgsmFileManager;
+    class FgFileManager;
     class NifFileManager;
+    class SptFileManager;
     class KeyframeManager;
     class BaseResourceManager;
     class AnimBlendRulesManager;
@@ -45,6 +47,8 @@ namespace Resource
         ImageManager* getImageManager();
         BgsmFileManager* getBgsmFileManager();
         NifFileManager* getNifFileManager();
+        SptFileManager* getSptFileManager();
+        FgFileManager* getFgFileManager();
         KeyframeManager* getKeyframeManager();
         AnimBlendRulesManager* getAnimBlendRulesManager();
 
@@ -80,6 +84,8 @@ namespace Resource
         std::unique_ptr<ImageManager> mImageManager;
         std::unique_ptr<BgsmFileManager> mBgsmFileManager;
         std::unique_ptr<NifFileManager> mNifFileManager;
+        std::unique_ptr<SptFileManager> mSptFileManager;
+        std::unique_ptr<FgFileManager> mFgFileManager;
         std::unique_ptr<KeyframeManager> mKeyframeManager;
         std::unique_ptr<AnimBlendRulesManager> mAnimBlendRulesManager;
 

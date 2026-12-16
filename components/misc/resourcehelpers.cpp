@@ -1,9 +1,10 @@
 #include "resourcehelpers.hpp"
 
+#include <initializer_list>
 #include <sstream>
 #include <string_view>
 
-#include <components/esm/common.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/refid.hpp>
 
 #include <components/misc/pathhelpers.hpp>
@@ -77,56 +78,48 @@ bool Misc::ResourceHelpers::changeExtensionToDds(std::string& path)
     return changeExtension(path, ".dds");
 }
 
-// If `ext` is not empty we first search file with extension `ext`, then if not found fallback to original extension.
 VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
     std::span<const VFS::Path::NormalizedView> topLevelDirectories, VFS::Path::NormalizedView resPath,
-    const VFS::Manager& vfs, VFS::Path::ExtensionView ext)
+    const VFS::Manager& vfs, std::span<const VFS::Path::ExtensionView> exts)
 {
-    VFS::Path::Normalized correctedPath;
+    VFS::Path::Normalized correctedPath = topLevelDirectories.front() / resPath;
+    VFS::Path::Normalized fallback = topLevelDirectories.front() / resPath.filename();
 
-    // Handle top level directory
-    bool needsPrefix = true;
-
+    // Correct the path relative to the top-level directories:
+    // 1. Resource path is truncated to the first top-level directory the path contains.
+    //   e.g. "data/sound/fx/wpn/foo.wav" becomes "sound/fx/wpn/foo.wav" when it cuts off "data/"
+    // 2. If a top-level directory isn't found, prefix the first one in the list.
+    //   e.g. "fx/wpn/foo.wav" becomes "sound/fx/wpn/foo.wav"
+    // 3. Use the filename in the first top-level directory as a fallback.
+    //   e.g. "data/sound/fx/wpn/foo.wav" becomes "sound/foo.wav"
     for (const VFS::Path::NormalizedView potentialTopLevelDirectory : topLevelDirectories)
     {
         if (const std::size_t topLevelPos = findDirectory(resPath, potentialTopLevelDirectory);
             topLevelPos != std::string::npos)
         {
             correctedPath = VFS::Path::Normalized(resPath.value().substr(topLevelPos));
-            needsPrefix = false;
             break;
         }
     }
 
-    if (needsPrefix)
-        correctedPath = topLevelDirectories.front() / resPath;
-
-    const VFS::Path::Normalized origExt = correctedPath;
-
-    // replace extension if `ext` is specified (used for .tga -> .dds, .wav -> .mp3)
-    const bool isExtChanged = !ext.empty() && correctedPath.changeExtension(ext);
-
-    if (vfs.exists(correctedPath))
-        return correctedPath;
-
-    // fall back to original extension
-    if (isExtChanged && vfs.exists(origExt))
-        return origExt;
-
-    // fall back to a resource in the top level directory if it exists
+    // Check for the resource under preferred extensions at the corrected and fallback paths:
+    //   e.g. "sound/fx/wpn/foo.mp3" is found before "sound/fx/wpn/foo.wav"
+    //        "textures/act/foo.dds" is found before "textures/act/foo.tga"
+    // The original extension is checked after the preferred extensions at each path.
+    for (const VFS::Path::Normalized* path : { &correctedPath, &fallback })
     {
-        const VFS::Path::Normalized fallback = topLevelDirectories.front() / correctedPath.filename();
-        if (vfs.exists(fallback))
-            return fallback;
+        VFS::Path::Normalized candidate = *path;
+        for (const VFS::Path::ExtensionView ext : exts)
+        {
+            if (!ext.empty() && candidate.changeExtension(ext) && vfs.exists(candidate))
+                return candidate;
+        }
+        if (vfs.exists(*path))
+            return *path;
     }
 
-    if (isExtChanged)
-    {
-        const VFS::Path::Normalized fallback = topLevelDirectories.front() / origExt.filename();
-        if (vfs.exists(fallback))
-            return fallback;
-    }
-
+    if (!exts.empty() && !exts.front().empty())
+        correctedPath.changeExtension(exts.front());
     return correctedPath;
 }
 
@@ -137,12 +130,12 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
 VFS::Path::Normalized Misc::ResourceHelpers::correctTexturePath(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { textures, bookart } }, resPath, vfs, dds);
+    return correctResourcePath({ { textures, bookart } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { icons } }, resPath, vfs, dds);
+    return correctResourcePath({ { icons } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBigIconPath(
@@ -156,7 +149,7 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctBigIconPath(
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
 {
-    return correctResourcePath({ { bookart, textures } }, resPath, vfs, dds);
+    return correctResourcePath({ { bookart, textures } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
@@ -205,8 +198,11 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctMaterialPath(
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctMeshPath(VFS::Path::NormalizedView resPath)
 {
-    static constexpr VFS::Path::NormalizedView prefix("meshes");
-    return prefix / resPath;
+    static constexpr VFS::Path::NormalizedView meshes("meshes");
+    // Oblivion, Fallout 3 and New Vegas keep SpeedTree models in a trees directory next to meshes
+    static constexpr VFS::Path::NormalizedView trees("trees");
+    static constexpr VFS::Path::ExtensionView spt("spt");
+    return (resPath.extension() == spt ? trees : meshes) / resPath;
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctSoundPath(VFS::Path::NormalizedView resPath)
@@ -275,22 +271,22 @@ namespace
         return VFS::Path::Normalized(resPath);
     }
 
-    std::string_view getDistantMeshPattern(int esmVersion)
+    std::string_view getDistantMeshPattern(ESM::GameFormat gameFormat)
     {
         static constexpr std::string_view dist = "_dist";
         static constexpr std::string_view far = "_far";
         static constexpr std::string_view lod = "_lod";
 
-        switch (esmVersion)
+        switch (gameFormat)
         {
-            case ESM::VER_120:
-            case ESM::VER_130:
+            case ESM::GameFormat::TES3:
                 return dist;
-            case ESM::VER_080:
-            case ESM::VER_100:
+            case ESM::GameFormat::TES4:
                 return far;
-            case ESM::VER_094:
-            case ESM::VER_170:
+            case ESM::GameFormat::FO3:
+            case ESM::GameFormat::FNV:
+            case ESM::GameFormat::TES5:
+            case ESM::GameFormat::FO4:
                 return lod;
             default:
                 return std::string_view();
@@ -299,9 +295,9 @@ namespace
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::getLODMeshName(
-    int esmVersion, VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, unsigned char lod)
+    ESM::GameFormat gameFormat, VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, unsigned char lod)
 {
-    const std::string_view distantMeshPattern = getDistantMeshPattern(esmVersion);
+    const std::string_view distantMeshPattern = getDistantMeshPattern(gameFormat);
     for (int l = lod; l >= 0; --l)
     {
         std::stringstream patern;

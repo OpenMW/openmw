@@ -5,6 +5,7 @@
 #include "../mwbase/environment.hpp"
 
 #include <components/esm3/loadcell.hpp>
+#include <components/esm4/loadaspc.hpp>
 #include <components/esm4/loadcell.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/misc/algorithm.hpp>
@@ -63,7 +64,8 @@ namespace MWWorld
             .mFogDensity = 1.f,
         }
     {
-        const ESM4::World* world = MWBase::Environment::get().getESMStore()->get<ESM4::World>().search(mParent);
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const ESM4::World* world = store.get<ESM4::World>().search(mParent);
         if (isExterior())
         {
             if (world == nullptr)
@@ -71,6 +73,8 @@ namespace MWWorld
                     "Cell " + cell.mId.toDebugString() + " parent world " + mParent.toDebugString() + " is not found");
             mWaterHeight = world->mWaterLevel;
         }
+        if (!cell.mAcousticSpace.isZeroOrUnset())
+            mAcousticSpace = store.get<ESM4::AcousticSpace>().search(cell.mAcousticSpace);
         mDescription = getCellDescription(cell, world);
     }
 

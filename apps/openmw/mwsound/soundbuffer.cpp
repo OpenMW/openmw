@@ -6,14 +6,22 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadsoun.hpp>
 #include <components/esm4/loadsndr.hpp>
+#include <components/esm4/loadsopm.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/misc/rng.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
+#include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vfs/recursivedirectoryiterator.hpp>
+
+#include "ffmpegdecoder.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <string>
+#include <vector>
 
 namespace MWSound
 {
@@ -21,6 +29,54 @@ namespace MWSound
     {
         constexpr VFS::Path::NormalizedView soundDir("sound");
         constexpr VFS::Path::ExtensionView mp3("mp3");
+        constexpr VFS::Path::ExtensionView ogg("ogg");
+        constexpr VFS::Path::ExtensionView xwm("xwm");
+
+        constexpr VFS::Path::ExtensionView esm4SoundExts[] = { xwm, ogg, mp3 };
+
+        // TODO: Use some kind of per-game default
+        constexpr float esm4DefaultMinDistance = 150.f;
+        constexpr float esm4DefaultMaxDistance = 2000.f;
+
+        // ESM4 static attenuation is in hundredths of a dB
+        float calculateVolumeFromStaticAttenuation(int staticAttenuation)
+        {
+            return std::pow(10.f, -staticAttenuation / 2000.f);
+        }
+
+        std::pair<float, float> calculateESM4Distances(float minDistance, float maxDistance)
+        {
+            if (maxDistance <= 0)
+                return { esm4DefaultMinDistance, esm4DefaultMaxDistance };
+            const float min = std::max(minDistance, 1.f);
+            return { min, std::max(maxDistance * 0.85f, min) }; // HACK: Remove 0.85f when we have attenuation curves
+        }
+
+        VFS::Path::Normalized correctESM4SoundPath(std::string_view file)
+        {
+            return Misc::ResourceHelpers::correctResourcePath({ { soundDir } }, VFS::Path::toNormalized(file),
+                *MWBase::Environment::get().getResourceSystem()->getVFS(), esm4SoundExts);
+        }
+
+        // TES4/FO3/FNV sound paths can be folders of variations instead of single files
+        VFS::Path::Normalized getESM4SoundPath(std::string_view fileOrFolder)
+        {
+            if (!fileOrFolder.ends_with("/") && !fileOrFolder.ends_with("\\"))
+                return correctESM4SoundPath(fileOrFolder);
+
+            const VFS::Path::Normalized folder = soundDir / VFS::Path::toNormalized(fileOrFolder);
+            const VFS::Manager& vfs = *MWBase::Environment::get().getResourceSystem()->getVFS();
+            std::vector<VFS::Path::Normalized> variations;
+            for (const VFS::Path::Normalized& path :
+                vfs.getRecursiveDirectoryIterator(VFS::Path::NormalizedView(folder)))
+            {
+                if (path.view().find('/', folder.size()) == std::string_view::npos && hasAudioExtension(path))
+                    variations.push_back(path);
+            }
+            if (variations.empty())
+                return {};
+            return variations[Misc::Rng::rollDice(static_cast<int>(variations.size()))];
+        }
 
         struct AudioParams
         {
@@ -39,6 +95,33 @@ namespace MWSound
             params.mAudioMaxDistanceMult = settings.find("fAudioMaxDistanceMult")->mValue.getFloat();
             return params;
         }
+    }
+
+    const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& soundRef, int depth)
+    {
+        if (soundRef.mDescriptorType == ESM4::SNDR_Type_Standard) // Single list of variants
+            return soundRef.mAlternateSoundFiles.empty() ? nullptr : &soundRef;
+
+        // Compounds are sets of descriptors that resolve to Standard-types.
+        // Each descriptor represents a part of the overall compound sound.
+        // It's very rare, but a descriptor can also be another Compound-type.
+        if (soundRef.mDescriptorType == ESM4::SNDR_Type_Compound && depth <= 8)
+        {
+            const auto& store = MWBase::Environment::get().getESMStore()->get<ESM4::SoundReference>();
+            for (const ESM::FormId childId : soundRef.mDescriptors)
+            {
+                // TODO: apply the child's target conditions (CTDA)
+                if (const ESM4::SoundReference* child = store.search(childId))
+                {
+                    // FIXME: We need to play one ref from each child simultaneously. We can't do that
+                    // right now, so we just take the first standard-type child we find instead.
+                    if (const ESM4::SoundReference* played = findSoundRefDescriptor(*child, depth + 1))
+                        return played;
+                }
+            }
+        }
+        // TODO: soundRef.mDescriptorType == ESM4::SNDR_Type_AutoWeapon
+        return nullptr;
     }
 
     SoundBufferPool::SoundBufferPool(SoundOutput& output)
@@ -201,22 +284,48 @@ namespace MWSound
 
     SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4::Sound& sound)
     {
-        VFS::Path::Normalized path = Misc::ResourceHelpers::correctResourcePath({ { soundDir } },
-            VFS::Path::toNormalized(sound.mSoundFile), *MWBase::Environment::get().getResourceSystem()->getVFS(), mp3);
-        float volume = 1, min = 1, max = 255; // TODO: needs research
-        SoundBuffer& sfx = mSoundBuffers.emplace_back(std::move(path), volume, min, max);
+        // TES5, FO4
+        if (sound.mSoundDescriptor.mIndex != 0)
+        {
+            const auto& soundRefs = MWBase::Environment::get().getESMStore()->get<ESM4::SoundReference>();
+            if (const ESM4::SoundReference* soundRef = soundRefs.search(sound.mSoundDescriptor))
+                return insertSound(soundId, *soundRef);
+        }
+
+        // TES4, FO3, FNV
+        VFS::Path::Normalized path
+            = sound.mSoundFileOrFolder.empty() ? VFS::Path::Normalized() : getESM4SoundPath(sound.mSoundFileOrFolder);
+        const auto [min, max]
+            = calculateESM4Distances(sound.mData.mMinAttenuation * 5.f, sound.mData.mMaxAttenuation * 100.f);
+
+        SoundBuffer& sfx = mSoundBuffers.emplace_back(
+            std::move(path), calculateVolumeFromStaticAttenuation(sound.mData.mStaticAttenuation), min, max);
+
         mBufferNameMap.emplace(soundId, &sfx);
         return &sfx;
     }
 
     SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4::SoundReference& sound)
     {
-        VFS::Path::Normalized path = Misc::ResourceHelpers::correctResourcePath({ { soundDir } },
-            VFS::Path::toNormalized(sound.mSoundFile), *MWBase::Environment::get().getResourceSystem()->getVFS(), mp3);
-        float volume = 1, min = 1, max = 255; // TODO: needs research
-        // TODO: sound.mSoundId can link to another SoundReference, probably we will need to add additional lookups to
-        // ESMStore.
-        SoundBuffer& sfx = mSoundBuffers.emplace_back(std::move(path), volume, min, max);
+        VFS::Path::Normalized path;
+        float volume = 1.f;
+        std::pair<float, float> range = calculateESM4Distances(0.f, 0.f);
+        if (const ESM4::SoundReference* played = findSoundRefDescriptor(sound))
+        {
+            const std::vector<std::string>& variations = played->mAlternateSoundFiles;
+            path = correctESM4SoundPath(variations[Misc::Rng::rollDice(static_cast<int>(variations.size()))]);
+            volume = calculateVolumeFromStaticAttenuation(played->mData.mStaticAttenuation);
+
+            const auto& outputModels = MWBase::Environment::get().getESMStore()->get<ESM4::SoundOutputModel>();
+            if (const ESM4::SoundOutputModel* outputModel = outputModels.search(played->mOutputModel))
+            {
+                volume = calculateVolumeFromStaticAttenuation(
+                    outputModel->mStaticAttenuation + played->mData.mStaticAttenuation);
+                range = calculateESM4Distances(outputModel->mMinDistance, outputModel->mMaxDistance);
+            }
+            // TODO: Handle soundrefs without output models in a better way
+        }
+        SoundBuffer& sfx = mSoundBuffers.emplace_back(std::move(path), volume, range.first, range.second);
         mBufferNameMap.emplace(soundId, &sfx);
         return &sfx;
     }

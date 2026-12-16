@@ -2,7 +2,6 @@
 
 #include <osg/Depth>
 #include <osg/MatrixTransform>
-#include <osg/UserDataContainer>
 
 #include <osgUtil/CullVisitor>
 #include <osgUtil/RenderBin>
@@ -21,6 +20,8 @@
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/lightcommon.hpp>
+#include <components/sceneutil/textkeymap.hpp>
+#include <components/sceneutil/userdata.hpp>
 #include <components/sceneutil/visitor.hpp>
 #include <components/settings/values.hpp>
 
@@ -310,9 +311,9 @@ namespace MWRender
 
         if (viewChange && Settings::game().mShieldSheathing)
         {
-            int weaptype = ESM::Weapon::None;
-            MWMechanics::getActiveWeapon(mPtr, &weaptype);
-            showCarriedLeft(updateCarriedLeftVisible(weaptype));
+            ESM::RefId weaponTypeId;
+            MWMechanics::getActiveWeapon(mPtr, &weaponTypeId);
+            showCarriedLeft(updateCarriedLeftVisible(weaponTypeId));
         }
     }
 
@@ -700,7 +701,7 @@ namespace MWRender
         if (enchantedGlow)
             mGlowUpdater = SceneUtil::addEnchantedGlow(attached, mResourceSystem, *glowColor);
 
-        return std::make_unique<PartHolder>(std::move(attached));
+        return std::make_unique<PartHolder>(std::move(attached), model);
     }
 
     osg::Vec3f NpcAnimation::runAnimation(float timepassed)
@@ -783,8 +784,8 @@ namespace MWRender
                 MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
                 if (weapon != inv.end() && weapon->getType() == ESM::Weapon::sRecordId)
                 {
-                    int weaponType = weapon->get<ESM::Weapon>()->mBase->mData.mType;
-                    const std::string& weaponBonename = MWMechanics::getWeaponType(weaponType)->mAttachBone;
+                    const ESM::RefId weaponTypeId = weapon->get<ESM::Weapon>()->mBase->mData.mType;
+                    const std::string& weaponBonename = MWMechanics::getWeaponType(weaponTypeId)->mAttachBone;
 
                     if (weaponBonename != bonename)
                     {
@@ -830,27 +831,18 @@ namespace MWRender
             {
                 src = mHeadAnimationTime;
 
-                if (node->getUserDataContainer())
+                if (const SceneUtil::TextKeyMap* keys = SceneUtil::findUserData<SceneUtil::TextKeyMap>(*node))
                 {
-                    for (unsigned int i = 0; i < node->getUserDataContainer()->getNumUserObjects(); ++i)
+                    for (const auto& key : *keys)
                     {
-                        osg::Object* obj = node->getUserDataContainer()->getUserObject(i);
-                        if (SceneUtil::TextKeyMapHolder* keys = dynamic_cast<SceneUtil::TextKeyMapHolder*>(obj))
-                        {
-                            for (const auto& key : keys->mTextKeys)
-                            {
-                                if (Misc::StringUtils::ciEqual(key.second, "talk: start"))
-                                    mHeadAnimationTime->setTalkStart(key.first);
-                                if (Misc::StringUtils::ciEqual(key.second, "talk: stop"))
-                                    mHeadAnimationTime->setTalkStop(key.first);
-                                if (Misc::StringUtils::ciEqual(key.second, "blink: start"))
-                                    mHeadAnimationTime->setBlinkStart(key.first);
-                                if (Misc::StringUtils::ciEqual(key.second, "blink: stop"))
-                                    mHeadAnimationTime->setBlinkStop(key.first);
-                            }
-
-                            break;
-                        }
+                        if (Misc::StringUtils::ciEqual(key.second, "talk: start"))
+                            mHeadAnimationTime->setTalkStart(key.first);
+                        if (Misc::StringUtils::ciEqual(key.second, "talk: stop"))
+                            mHeadAnimationTime->setTalkStop(key.first);
+                        if (Misc::StringUtils::ciEqual(key.second, "blink: start"))
+                            mHeadAnimationTime->setBlinkStart(key.first);
+                        if (Misc::StringUtils::ciEqual(key.second, "blink: stop"))
+                            mHeadAnimationTime->setBlinkStop(key.first);
                     }
                 }
                 SceneUtil::ForceControllerSourcesVisitor assignVisitor(std::move(src));
@@ -967,9 +959,10 @@ namespace MWRender
 
                 // Crossbows start out with a bolt attached
                 if (weapon->getType() == ESM::Weapon::sRecordId
-                    && weapon->get<ESM::Weapon>()->mBase->mData.mType == ESM::Weapon::MarksmanCrossbow)
+                    && weapon->get<ESM::Weapon>()->mBase->mData.mType == ESM::WeaponType::MarksmanCrossbow)
                 {
-                    int ammotype = MWMechanics::getWeaponType(ESM::Weapon::MarksmanCrossbow)->mAmmoType;
+                    const ESM::RefId ammotype
+                        = MWMechanics::getWeaponType(ESM::WeaponType::MarksmanCrossbow)->mAmmoType;
                     MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
                     if (ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == ammotype)
                         attachArrow();
@@ -988,7 +981,7 @@ namespace MWRender
         updateQuiver();
     }
 
-    bool NpcAnimation::updateCarriedLeftVisible(const int weaptype) const
+    bool NpcAnimation::updateCarriedLeftVisible(ESM::RefId weaptype) const
     {
         if (Settings::game().mShieldSheathing)
         {
@@ -1068,9 +1061,9 @@ namespace MWRender
         updateQuiver();
     }
 
-    void NpcAnimation::releaseArrow(float attackStrength)
+    void NpcAnimation::releaseArrow(float attackStrength, float attackWindUp)
     {
-        WeaponAnimation::releaseArrow(mPtr, attackStrength);
+        WeaponAnimation::releaseArrow(mPtr, attackStrength, attackWindUp);
         updateQuiver();
     }
 
@@ -1085,9 +1078,9 @@ namespace MWRender
         if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
             return nullptr;
 
-        int type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
-        int ammoType = MWMechanics::getWeaponType(type)->mAmmoType;
-        if (ammoType == ESM::Weapon::None)
+        const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
+        const ESM::RefId ammoType = MWMechanics::getWeaponType(type)->mAmmoType;
+        if (ammoType.empty())
             return nullptr;
 
         // Try to find and attachment bone in actor's skeleton, otherwise fall back to the ArrowBone in weapon's mesh
@@ -1128,9 +1121,9 @@ namespace MWRender
     {
         if (Settings::game().mShieldSheathing)
         {
-            int weaptype = ESM::Weapon::None;
-            MWMechanics::getActiveWeapon(mPtr, &weaptype);
-            showCarriedLeft(updateCarriedLeftVisible(weaptype));
+            ESM::RefId weaponTypeId;
+            MWMechanics::getActiveWeapon(mPtr, &weaponTypeId);
+            showCarriedLeft(updateCarriedLeftVisible(weaponTypeId));
         }
 
         updateParts();

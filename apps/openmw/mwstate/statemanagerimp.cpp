@@ -1,6 +1,9 @@
 #include "statemanagerimp.hpp"
 
 #include <filesystem>
+#include <format>
+#include <fstream>
+#include <sstream>
 
 #include <SDL_clipboard.h>
 
@@ -19,10 +22,6 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/algorithm.hpp>
 #include <components/settings/values.hpp>
-
-#include <osg/Image>
-
-#include <osgDB/Registry>
 
 #include "../mwbase/dialoguemanager.hpp"
 #include "../mwbase/environment.hpp"
@@ -213,6 +212,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
     MWBase::Environment::get().getLuaManager()->applyDelayedActions();
 
     MWState::Character* character = getCurrentCharacter();
+    std::filesystem::path temporaryPath;
 
     try
     {
@@ -257,6 +257,8 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         profile.mMaximumHealth = stats.getHealth().getModified();
 
         Log(Debug::Info) << "Making a screenshot for saved game '" << description << "'";
+        // Older frames may still show the menu closed for saving, so the loading screen copies the screenshot frame
+        MWBase::Environment::get().getWindowManager()->copyNextFrameToLoadingScreen();
         writeScreenshot(profile.mScreenshot);
 
         if (!slot)
@@ -332,12 +334,30 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
             throw std::runtime_error(
                 "Write operation failed (memory stream): " + std::generic_category().message(errno));
 
-        // All good, write to file
-        std::ofstream filestream(slot->mPath, std::ios::binary);
-        filestream << stream.rdbuf();
+        // All good, write to a temporary file first, so that a failed write doesn't trash the old save
+        temporaryPath = character->getPath() / "saving.tmp";
+        std::ofstream filestream(temporaryPath, std::ios::binary);
+
+        if (filestream.fail())
+            throw std::runtime_error(std::format("Failed to open '{}' for writing: {}",
+                Files::pathToUnicodeString(temporaryPath), std::generic_category().message(errno)));
+
+        // MSVC copies a streambuf byte by byte, and one huge write can be slow on Windows, so write in chunks
+        const std::string_view data = stream.view();
+        constexpr std::size_t chunkSize = 256 * 1024;
+        for (std::size_t offset = 0; offset < data.size() && filestream; offset += chunkSize)
+        {
+            const std::string_view chunk = data.substr(offset, chunkSize);
+            filestream.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        }
+
+        filestream.close();
 
         if (filestream.fail())
             throw std::runtime_error("Write operation failed (file stream): " + std::generic_category().message(errno));
+
+        // All good, replace the save file
+        std::filesystem::rename(temporaryPath, slot->mPath);
 
         Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
         mLastSavegame = slot->mPath;
@@ -358,6 +378,12 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         std::vector<std::string> buttons;
         buttons.emplace_back("#{Interface:OK}");
         MWBase::Environment::get().getWindowManager()->interactiveMessageBox(error.str(), buttons);
+
+        if (!temporaryPath.empty())
+        {
+            std::error_code ec;
+            std::filesystem::remove(temporaryPath, ec);
+        }
 
         // If no file was written, clean up the slot
         if (character && slot && !std::filesystem::exists(slot->mPath))
@@ -676,7 +702,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         {
             // Insert additional else if statements above to cover future releases
             static_assert(ESM::MinSupportedSaveGameFormatVersion <= ESM::OpenMW0_49MinSaveGameFormatVersion);
-            release = "OpenMW 0.52.0";
+            release = "OpenMW 0.53.0";
         }
         auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
         std::string error = l10n->formatMessage("LoadingRequiresOldVersionError", { "version" }, { release });
@@ -767,11 +793,11 @@ void MWState::StateManager::update(float duration)
         }
     }
 
-    if (mNewGameRequest)
+    if (mNewGameRequest.has_value())
     {
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_MainMenu);
-        newGame();
-        mNewGameRequest = false;
+        newGame(mNewGameRequest->mBypass);
+        mNewGameRequest = std::nullopt;
     }
 
     if (mLoadRequest)
@@ -856,25 +882,5 @@ void MWState::StateManager::writeScreenshot(std::vector<char>& imageData) const
 {
     int screenshotW = 259 * 2, screenshotH = 133 * 2; // *2 to get some nice antialiasing
 
-    osg::ref_ptr<osg::Image> screenshot(new osg::Image);
-
-    MWBase::Environment::get().getWorld()->screenshot(screenshot.get(), screenshotW, screenshotH);
-
-    osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("jpg");
-    if (!readerwriter)
-    {
-        Log(Debug::Error) << "Error: Unable to write screenshot, can't find a jpg ReaderWriter";
-        return;
-    }
-
-    std::ostringstream ostream;
-    osgDB::ReaderWriter::WriteResult result = readerwriter->writeImage(*screenshot, ostream);
-    if (!result.success())
-    {
-        Log(Debug::Error) << "Error: Unable to write screenshot: " << result.message() << " code " << result.status();
-        return;
-    }
-
-    std::string data = ostream.str();
-    imageData = std::vector<char>(data.begin(), data.end());
+    imageData = MWBase::Environment::get().getWorld()->screenshot(screenshotW, screenshotH);
 }

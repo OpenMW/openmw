@@ -32,6 +32,7 @@
 #include "reference.hpp" // EnableParent
 
 #include <components/esm/defs.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 
@@ -82,6 +83,7 @@ namespace ESM4
                             // NOTE: for exterior cells it will be the dummy cell FormId
 
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
         std::string mFullName;
@@ -94,6 +96,7 @@ namespace ESM4
         std::int32_t mFactionRank = -1;
 
         bool mIsMapMarker = false;
+        bool mIsImposter = false; // FNV low-poly objects enabled per-region
         std::uint16_t mMapMarker;
 
         EnableParent mEsp;
@@ -105,14 +108,18 @@ namespace ESM4
         RadioStationData mRadio;
 
         TeleportDest mDoor;
-        bool mIsLocked;
-        std::int8_t mLockLevel;
+        bool mIsLocked = false;
+        bool mIsLeveledLock = false;
+        std::int8_t mLockLevel = 0;
         ESM::FormId mKey;
 
         ESM::FormId mTargetRef;
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
+
+        bool isFlaggedHasFullLOD() const;
+        bool isFlaggedHasDistantLOD() const;
 
         void blank();
 

@@ -163,6 +163,7 @@
 -- @field #string id The unique id of this object (not record id), can be used as a key in a table.
 -- @field #string contentFile Lowercase file name of the content file that defines this object; nil for dynamically created objects.
 -- @field #boolean enabled Whether the object is enabled or disabled. Global scripts can set the value. Items in containers or inventories can't be disabled.
+-- @field #boolean saveState Whether this object has been modified and will be written to the save game. For objects originating from a content file, a value of false restores the object to its original state after loading. Objects spawned by scripts will not be restored on save load. This field is read-only; global scripts can use @{#GameObject.setSaveState} to change it.
 -- @field openmw.util#Vector3 position Object position.
 -- @field #number scale Object scale.
 -- @field openmw.util#Transform rotation Object rotation.
@@ -240,6 +241,15 @@
 -- @param #number scale Scale desired in game.
 
 ---
+-- Sets whether the object will be written to the save game.
+-- For objects originating from a content file, setting this to false restores the object to its original state after loading.
+-- Objects spawned by scripts will not be restored on save load.
+-- Can be called only from a global script.
+-- @function [parent=#GameObject] setSaveState
+-- @param self
+-- @param #boolean saveState
+
+---
 -- Moves the object to given cell and position.
 -- Can be called only from a global script.
 -- The effect is not immediate: the position will be updated only in the next
@@ -312,6 +322,7 @@
 -- @field #boolean hasWater True if the cell contains water.
 -- @field #number waterLevel The water level of the cell. (nil if cell has no water).
 -- @field #boolean hasSky True if in this cell sky should be rendered.
+-- @field #boolean hasBeenLoaded Whether the cell’s references have been fully loaded. Either by script, the player visiting them, or nearby exterior cells. Once true, it remains true for the current running game.
 -- @field #PathGrid pathGrid The cell's @{#PathGrid} if it has one.
 
 ---
@@ -983,6 +994,7 @@
 -- @field #string name Human-readable name
 -- @field #string description Human-readable description
 -- @field #string icon VFS path to the icon
+-- @field #number werewolfValue Value for werewolf players
 
 ---
 -- @type SkillRecord
@@ -994,6 +1006,7 @@
 -- @field #MagicSchoolData school Optional magic school
 -- @field #string attribute The id of the skill's governing attribute
 -- @field #table skillGain Table of the 4 possible skill gain values. See [SkillProgression#SkillUseType](interface_skill_progression.html#SkillUseType).
+-- @field #number werewolfValue Value for werewolf players
 
 ---
 -- @type MagicSchoolData
@@ -1003,6 +1016,7 @@
 -- @field #string castSound VFS path to the cast sound
 -- @field #string failureSound VFS path to the failure sound
 -- @field #string hitSound VFS path to the hit sound
+-- @field #number autoCalcMax Maximum number of spells of this school to auto calculate
 
 --- @{#Dialogue}: Dialogue. Not available in load scripts.
 -- @field [parent=#core] #Dialogue dialogue
@@ -1538,6 +1552,14 @@
 -- @field #TimeOfDayInterpolatorColor ambientColor
 -- @field #TimeOfDayInterpolatorColor fogColor
 -- @field #TimeOfDayInterpolatorColor sunColor
+-- @field #number transitionDelta
+-- @field #number thunderFrequency
+-- @field #number thunderThreshold
+-- @field #number flashDecrement
+-- @field openmw.util#Vector3 stormParticleRotation
+-- @field #boolean hasRipples If true, creates ripples on water
+-- @field #boolean isOccluded Whether this weather's particle effect is affected by occlusion
+-- @field #boolean canUseTorches If false, actors will not take out their torches when it's dark
 
 ---
 -- Interpolates numbers for weathers based on time of day

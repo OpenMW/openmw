@@ -14,6 +14,7 @@ namespace ESM
 
 namespace ESM4
 {
+    struct AcousticSpace;
     struct Cell;
 }
 
@@ -42,6 +43,7 @@ namespace MWWorld
         bool hasWater() const { return mHasWater; }
         bool noSleep() const { return mNoSleep; }
         const ESM::RefId& getRegion() const { return mRegion; }
+        const ESM4::AcousticSpace* getAcousticSpace() const { return mAcousticSpace; }
         std::string_view getNameId() const { return mNameID; }
         std::string_view getDisplayName() const { return mDisplayname; }
         std::string_view getDescription() const { return mDescription; }
@@ -70,6 +72,8 @@ namespace MWWorld
         float mWaterHeight;
         std::string mDescription;
         MoodData mMood;
+
+        const ESM4::AcousticSpace* mAcousticSpace = nullptr;
     };
 }
 

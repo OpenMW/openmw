@@ -2,9 +2,11 @@
 #define OPENMW_COMPONENTS_RESOURCE_SCENEMANAGER_H
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 
 #include <osg/Texture>
 #include <osg/ref_ptr>
@@ -12,6 +14,7 @@
 #include "resourcemanager.hpp"
 
 #include <components/sceneutil/lightmanager.hpp>
+#include <components/vfs/pathutil.hpp>
 #include <filesystem>
 
 namespace VFS
@@ -33,6 +36,7 @@ namespace Resource
     class ImageManager;
     class NifFileManager;
     class BgsmFileManager;
+    class SptFileManager;
     class SharedStateManager;
 }
 
@@ -49,49 +53,17 @@ namespace Shader
 
 namespace Resource
 {
-    class TemplateRef : public osg::Object
-    {
-    public:
-        TemplateRef(const Object* object)
-            : mObject(object)
-        {
-        }
-        TemplateRef() {}
-        TemplateRef(const TemplateRef& copy, const osg::CopyOp&)
-            : mObject(copy.mObject)
-        {
-        }
-
-        META_Object(Resource, TemplateRef)
-
-    private:
-        osg::ref_ptr<const Object> mObject;
-    };
-
-    class TemplateMultiRef : public osg::Object
-    {
-    public:
-        TemplateMultiRef() {}
-        TemplateMultiRef(const TemplateMultiRef& copy, const osg::CopyOp&)
-            : mObjects(copy.mObjects)
-        {
-        }
-        void addRef(const osg::Node* node);
-
-        META_Object(Resource, TemplateMultiRef)
-
-    private:
-        std::vector<osg::ref_ptr<const Object>> mObjects;
-    };
-
     /// @brief Handles loading and caching of scenes, e.g. .nif files or .osg files
     /// @note Some methods of the scene manager can be used from any thread, see the methods documentation for more
     /// details.
-    class SceneManager : public ResourceManager
+    class SceneManager : public NodeResourceManager<std::string>
     {
     public:
+        using BlacklistModelSet = std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>>;
+
         explicit SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imageManager,
-            Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager, double expiryDelay);
+            Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager,
+            Resource::SptFileManager* sptFileManager, double expiryDelay);
         ~SceneManager();
 
         Shader::ShaderManager& getShaderManager();
@@ -124,8 +96,10 @@ namespace Resource
         bool isClusteredLightingSupported() const;
 
         void setOpaqueDepthTex(osg::ref_ptr<osg::Texture> texturePing, osg::ref_ptr<osg::Texture> texturePong);
+        void setOpaqueColorTex(osg::ref_ptr<osg::Texture> texturePing, osg::ref_ptr<osg::Texture> texturePong);
 
         osg::ref_ptr<osg::Texture> getOpaqueDepthTex(size_t frame);
+        osg::ref_ptr<osg::Texture> getOpaqueColorTex(size_t frame);
 
         void loadSelectionMarker(
             osg::ref_ptr<osg::Group> parentNode, const char* markerData, long long markerSize) const;
@@ -221,6 +195,8 @@ namespace Resource
 
         void setWeatherParticleOcclusion(bool value) { mWeatherParticleOcclusion = value; }
 
+        void setOptimizerBlacklist(BlacklistModelSet blacklist) { mOptimizerBlacklist = std::move(blacklist); }
+
     private:
         osg::ref_ptr<Shader::ShaderVisitor> createShaderVisitor(const std::string& shaderPrefix = "objects");
         osg::ref_ptr<osg::Node> loadErrorMarker();
@@ -233,12 +209,14 @@ namespace Resource
         std::string mNormalHeightMapPattern;
         std::string mSpecularMapPattern;
         std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;
+        std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueColorTex;
 
         osg::ref_ptr<Resource::SharedStateManager> mSharedStateManager;
 
         Resource::ImageManager* mImageManager;
         Resource::NifFileManager* mNifFileManager;
         Resource::BgsmFileManager* mBgsmFileManager;
+        Resource::SptFileManager* mSptFileManager;
         osg::ref_ptr<osgUtil::IncrementalCompileOperation> mIncrementalCompileOperation;
         mutable osg::ref_ptr<osg::Node> mErrorMarker;
         mutable std::once_flag mErrorMarkerFlag;
@@ -246,6 +224,8 @@ namespace Resource
         osg::Texture::FilterMode mMinFilter;
         osg::Texture::FilterMode mMagFilter;
         float mMaxAnisotropy;
+
+        BlacklistModelSet mOptimizerBlacklist;
 
         unsigned int mParticleSystemMask;
         bool mSupportsClusteredLighting = false;

@@ -2,16 +2,16 @@
 
 #include <iterator>
 
-#include <QApplication>
-#include <QFrame>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QTableWidget>
-
 #include <components/misc/scalableicon.hpp>
 
+#include <apps/opencs/model/world/columns.hpp>
+#include <apps/opencs/model/world/idtable.hpp>
+#include <apps/opencs/model/world/record.hpp>
+#include <apps/opencs/model/world/variantconversion.hpp>
 #include <apps/opencs/view/widget/pushbutton.hpp>
 #include <apps/opencs/view/widget/scenetool.hpp>
+
+#include "scenetoollistpanel.hpp"
 
 class QPoint;
 
@@ -28,7 +28,7 @@ void CSVWidget::SceneToolRun::adjustToolTips()
         toolTip += "<p>No debug profile selected (function disabled)";
     else
     {
-        toolTip += "<p>Debug profile: " + QString::fromUtf8(mSelected->c_str());
+        toolTip += "<p>Debug profile: " + QString::fromStdString(*mSelected);
         toolTip += "<p>(right click to switch to a different profile)";
     }
 
@@ -42,56 +42,41 @@ void CSVWidget::SceneToolRun::updateIcon()
 
 void CSVWidget::SceneToolRun::updatePanel()
 {
-    mTable->setRowCount(static_cast<int>(mProfiles.size()));
+    QList<QStringList> rows;
+    rows.reserve(mProfiles.size());
+    QStringList toolTips;
+    toolTips.reserve(mProfiles.size());
+    const int descriptionColumn = mDebugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Description);
 
-    int i = 0;
-
-    for (std::set<std::string>::const_iterator iter(mProfiles.begin()); iter != mProfiles.end(); ++iter, ++i)
+    for (const std::string& profile : mProfiles)
     {
-        mTable->setItem(i, 0, new QTableWidgetItem(QString::fromUtf8(iter->c_str())));
-
-        mTable->setItem(
-            i, 1, new QTableWidgetItem(QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton), ""));
+        rows.push_back(QStringList{ QString::fromStdString(profile) });
+        toolTips.push_back(mDebugProfiles.data(mDebugProfiles.getModelIndex(profile, descriptionColumn)).toString());
     }
+
+    mPanel->setRows(rows, toolTips);
 }
 
 CSVWidget::SceneToolRun::SceneToolRun(
-    SceneToolbar* parent, const QString& toolTip, const QString& icon, const std::vector<std::string>& profiles)
+    SceneToolbar* parent, const QString& toolTip, const QString& icon, CSMWorld::IdTable& debugProfiles)
     : SceneTool(parent, Type_TopAction)
-    , mProfiles(profiles.begin(), profiles.end())
-    , mSelected(mProfiles.begin())
+    , mSelected(mProfiles.end())
     , mToolTip(toolTip)
+    , mPanel(new SceneToolListPanel(1, this))
+    , mDebugProfiles(debugProfiles)
 {
     setIcon(Misc::ScalableIcon::load(icon));
-    updateIcon();
-    adjustToolTips();
+    updateProfiles();
 
-    mPanel = new QFrame(this, Qt::Popup);
-
-    QHBoxLayout* layout = new QHBoxLayout(mPanel);
-
-    layout->setContentsMargins(QMargins(0, 0, 0, 0));
-
-    mTable = new QTableWidget(0, 2, this);
-
-    mTable->setShowGrid(false);
-    mTable->verticalHeader()->hide();
-    mTable->horizontalHeader()->hide();
-    mTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    mTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    mTable->setSelectionMode(QAbstractItemView::NoSelection);
-
-    layout->addWidget(mTable);
-
-    connect(mTable, &QTableWidget::clicked, this, &SceneToolRun::clicked);
+    connect(mPanel, &SceneToolListPanel::selectRequest, this, &SceneToolRun::selectRow);
+    connect(mPanel, &SceneToolListPanel::removeRequest, this, &SceneToolRun::removeRow);
 }
 
 void CSVWidget::SceneToolRun::showPanel(const QPoint& position)
 {
     updatePanel();
 
-    mPanel->move(position);
-    mPanel->show();
+    mPanel->showAt(position);
 }
 
 void CSVWidget::SceneToolRun::activate()
@@ -100,63 +85,75 @@ void CSVWidget::SceneToolRun::activate()
         emit runRequest(*mSelected);
 }
 
-void CSVWidget::SceneToolRun::removeProfile(const std::string& profile)
-{
-    std::set<std::string>::iterator iter = mProfiles.find(profile);
-
-    if (iter != mProfiles.end())
-    {
-        if (iter == mSelected)
-        {
-            if (iter != mProfiles.begin())
-                --mSelected;
-            else
-                ++mSelected;
-        }
-
-        mProfiles.erase(iter);
-
-        if (mSelected == mProfiles.end())
-            updateIcon();
-
-        adjustToolTips();
-    }
-}
-
 void CSVWidget::SceneToolRun::addProfile(const std::string& profile)
 {
-    std::set<std::string>::iterator iter = mProfiles.find(profile);
-
-    if (iter == mProfiles.end())
-    {
-        mProfiles.insert(profile);
-
-        if (mSelected == mProfiles.end())
-        {
-            mSelected = mProfiles.begin();
-            updateIcon();
-        }
-
-        adjustToolTips();
-    }
+    mManualProfiles[profile] = true;
+    updateProfiles();
 }
 
-void CSVWidget::SceneToolRun::clicked(const QModelIndex& index)
+void CSVWidget::SceneToolRun::updateProfiles()
 {
-    if (index.column() == 0)
+    const std::string selected = mSelected == mProfiles.end() ? std::string() : *mSelected;
+    std::set<std::string> profiles;
+    const int idColumn = mDebugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
+    const int stateColumn = mDebugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
+    const int defaultColumn = mDebugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_DefaultProfile);
+
+    for (int row = 0; row < mDebugProfiles.rowCount(); ++row)
     {
-        // select profile
-        mSelected = mProfiles.begin();
-        std::advance(mSelected, index.row());
-        mPanel->hide();
-        adjustToolTips();
+        // Project profiles are removed without getting a Deleted state.
+        // Keep this guard for possible content-scoped profiles.
+        if (mDebugProfiles.getData(row, stateColumn).toInt() == CSMWorld::RecordBase::State_Deleted)
+            continue;
+
+        const std::string id = CSMWorld::getString(mDebugProfiles.getData(row, idColumn));
+        const auto manual = mManualProfiles.find(id);
+        if (manual == mManualProfiles.end())
+        {
+            // If automatically added profile has a Default flag, make it available for selection
+            if (mDebugProfiles.getData(row, defaultColumn).toBool())
+                profiles.insert(id);
+        }
+        else
+        {
+            // If manually handled profile is enabled, make it available for selection
+            if (manual->second)
+                profiles.insert(id);
+        }
     }
-    else if (index.column() == 1)
+
+    mProfiles.swap(profiles);
+    mSelected = mProfiles.find(selected);
+
+    // If we removed a currently selected profile, select a closest one
+    if (mSelected == mProfiles.end())
     {
-        // remove profile from list
-        std::set<std::string>::iterator iter = mProfiles.begin();
-        std::advance(iter, index.row());
-        removeProfile(*iter);
+        mSelected = mProfiles.lower_bound(selected);
+        if (mSelected != mProfiles.begin() && !selected.empty())
+            --mSelected;
+
+        if (mSelected == mProfiles.end())
+            mSelected = mProfiles.begin();
+    }
+
+    updateIcon();
+    adjustToolTips();
+    if (mPanel->isVisible())
         updatePanel();
-    }
+}
+
+void CSVWidget::SceneToolRun::selectRow(int row)
+{
+    mSelected = mProfiles.begin();
+    std::advance(mSelected, row);
+    adjustToolTips();
+}
+
+void CSVWidget::SceneToolRun::removeRow(int row)
+{
+    std::set<std::string>::iterator iter = mProfiles.begin();
+    std::advance(iter, row);
+    mManualProfiles[*iter] = false;
+    updateProfiles();
+    updatePanel();
 }

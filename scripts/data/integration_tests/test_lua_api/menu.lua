@@ -1,6 +1,91 @@
-﻿local testing = require('testing_util')
+local testing = require('testing_util')
 local matchers = require('matchers')
 local menu = require('openmw.menu')
+local ui = require('openmw.ui')
+local util = require('openmw.util')
+
+testing.registerMenuTest('named cursors', function()
+    local options = {
+        name = 'test_lua_api_cursor',
+        path = 'textures/omw_mouse_emulation_cursor.dds',
+        size = util.vector2(32, 32),
+        hotspot = util.vector2(0, 0),
+    }
+    local original = ui.cursor(options)
+    testing.expectEqual(original.name, options.name)
+    testing.expectEqual(pcall(function() original.name = 'changed' end), false)
+
+    ui.setCursor(original)
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), original)
+
+    options.hotspot = util.vector2(7, 0)
+    local replacement = ui.cursor(options)
+    testing.expectEqual(replacement, original)
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor().hotspot, options.hotspot)
+
+    -- Old handles still refer to the latest registration of their name.
+    ui.setCursor(original)
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor().hotspot, replacement.hotspot)
+
+    options.name = 'test_lua_api_other_cursor'
+    testing.expectEqual(ui.cursor(options) == original, false)
+    options.name = nil
+    local anonymous = ui.cursor(options)
+    testing.expectEqual(anonymous == ui.cursor(options), false)
+    testing.expectEqual(type(anonymous.name), 'string')
+
+    ui.setCursor(nil)
+    coroutine.yield()
+
+    local previousMode = ui.getCursorMode()
+    local previousPosition = ui.getCursorPosition()
+    local element = ui.create {
+        type = ui.TYPE.Widget,
+        layer = 'Debug',
+        props = { size = util.vector2(100, 100), pointer = original.name },
+        content = ui.content {
+            { type = ui.TYPE.Widget, props = { size = util.vector2(100, 100) } },
+        },
+    }
+    ui.setCursorMode(ui.CursorMode.FREE)
+    ui.setCursorPosition(util.vector2(20, 20))
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), replacement)
+
+    -- The cursor resource property takes precedence over the string property
+    element.layout.props.cursor = anonymous
+    element:update()
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), anonymous)
+
+    -- MyGUI must also remember the new cursor when focus moves to a widget with the previous cursor.
+    local otherElement = ui.create {
+        type = ui.TYPE.Widget,
+        layer = 'Debug',
+        props = {
+            position = util.vector2(150, 0),
+            size = util.vector2(100, 100),
+            pointer = original.name,
+        },
+    }
+    ui.setCursorPosition(util.vector2(170, 20))
+    coroutine.yield()
+    testing.expectEqual(ui.getCursor(), replacement)
+
+    otherElement:destroy()
+    element:destroy()
+    ui.setCursorPosition(previousPosition)
+    ui.setCursorMode(previousMode)
+    coroutine.yield()
+end)
+
+testing.setSetupGlobalTest(function()
+    menu.newGame({bypass = true})
+    coroutine.yield()
+end)
 
 testing.registerMenuTest('save and load', function()
     menu.newGame()
@@ -52,46 +137,6 @@ testing.registerMenuTest('load while teleporting', function()
 
     menu.deleteGame(' - 1', 'load_while_teleporting.omwsave')
 end)
-
-local function registerGlobalTest(name, description)
-   testing.registerMenuTest(description or name, function()
-       menu.newGame()
-       coroutine.yield()
-       testing.runGlobalTest(name)
-   end)
-end
-
-registerGlobalTest('crash in lua coroutine when accessing type (#8757)')
-registerGlobalTest('timers')
-registerGlobalTest('teleport')
-registerGlobalTest('getGMST')
-registerGlobalTest('MWScript')
-registerGlobalTest('record stores')
-registerGlobalTest('record creation')
-registerGlobalTest('UTF-8 characters')
-registerGlobalTest('UTF-8 strings')
-registerGlobalTest('memory limit')
-registerGlobalTest('vfs')
-registerGlobalTest('commit crime')
-registerGlobalTest('record model property')
-registerGlobalTest('nan float', 'world.setGameTimeScale should not accept nan')
-registerGlobalTest('nan vector', 'weather.stormDirection should not accept a vector with a nan component')
-registerGlobalTest('load script generated static')
-
-registerGlobalTest('player yaw rotation', 'rotating player with controls.yawChange should change rotation')
-registerGlobalTest('player pitch rotation', 'rotating player with controls.pitchChange should change rotation')
-registerGlobalTest('player pitch and yaw rotation', 'rotating player with controls.pitchChange and controls.yawChange should change rotation')
-registerGlobalTest('player rotation', 'rotating player should not lead to nan rotation')
-registerGlobalTest('player forward running')
-registerGlobalTest('player diagonal walking')
-registerGlobalTest('findPath')
-registerGlobalTest('findPath with checkpoints')
-registerGlobalTest('findRandomPointAroundCircle')
-registerGlobalTest('castNavigationRay')
-registerGlobalTest('findNearestNavMeshPosition')
-registerGlobalTest('player memory limit')
-registerGlobalTest('player weapon attack', 'player with equipped weapon on attack should damage health of other actors')
-registerGlobalTest('mwscript magic interactions')
 
 return {
     engineHandlers = {

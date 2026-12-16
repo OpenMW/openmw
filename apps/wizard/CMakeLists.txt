@@ -63,7 +63,7 @@ if (OPENMW_USE_UNSHIELD)
     include_directories(${LIBUNSHIELD_INCLUDE_DIRS})
 endif()
 
-openmw_add_executable(openmw-wizard
+openmw_add_qt_executable(openmw-wizard
     ${GUI_TYPE}
     ${WIZARD}
     ${WIZARD_HEADER}
@@ -72,32 +72,30 @@ openmw_add_executable(openmw-wizard
 
 add_dependencies(openmw-wizard qm-files)
 
-target_link_libraries(openmw-wizard
+target_link_libraries(openmw-wizard PRIVATE
     components_qt
 )
 
-target_link_libraries(openmw-wizard Qt::Widgets Qt::Core Qt::Svg)
+target_link_libraries(openmw-wizard PRIVATE Qt::Widgets Qt::Core Qt::Svg)
 
 if (OPENMW_USE_UNSHIELD)
-    target_link_libraries(openmw-wizard ${LIBUNSHIELD_LIBRARIES})
+    target_link_libraries(openmw-wizard PRIVATE ${LIBUNSHIELD_LIBRARIES})
 endif()
 
 if (WIN32)
     target_sources(openmw-wizard PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)
 endif()
 
-if(DPKG_PROGRAM)
-    INSTALL(TARGETS openmw-wizard RUNTIME DESTINATION games COMPONENT openmw-wizard)
-endif()
-
 if (BUILD_WITH_CODE_COVERAGE)
     target_compile_options(openmw-wizard PRIVATE --coverage)
-    target_link_libraries(openmw-wizard gcov)
+    target_link_libraries(openmw-wizard PRIVATE gcov)
 endif()
 
-if (WIN32)
-    INSTALL(TARGETS openmw-wizard RUNTIME DESTINATION ".")
-endif(WIN32)
+if (NOT APPLE)
+    install(TARGETS openmw-wizard RUNTIME_DEPENDENCY_SET openmw-dependencies)
+
+    generate_deploy_script_for_qt_app(openmw-wizard)
+endif()
 
 if(USE_QT)
     set_property(TARGET openmw-wizard PROPERTY AUTOMOC ON)

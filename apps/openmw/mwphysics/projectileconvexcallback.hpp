@@ -21,6 +21,7 @@ namespace MWPhysics
         {
         }
 
+        bool needsCollision(btBroadphaseProxy* proxy) const override;
         btScalar addSingleResult(btCollisionWorld::LocalConvexResult& result, bool normalInWorldSpace) override;
 
     private:

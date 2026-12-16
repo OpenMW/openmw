@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+#include <glm/vec3.hpp>
+
 #include "soundoutput.hpp"
 
 namespace MWSound
@@ -30,9 +32,9 @@ namespace MWSound
 
     struct SoundParams
     {
-        osg::Vec3f mPos;
-        osg::Vec3f mLastPos;
-        osg::Vec3f mVel;
+        glm::vec3 mPos{ 0.0f };
+        glm::vec3 mLastPos{ 0.0f };
+        glm::vec3 mVel{ 0.0f };
         float mVolume = 1.0f;
         float mBaseVolume = 1.0f;
         float mPitch = 1.0f;
@@ -58,9 +60,17 @@ namespace MWSound
         friend class OpenALOutput;
 
     public:
-        void setPosition(const osg::Vec3f& pos) { mParams.mPos = pos; }
-        void setLastPosition(const osg::Vec3f& lastpos) { mParams.mLastPos = lastpos; }
-        void setVelocity(const osg::Vec3f& vel) { mParams.mVel = vel; }
+        void setPosition(const glm::vec3& pos) { mParams.mPos = pos; }
+        void setLastPosition(const glm::vec3& lastpos) { mParams.mLastPos = lastpos; }
+        void setVelocity(const glm::vec3& vel) { mParams.mVel = vel; }
+
+        /// Moves a tracked sound to pos and derives its velocity from the distance covered in dt seconds.
+        void moveTo(const glm::vec3& pos, float dt)
+        {
+            mParams.mLastPos = mParams.mPos;
+            mParams.mPos = pos;
+            mParams.mVel = (mParams.mPos - mParams.mLastPos) / dt;
+        }
         void setVolume(float volume) { mParams.mVolume = volume; }
         void setBaseVolume(float volume) { mParams.mBaseVolume = volume; }
         void setFadeout(float duration) { setFade(duration, 0.0, Play_StopAtFadeEnd); }
@@ -153,9 +163,9 @@ namespace MWSound
             return getInFade() || !(mParams.mFlags & Play_StopAtFadeEnd);
         }
 
-        const osg::Vec3f& getPosition() const { return mParams.mPos; }
-        const osg::Vec3f& getLastPosition() const { return mParams.mLastPos; }
-        const osg::Vec3f& getVelocity() const { return mParams.mVel; }
+        const glm::vec3& getPosition() const { return mParams.mPos; }
+        const glm::vec3& getLastPosition() const { return mParams.mLastPos; }
+        const glm::vec3& getVelocity() const { return mParams.mVel; }
         float getRealVolume() const { return mParams.mVolume * mParams.mBaseVolume * mParams.mFadeVolume; }
         float getPitch() const { return mParams.mPitch; }
         float getMinDistance() const { return mParams.mMinDistance; }

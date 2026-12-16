@@ -93,6 +93,7 @@ namespace MWWorld
         ///< Add reference into a cell for rendering (default implementation: don't render anything).
         virtual void insertObjectPhysics(const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation,
             MWPhysics::PhysicsSystem& physics) const;
+        virtual void insertObjectWithoutModel(const Ptr& ptr) const;
 
         virtual std::string_view getName(const ConstPtr& ptr) const = 0;
         ///< \return name or ID; can return an empty string.
@@ -138,11 +139,12 @@ namespace MWWorld
         ///< success.
         /// (default implementation: throw an exception)
 
-        virtual void hit(const Ptr& ptr, float attackStrength, int type = -1, const Ptr& victim = Ptr(),
-            const osg::Vec3f& hitPosition = osg::Vec3f(), bool success = false) const;
+        virtual void hit(const Ptr& ptr, float attackStrength, float attackWindUp, int type = -1,
+            const Ptr& victim = Ptr(), const osg::Vec3f& hitPosition = osg::Vec3f(), bool success = false) const;
         ///< Execute a melee hit on the victim at hitPosition, using the current weapon. If the hit was successful,
         ///< apply damage and process corresponding events.
         /// \param attackStrength how long the attack was charged for, a value in 0-1 range.
+        /// \param attackWindUp how long the attack was winding up for, a value in 0-1 range.
         /// \param type - type of attack, one of the MWMechanics::CreatureStats::AttackType
         ///               enums. ignored for creature attacks.
         /// (default implementation: throw an exception)
@@ -153,6 +155,12 @@ namespace MWWorld
         ///< the
         /// actor responsible for the attack. \a successful specifies if the hit is
         /// successful or not. \a sourceType classifies the damage source.
+
+        virtual std::string_view getWerewolfRefusalSoundId() const { return {}; }
+        ///< Return the refusal sound to be played when a werewolf activates an object of the class
+
+        std::unique_ptr<Action> getWerewolfRefusalAction(const Ptr& actor) const;
+        ///< Generate werewolf refusal action, if applicable
 
         virtual std::unique_ptr<Action> activate(const Ptr& ptr, const Ptr& actor) const;
         ///< Generate action for activation (default implementation: return a null action).

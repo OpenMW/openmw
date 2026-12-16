@@ -22,6 +22,7 @@
 #include "stepper.hpp"
 #include "trace.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace MWPhysics
@@ -40,16 +41,16 @@ namespace MWPhysics
             explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
                 : mVelocity(Misc::Convert::toBullet(velocity))
             {
+                assert(isActor(&me));
                 m_collisionFilterGroup = me.getBroadphaseHandle()->m_collisionFilterGroup;
-                m_collisionFilterMask = me.getBroadphaseHandle()->m_collisionFilterMask & ~CollisionType_Projectile;
+                m_collisionFilterMask = me.getBroadphaseHandle()->m_collisionFilterMask
+                    & ~(CollisionType_Projectile | CollisionType_Actor);
             }
 
-            btScalar addSingleResult(btManifoldPoint& contact, const btCollisionObjectWrapper* colObj0Wrap,
-                int /*partId0*/, int /*index0*/, const btCollisionObjectWrapper* colObj1Wrap, int /*partId1*/,
+            btScalar addSingleResult(btManifoldPoint& contact, const btCollisionObjectWrapper* /*colObj0Wrap*/,
+                int /*partId0*/, int /*index0*/, const btCollisionObjectWrapper* /*colObj1Wrap*/, int /*partId1*/,
                 int /*index1*/) override
             {
-                if (isActor(colObj0Wrap->getCollisionObject()) && isActor(colObj1Wrap->getCollisionObject()))
-                    return 0.0;
                 // ignore overlap if we're moving in the same direction as it would push us out (don't change this to
                 // >=, that would break detection when not moving)
                 if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0)
@@ -389,9 +390,10 @@ namespace MWPhysics
                 {
                     isOnGround = true;
                     isOnSlope = !isWalkableSlope(tracer.mPlaneNormal);
-                    actor.mStandingOn = tracer.mHitObject;
+                    if (!actor.mFlying)
+                        actor.mStandingOn = tracer.mHitObject;
 
-                    if (actor.mStandingOn->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water)
+                    if (tracer.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water)
                         actor.mWalkingOnWater = true;
                     if (!actor.mFlying && !isOnSlope)
                     {
@@ -429,15 +431,17 @@ namespace MWPhysics
             actor.mInertia = osg::Vec3f(0.f, 0.f, 0.f);
         else
         {
-            actor.mInertia.z() -= time * Constants::GravityConst * Constants::UnitsPerMeter;
+            actor.mInertia.z() -= time * Constants::GravityUnits;
             if (actor.mInertia.z() < 0)
                 actor.mInertia.z() *= actor.mSlowFall;
+            actor.mInertia.z() = std::max(actor.mInertia.z(), Constants::MaxFallSpeed);
             if (actor.mSlowFall < 1.f)
             {
                 actor.mInertia.x() *= actor.mSlowFall;
                 actor.mInertia.y() *= actor.mSlowFall;
             }
         }
+
         actor.mIsOnGround = isOnGround;
         actor.mIsOnSlope = isOnSlope;
 

@@ -22,7 +22,7 @@ namespace MWPhysics
         {
         }
 
-        btScalar addSingleResult(btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace) override;
+        bool needsCollision(btBroadphaseProxy* proxy) const override;
 
     private:
         const std::span<const btCollisionObject*> mIgnoreList;

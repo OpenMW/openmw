@@ -636,18 +636,22 @@ osg::Array* cloneArray(osg::Array* array, osg::VertexBufferObject*& vbo, const o
     return array;
 }
 
+// Flattening transforms the arrays in place, so don't let it touch arrays shared with another geometry
+void cloneSharedArrays(osg::Geometry& geometry)
+{
+    osg::VertexBufferObject* vbo = nullptr;
+    if(geometry.getVertexArray() && geometry.getVertexArray()->referenceCount() > 1)
+        geometry.setVertexArray(cloneArray(geometry.getVertexArray(), vbo, &geometry));
+    if(geometry.getNormalArray() && geometry.getNormalArray()->referenceCount() > 1)
+        geometry.setNormalArray(cloneArray(geometry.getNormalArray(), vbo, &geometry));
+    if(geometry.getTexCoordArray(7) && geometry.getTexCoordArray(7)->referenceCount() > 1) // tangents
+        geometry.setTexCoordArray(7, cloneArray(geometry.getTexCoordArray(7), vbo, &geometry));
+}
+
 void Optimizer::FlattenStaticTransformsVisitor::apply(osg::Geometry& geometry)
 {
     if(isOperationPermissibleForObject(&geometry))
-    {
-        osg::VertexBufferObject* vbo = nullptr;
-        if(geometry.getVertexArray() && geometry.getVertexArray()->referenceCount() > 1)
-            geometry.setVertexArray(cloneArray(geometry.getVertexArray(), vbo, &geometry));
-        if(geometry.getNormalArray() && geometry.getNormalArray()->referenceCount() > 1)
-            geometry.setNormalArray(cloneArray(geometry.getNormalArray(), vbo, &geometry));
-        if(geometry.getTexCoordArray(7) && geometry.getTexCoordArray(7)->referenceCount() > 1) // tangents
-            geometry.setTexCoordArray(7, cloneArray(geometry.getTexCoordArray(7), vbo, &geometry));
-    }
+        cloneSharedArrays(geometry);
     _drawableSet.insert(&geometry);
 }
 
@@ -660,6 +664,9 @@ void Optimizer::FlattenStaticTransformsVisitor::apply(osg::Billboard& billboard)
 {
     if (!_transformStack.empty())
     {
+        for (unsigned int i = 0; i < billboard.getNumDrawables(); ++i)
+            if (osg::Geometry* geometry = billboard.getDrawable(i)->asGeometry())
+                cloneSharedArrays(*geometry);
         _billboardSet.insert(&billboard);
     }
 }

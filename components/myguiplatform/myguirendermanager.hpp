@@ -66,6 +66,8 @@ namespace MyGUIPlatform
 
         void enableShaders(Shader::ShaderManager& shaderManager);
 
+        osg::Camera* getCamera() const { return mGuiRoot.get(); }
+
         static RenderManager& getInstance() { return *getInstancePtr(); }
         static RenderManager* getInstancePtr()
         {

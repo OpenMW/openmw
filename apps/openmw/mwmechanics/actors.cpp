@@ -7,6 +7,7 @@
 #include <components/esm3/esmwriter.hpp>
 
 #include <components/debug/debuglog.hpp>
+#include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
@@ -169,7 +170,7 @@ namespace
         if (!stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Soultrap).getMagnitude())
             return;
         const int creatureSoulValue = creature.get<ESM::Creature>()->mBase->mData.mSoul;
-        if (creatureSoulValue == 0)
+        if (creatureSoulValue <= 0)
             return;
         MWBase::World* const world = MWBase::Environment::get().getWorld();
         static const float fSoulgemMult
@@ -223,7 +224,8 @@ namespace
                         creature.getRefData().getPosition().asVec3());
 
                 MWBase::Environment::get().getSoundManager()->playSound3D(
-                    creature.getRefData().getPosition().asVec3(), ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f);
+                    Misc::Convert::toGlm(creature.getRefData().getPosition().asVec3()),
+                    ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f);
                 return; // remove to get vanilla behaviour
             }
         }
@@ -272,6 +274,9 @@ namespace MWMechanics
         {
             const auto& actorRefData = actor.getRefData();
             if (!actorRefData.getBaseNode())
+                return;
+
+            if (!targetActor.getClass().isActor())
                 return;
 
             if (targetActor.getClass().getCreatureStats(targetActor).isDead())
@@ -406,6 +411,25 @@ namespace MWMechanics
             // For the player these controls are still handled by mwinput, so we need to update the values.
             controls.mPitchChange = rotationX;
             controls.mYawChange = rotationZ;
+        }
+
+        // The target of a living actor's first Follow or Escort package,
+        // unless a Travel or Activate package precedes it
+        MWWorld::Ptr getSideWithTarget(const MWWorld::Ptr& actor)
+        {
+            if (actor.getRefData().getCustomData() == nullptr)
+                return {};
+            const CreatureStats& stats = actor.getClass().getCreatureStats(actor);
+            if (stats.isDead())
+                return {};
+            for (const auto& package : stats.getAiSequence())
+            {
+                if (package->sideWithTarget())
+                    return package->getTarget();
+                if (package->getTypeId() > AiPackageTypeId::Wander && package->getTypeId() <= AiPackageTypeId::Activate)
+                    break;
+            }
+            return {};
         }
     }
 
@@ -640,27 +664,35 @@ namespace MWMechanics
         const std::set<MWWorld::Ptr>& allies1 = cachedAllies.getActorsSidingWith(actor1);
 
         const auto mechanicsManager = MWBase::Environment::get().getMechanicsManager();
-        // If an ally of actor1 has been attacked by actor2 or has attacked actor2, start combat between actor1 and
-        // actor2
-        for (const MWWorld::Ptr& ally : allies1)
+        const ESM::RefId calmEffect
+            = actor1.getClass().isNpc() ? ESM::MagicEffect::CalmHumanoid : ESM::MagicEffect::CalmCreature;
+        if (creatureStats1.getMagicEffects().getOrDefault(calmEffect).getMagnitude() <= 0.f)
         {
-            if (creatureStats1.getAiSequence().isInCombat(ally))
-                continue;
-
-            ESM::RefNum allyHitNum = ally.getClass().getCreatureStats(ally).getHitAttemptActor();
-            if (allyHitNum.isSet() && actor2.getCellRef().getRefNum() == allyHitNum)
+            // If an ally of actor1 has been attacked by actor2 or has attacked actor2, start combat between actor1 and
+            // actor2
+            for (const MWWorld::Ptr& ally : allies1)
             {
-                mechanicsManager->startCombat(actor1, actor2, &cachedAllies.getActorsSidingWith(actor2));
-                // Also set the same hit attempt actor. Otherwise, if fighting the player, they may stop combat
-                // if the player gets out of reach, while the ally would continue combat with the player
-                creatureStats1.setHitAttemptActor(allyHitNum);
-                return;
-            }
+                if (creatureStats1.getAiSequence().isInCombat(ally))
+                    continue;
+                CreatureStats& allyStats = ally.getClass().getCreatureStats(ally);
+                if (allyStats.isDead())
+                    continue;
 
-            // If there's been no attack attempt yet but an ally of actor1 is in combat with actor2, become aggressive
-            // to actor2
-            if (ally.getClass().getCreatureStats(ally).getAiSequence().isInCombat(actor2))
-                aggressive = true;
+                ESM::RefNum allyHitNum = allyStats.getHitAttemptActor();
+                if (allyHitNum.isSet() && actor2.getCellRef().getRefNum() == allyHitNum)
+                {
+                    mechanicsManager->startCombat(actor1, actor2, &cachedAllies.getActorsSidingWith(actor2));
+                    // Also set the same hit attempt actor. Otherwise, if fighting the player, they may stop combat
+                    // if the player gets out of reach, while the ally would continue combat with the player
+                    creatureStats1.setHitAttemptActor(allyHitNum);
+                    return;
+                }
+
+                // If there's been no attack attempt yet but an ally of actor1 is in combat with actor2, become
+                // aggressive to actor2
+                if (allyStats.getAiSequence().isInCombat(actor2))
+                    aggressive = true;
+            }
         }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -679,12 +711,15 @@ namespace MWMechanics
                 // Check that an ally of actor2 is also in combat with actor1
                 for (const MWWorld::Ptr& ally2 : allies2)
                 {
-                    if (ally2 != actor2 && ally2.getClass().getCreatureStats(ally2).getAiSequence().isInCombat(actor1))
+                    if (ally2 == actor2)
+                        continue;
+                    CreatureStats& allyStats = ally2.getClass().getCreatureStats(ally2);
+                    if (!allyStats.isDead() && allyStats.getAiSequence().isInCombat(actor1))
                     {
                         mechanicsManager->startCombat(actor1, actor2, &allies2);
                         // Also have actor1's allies start combat
                         for (const MWWorld::Ptr& ally1 : allies1)
-                            if (ally1 != player)
+                            if (ally1 != player && isActive(ally1))
                                 mechanicsManager->startCombat(ally1, actor2, &allies2);
                         return;
                     }
@@ -972,6 +1007,11 @@ namespace MWMechanics
         return it->second->getCharacterController().isSneaking();
     }
 
+    bool Actors::isActive(const MWWorld::Ptr& ptr) const
+    {
+        return mIndex.contains(ptr.mRef);
+    }
+
     static void updateDrowning(const MWWorld::Ptr& ptr, float duration, bool isKnockedOut, bool isPlayer)
     {
         const auto& actorClass = ptr.getClass();
@@ -994,8 +1034,9 @@ namespace MWMechanics
         }
 
         const MWBase::World* const world = MWBase::Environment::get().getWorld();
-        const bool knockedOutUnderwater
-            = (isKnockedOut && world->isUnderwater(ptr.getCell(), osg::Vec3f(ptr.getRefData().getPosition().asVec3())));
+        const bool isUnderwater = world->isUnderwater(ptr.getCell(), ptr.getRefData().getPosition().asVec3());
+        const bool walkingOnWater = world->isWalkingOnWater(ptr);
+        const bool knockedOutUnderwater = isKnockedOut && (isUnderwater || walkingOnWater);
         if ((world->isSubmerged(ptr) || knockedOutUnderwater)
             && stats.getMagicEffects().getOrDefault(ESM::MagicEffect::WaterBreathing).getMagnitude() == 0)
         {
@@ -1765,7 +1806,7 @@ namespace MWMechanics
             }
 
             killDeadActors();
-            updateSneaking(playerCharacter, duration);
+            updateSneaking(playerCharacter, duration, cachedAllies);
         }
     }
 
@@ -1930,23 +1971,26 @@ namespace MWMechanics
         fastForwardAi();
     }
 
-    void Actors::updateSneaking(CharacterController* ctrl, float duration)
+    void Actors::updateSneaking(CharacterController* ctrl, float duration, SidingCache& cachedAllies)
     {
+        const auto windowManager = MWBase::Environment::get().getWindowManager();
         if (!ctrl)
         {
-            MWBase::Environment::get().getWindowManager()->setSneakVisibility(false);
+            windowManager->setSneakVisibility(false);
             return;
         }
 
         const MWWorld::Ptr player = getPlayer();
+        const auto mechanicsManager = MWBase::Environment::get().getMechanicsManager();
 
-        if (!MWBase::Environment::get().getMechanicsManager()->isSneaking(player))
+        if (!mechanicsManager->isSneaking(player))
         {
-            MWBase::Environment::get().getWindowManager()->setSneakVisibility(false);
+            mSneakSkillTimer = 0.f;
+            windowManager->setSneakVisibility(false);
             return;
         }
 
-        MWBase::World* const world = MWBase::Environment::get().getWorld();
+        const auto world = MWBase::Environment::get().getWorld();
         const MWWorld::Store<ESM::GameSetting>& gmst = world->getStore().get<ESM::GameSetting>();
         static const float fSneakUseDist = gmst.find("fSneakUseDist")->mValue.getFloat();
         static const float fSneakUseDelay = gmst.find("fSneakUseDelay")->mValue.getFloat();
@@ -1954,56 +1998,50 @@ namespace MWMechanics
         if (mSneakTimer >= fSneakUseDelay)
             mSneakTimer = 0.f;
 
-        if (mSneakTimer == 0.f)
+        // Set when an NPC is within line of sight and distance, but is still unaware. Used for skill progress.
+        bool avoidedNotice = false;
+        bool detected = false;
+
+        std::vector<MWWorld::Ptr> observers;
+        const osg::Vec3f position(player.getRefData().getPosition().asVec3());
+        const float radius = std::min(fSneakUseDist, static_cast<float>(Settings::game().mActorsProcessingRange));
+        getObjectsInRange(position, radius, observers);
+
+        const auto& sidingActors = cachedAllies.getActorsSidingWith(player);
+
+        for (const MWWorld::Ptr& observer : observers)
         {
-            // Set when an NPC is within line of sight and distance, but is still unaware. Used for skill progress.
-            bool avoidedNotice = false;
-            bool detected = false;
+            if (observer == player || observer.getClass().getCreatureStats(observer).isDead())
+                continue;
 
-            std::vector<MWWorld::Ptr> observers;
-            const osg::Vec3f position(player.getRefData().getPosition().asVec3());
-            const float radius = std::min(fSneakUseDist, static_cast<float>(Settings::game().mActorsProcessingRange));
-            getObjectsInRange(position, radius, observers);
+            if (sidingActors.find(observer) != sidingActors.cend())
+                continue;
 
-            std::set<MWWorld::Ptr> sidingActors;
-            getActorsSidingWith(player, sidingActors);
+            if (!world->getLOS(player, observer))
+                continue;
 
-            for (const MWWorld::Ptr& observer : observers)
+            if (mechanicsManager->awarenessCheck(player, observer))
             {
-                if (observer == player || observer.getClass().getCreatureStats(observer).isDead())
-                    continue;
-
-                if (sidingActors.find(observer) != sidingActors.cend())
-                    continue;
-
-                if (world->getLOS(player, observer))
-                {
-                    if (MWBase::Environment::get().getMechanicsManager()->awarenessCheck(player, observer))
-                    {
-                        detected = true;
-                        avoidedNotice = false;
-                        MWBase::Environment::get().getWindowManager()->setSneakVisibility(false);
-                        break;
-                    }
-                    else
-                    {
-                        avoidedNotice = true;
-                    }
-                }
+                detected = true;
+                avoidedNotice = false;
+                break;
             }
 
-            if (mSneakSkillTimer >= fSneakUseDelay)
-                mSneakSkillTimer = 0.f;
-
-            if (avoidedNotice && mSneakSkillTimer == 0.f)
-                player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_AvoidNotice);
-
-            if (!detected)
-                MWBase::Environment::get().getWindowManager()->setSneakVisibility(true);
+            avoidedNotice = true;
         }
 
+        // Sneaking time accumulates even with no observer in range.
+        mSneakSkillTimer = detected ? 0.f : mSneakSkillTimer + duration;
+        if (avoidedNotice && mSneakSkillTimer > fSneakUseDelay)
+        {
+            mSneakSkillTimer -= fSneakUseDelay;
+            player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_AvoidNotice);
+        }
+
+        if (mSneakTimer == 0.f)
+            windowManager->setSneakVisibility(!detected);
+
         mSneakTimer += duration;
-        mSneakSkillTimer += duration;
     }
 
     int Actors::getHoursToRest(const MWWorld::Ptr& ptr) const
@@ -2182,12 +2220,39 @@ namespace MWMechanics
                     {
                         list.push_back(iteratedActor);
                     }
+                    else
+                    {
+                        // Inactive actors aren't in mActors. An inactive one following this actor is found by going up
+                        // the chain of inactive targets from here
+                        MWWorld::Ptr follower = package->getTarget();
+                        std::vector<MWWorld::Ptr> visited;
+                        while (!follower.isEmpty() && !isActive(follower)
+                            && std::find(visited.begin(), visited.end(), follower) == visited.end())
+                        {
+                            const MWWorld::Ptr target = getSideWithTarget(follower);
+                            if (target == actorPtr)
+                            {
+                                list.push_back(follower);
+                                break;
+                            }
+                            visited.push_back(follower);
+                            follower = target;
+                        }
+                    }
                     break;
                 }
                 else if (package->getTypeId() > AiPackageTypeId::Wander
                     && package->getTypeId() <= AiPackageTypeId::Activate) // Don't count "fake" package types
                     break;
             }
+        }
+
+        // An inactive actor isn't in mActors, but still sides with its own Follow or Escort target
+        if (!actorPtr.isEmpty() && !isActive(actorPtr))
+        {
+            const MWWorld::Ptr target = getSideWithTarget(actorPtr);
+            if (!target.isEmpty())
+                list.push_back(target);
         }
         return list;
     }
@@ -2336,6 +2401,7 @@ namespace MWMechanics
         mIndex.clear();
         mActors.clear();
         mDeathCount.clear();
+        mSneakSkillTimer = 0.f;
     }
 
     void Actors::updateMagicEffects(const MWWorld::Ptr& ptr) const
@@ -2417,7 +2483,7 @@ namespace MWMechanics
     const std::set<MWWorld::Ptr>& SidingCache::getActorsSidingWith(const MWWorld::Ptr& actor)
     {
         // If we have already found actor's allies, use the cache
-        auto search = mCache.find(actor);
+        const auto search = mCache.find(actor);
         if (search != mCache.end())
             return search->second;
         std::set<MWWorld::Ptr>& out = mCache[actor];
@@ -2435,9 +2501,7 @@ namespace MWMechanics
         {
             if (iter == actor)
                 continue;
-            search = mCache.find(iter);
-            if (search == mCache.end())
-                mCache.emplace(iter, out);
+            mCache[iter].insert(out.begin(), out.end());
         }
         return out;
     }

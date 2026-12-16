@@ -18,6 +18,7 @@
 #include <apps/opencs/model/world/columns.hpp>
 #include <apps/opencs/model/world/data.hpp>
 #include <apps/opencs/model/world/record.hpp>
+#include <apps/opencs/model/world/variantconversion.hpp>
 #include <apps/opencs/view/render/editmode.hpp>
 #include <apps/opencs/view/render/scenewidget.hpp>
 #include <apps/opencs/view/widget/modebutton.hpp>
@@ -99,9 +100,9 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
 
     QAbstractItemModel* debugProfiles = document.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles);
 
-    connect(debugProfiles, &QAbstractItemModel::dataChanged, this, &WorldspaceWidget::debugProfileDataChanged);
-    connect(debugProfiles, &QAbstractItemModel::rowsAboutToBeRemoved, this,
-        &WorldspaceWidget::debugProfileAboutToBeRemoved);
+    connect(debugProfiles, &QAbstractItemModel::dataChanged, this, &WorldspaceWidget::updateDebugProfiles);
+    connect(debugProfiles, &QAbstractItemModel::rowsInserted, this, &WorldspaceWidget::updateDebugProfiles);
+    connect(debugProfiles, &QAbstractItemModel::rowsRemoved, this, &WorldspaceWidget::updateDebugProfiles);
 
     mToolTipDelayTimer.setSingleShot(true);
     connect(&mToolTipDelayTimer, &QTimer::timeout, this, &WorldspaceWidget::showToolTip);
@@ -183,9 +184,9 @@ void CSVRender::WorldspaceWidget::centerOrbitCameraOnSelection()
 {
     std::vector<osg::ref_ptr<TagBase>> selection = getSelection(Mask_Reference);
 
-    for (std::vector<osg::ref_ptr<TagBase>>::iterator it = selection.begin(); it != selection.end(); ++it)
+    for (auto& selectedTag : selection)
     {
-        if (CSVRender::ObjectTag* objectTag = static_cast<CSVRender::ObjectTag*>(it->get()))
+        if (CSVRender::ObjectTag* objectTag = static_cast<CSVRender::ObjectTag*>(selectedTag.get()))
         {
             mOrbitCamControl->setCenter(objectTag->mObject->getPosition().asVec3());
         }
@@ -258,28 +259,8 @@ CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::Sce
     CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
         *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
 
-    std::vector<std::string> profiles;
-
-    int idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-    int stateColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
-    int defaultColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_DefaultProfile);
-
-    int size = debugProfiles.rowCount();
-
-    for (int i = 0; i < size; ++i)
-    {
-        int state = debugProfiles.data(debugProfiles.index(i, stateColumn)).toInt();
-
-        const bool defaultValue = debugProfiles.data(debugProfiles.index(i, defaultColumn)).toInt();
-
-        if (state != CSMWorld::RecordBase::State_Deleted && defaultValue)
-            profiles.emplace_back(debugProfiles.data(debugProfiles.index(i, idColumn)).toString().toUtf8().constData());
-    }
-
-    std::sort(profiles.begin(), profiles.end());
-
     mRun = new CSVWidget::SceneToolRun(
-        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", profiles);
+        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", debugProfiles);
 
     connect(mRun, &CSVWidget::SceneToolRun::runRequest, this, &WorldspaceWidget::runRequest);
 
@@ -302,7 +283,7 @@ CSVRender::WorldspaceWidget::DropType CSVRender::WorldspaceWidget::getDropType(
 {
     DropType output = Type_Other;
 
-    for (std::vector<CSMWorld::UniversalId>::const_iterator iter(data.begin()); iter != data.end(); ++iter)
+    for (auto iter(data.cbegin()); iter != data.end(); ++iter)
     {
         DropType type = Type_Other;
 
@@ -337,9 +318,8 @@ bool CSVRender::WorldspaceWidget::handleDrop(const std::vector<CSMWorld::Univers
     {
         if (mRun)
         {
-            for (std::vector<CSMWorld::UniversalId>::const_iterator iter(universalIdData.begin());
-                 iter != universalIdData.end(); ++iter)
-                mRun->addProfile(iter->getId());
+            for (const auto& universalId : universalIdData)
+                mRun->addProfile(universalId.getId());
         }
 
         return true;
@@ -572,47 +552,10 @@ void CSVRender::WorldspaceWidget::runRequest(const std::string& profile)
     mDocument.startRunning(profile, getStartupInstruction());
 }
 
-void CSVRender::WorldspaceWidget::debugProfileDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
+void CSVRender::WorldspaceWidget::updateDebugProfiles()
 {
-    if (!mRun)
-        return;
-
-    CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
-
-    int idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-    int stateColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
-
-    for (int i = topLeft.row(); i <= bottomRight.row(); ++i)
-    {
-        int state = debugProfiles.data(debugProfiles.index(i, stateColumn)).toInt();
-
-        // As of version 0.33 this case can not happen because debug profiles exist only in
-        // project or session scope, which means they will never be in deleted state. But we
-        // are adding the code for the sake of completeness and to avoid surprises if debug
-        // profile ever get extended to content scope.
-        if (state == CSMWorld::RecordBase::State_Deleted)
-            mRun->removeProfile(debugProfiles.data(debugProfiles.index(i, idColumn)).toString().toUtf8().constData());
-    }
-}
-
-void CSVRender::WorldspaceWidget::debugProfileAboutToBeRemoved(const QModelIndex& parent, int start, int end)
-{
-    if (parent.isValid())
-        return;
-
-    if (!mRun)
-        return;
-
-    CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
-
-    int idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-
-    for (int i = start; i <= end; ++i)
-    {
-        mRun->removeProfile(debugProfiles.data(debugProfiles.index(i, idColumn)).toString().toUtf8().constData());
-    }
+    if (mRun)
+        mRun->updateProfiles();
 }
 
 void CSVRender::WorldspaceWidget::editModeChanged(const std::string& id)

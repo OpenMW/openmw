@@ -33,6 +33,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm4/reader.hpp>
 #include <components/misc/constants.hpp>
@@ -67,6 +68,7 @@ namespace ESM4
 
         ESM::RefId mId; // from the header
         std::uint32_t mFlags = 0; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         ESM::RefId mParent; // world formId (for grouping cells), from the loading sequence
 
@@ -81,18 +83,18 @@ namespace ESM4
         ESM::FormId mGlobal;
         ESM::FormId mClimate;
         ESM::FormId mWater;
-        float mWaterHeight = sInvalidWaterLevel;
+        float mWaterHeight = 0.f;
 
         std::vector<ESM::FormId> mRegions;
         Lighting mLighting;
 
-        ESM::FormId mLightingTemplate; // FO3/FONV
-        std::uint32_t mLightingTemplateFlags = 0; // FO3/FONV
+        ESM::FormId mLightingTemplate; // FO3/FNV
+        std::uint32_t mLightingTemplateFlags = 0; // FO3/FNV
 
-        ESM::FormId mMusic; // FO3/FONV
-        ESM::FormId mAcousticSpace; // FO3/FONV
+        ESM::FormId mMusic; // FO3/FNV
+        ESM::FormId mAcousticSpace; // FO3/FNV/TES5
         // TES4: 0 = default, 1 = public, 2 = dungeon
-        // FO3/FONV have more types (not sure how they are used, however)
+        // FO3/FNV have more types (not sure how they are used, however)
         std::uint8_t mMusicType = 0;
 
         CellGroup* mCellGroup = nullptr;
@@ -113,7 +115,6 @@ namespace ESM4
         {
             return ESM::ExteriorCellLocation(mX, mY, isExterior() ? mParent : mId);
         }
-        static float sInvalidWaterLevel;
     };
 }
 

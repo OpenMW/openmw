@@ -30,9 +30,12 @@
 #include <format>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 
 #include "reader.hpp"
 //#include "writer.hpp"
+
+#include <components/debug/debuglog.hpp>
 
 namespace
 {
@@ -49,18 +52,20 @@ void ESM4::Race::load(ESM4::Reader& reader)
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
 
-    std::uint32_t esmVer = reader.esmVersion();
-    bool isTES4 = (esmVer == ESM::VER_080 || esmVer == ESM::VER_100) && !reader.hasFormVersion();
-    bool isFONV = esmVer == ESM::VER_132 || esmVer == ESM::VER_133 || esmVer == ESM::VER_134;
-    bool isFO3 = false;
+    mGameFormat = reader.gameFormat();
 
     bool isMale = false;
     int currPart = -1; // 0 = head, 1 = body, 2 = egt, 3 = hkx
     std::optional<std::uint32_t> currentIndex;
 
+    auto tintLayers = [&]() -> std::vector<TintLayer>& { return isMale ? mTintLayersMale : mTintLayersFemale; };
+    auto tintGroups = [&]() -> std::vector<TintGroup>& { return isMale ? mTintGroupsMale : mTintGroupsFemale; };
+    std::uint32_t prevTypeId = 0;
+
     while (reader.getSubRecordHeader())
     {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
+        const std::uint32_t lastTypeId = std::exchange(prevTypeId, subHdr.typeId);
         // std::cout << "RACE " << ESM::printName(subHdr.typeId) << std::endl;
         switch (subHdr.typeId)
         {
@@ -132,11 +137,10 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
                 std::cout << ss.str() << std::endl;
 #else
-                if (subHdr.dataSize == 36) // TES4/FO3/FONV
+                if ((mGameFormat == ESM::GameFormat::TES4 || mGameFormat == ESM::GameFormat::FO3
+                        || mGameFormat == ESM::GameFormat::FNV)
+                    && subHdr.dataSize == 36)
                 {
-                    if (!isTES4 && !isFONV && !mIsTES5)
-                        isFO3 = true;
-
                     std::uint8_t skill;
                     std::uint8_t bonus;
                     for (unsigned int i = 0; i < 8; ++i)
@@ -151,10 +155,8 @@ void ESM4::Race::load(ESM4::Reader& reader)
                     reader.get(mWeightFemale);
                     reader.get(mRaceFlags);
                 }
-                else if (subHdr.dataSize == 128 || subHdr.dataSize == 164) // TES5
+                else if (mGameFormat == ESM::GameFormat::TES5 && (subHdr.dataSize == 128 || subHdr.dataSize == 164))
                 {
-                    mIsTES5 = true;
-
                     std::uint8_t skill;
                     std::uint8_t bonus;
                     for (unsigned int i = 0; i < 7; ++i)
@@ -213,11 +215,73 @@ void ESM4::Race::load(ESM4::Reader& reader)
                         reader.get(dummy2); // unknown 9
                     }
                 }
+                else if (mGameFormat == ESM::GameFormat::FO4 && subHdr.dataSize == 200)
+                {
+                    reader.get(mHeightMale);
+                    reader.get(mHeightFemale);
+
+                    // FIXME
+                    float dummy;
+                    for (int i = 0; i < 6; ++i)
+                        reader.get(dummy); // male, then female default weight: thin, muscular, fat
+
+                    reader.get(mRaceFlags);
+
+                    std::uint32_t dummy2;
+                    std::uint16_t dummy3;
+                    std::uint8_t dummy4;
+                    reader.get(dummy); // acceleration rate
+                    reader.get(dummy); // deceleration rate
+                    reader.get(dummy2); // size
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy); // injured health % (0.f..1.f)
+                    reader.get(dummy2); // shield biped object
+                    reader.get(dummy2); // beard biped object
+                    reader.get(dummy2); // body biped object
+                    reader.get(dummy); // aim angle tolerance
+                    reader.get(dummy); // flight radius
+                    reader.get(dummy); // angular acceleration rate
+                    reader.get(dummy); // angular tolerance
+                    reader.get(dummy2); // flags 2
+                    reader.get(dummy); // unknown
+                    reader.get(dummy); // unknown
+                    for (int i = 0; i < 5; ++i)
+                        reader.get(dummy2); // unknown
+                    reader.get(dummy); // unknown
+                    reader.get(dummy2); // unknown
+                    reader.get(dummy2); // pipboy biped object
+                    reader.get(dummy3); // XP value
+
+                    reader.get(dummy); // severable debris scale
+                    reader.get(dummy4); // severable debris count
+                    reader.get(dummy4); // severable decal count
+                    reader.get(dummy); // explodable debris scale
+                    reader.get(dummy4); // explodable debris count
+                    reader.get(dummy4); // explodable decal count
+                    reader.get(dummy2); // severable explosion
+                    reader.get(dummy2); // severable debris
+                    reader.get(dummy2); // severable impact data set
+                    reader.get(dummy2); // explodable explosion
+                    reader.get(dummy2); // explodable debris
+                    reader.get(dummy2); // explodable impact data set
+
+                    reader.get(dummy); // on cripple debris scale
+                    reader.get(dummy4); // on cripple debris count
+                    reader.get(dummy4); // on cripple decal count
+                    reader.get(dummy2); // on cripple explosion
+                    reader.get(dummy2); // on cripple debris
+                    reader.get(dummy2); // on cripple impact data set
+
+                    reader.get(dummy2); // explodable subsegment explosion
+                    reader.get(dummy); // orientation limits pitch
+                    reader.get(dummy); // orientation limits roll
+                }
                 else
                 {
+                    Log(Debug::Warning) << "ESM4::RACE::load - Invalid DATA, game format: " << mGameFormat
+                                        << ", size: " << subHdr.dataSize;
                     reader.skipSubRecordData();
-                    // std::cout << "RACE " << ESM::printName(subHdr.typeId) << " skipping..." << subHdr.dataSize <<
-                    // std::endl;
                 }
 #endif
                 break;
@@ -292,17 +356,20 @@ void ESM4::Race::load(ESM4::Reader& reader)
             {
                 currPart = 0; // head part
 
-                if (isFO3 || isFONV)
+                switch (mGameFormat)
                 {
-                    mHeadParts.resize(8);
-                    mHeadPartsFemale.resize(8);
-                }
-                else if (isTES4)
-                    mHeadParts.resize(9); // assumed based on Construction Set
-                else // Optimized for TES5
-                {
-                    mHeadPartIdsMale.resize(5);
-                    mHeadPartIdsFemale.resize(5);
+                    case ESM::GameFormat::FO3:
+                    case ESM::GameFormat::FNV:
+                        mHeadParts.resize(8);
+                        mHeadPartsFemale.resize(8);
+                        break;
+                    case ESM::GameFormat::TES4:
+                        mHeadParts.resize(9); // assumed based on Construction Set
+                        break;
+                    default: // Optimized for TES5
+                        mHeadPartIdsMale.resize(5);
+                        mHeadPartIdsFemale.resize(5);
+                        break;
                 }
 
                 currentIndex.reset();
@@ -335,20 +402,20 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
                 else if (currPart == 0) // head part
                 {
-                    if (isMale || isTES4)
-                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mesh);
+                    if (isMale || mGameFormat == ESM::GameFormat::TES4)
+                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mMesh);
                     else
                         // TODO: check TES4
-                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mesh);
+                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mMesh);
 
                     // TES5 keeps head part formid in mHeadPartIdsMale and mHeadPartIdsFemale
                 }
                 else if (currPart == 1) // body part
                 {
                     if (isMale)
-                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mesh);
+                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mMesh);
                     else
-                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mesh);
+                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mMesh);
 
                     // TES5 seems to have no body parts at all, instead keep EGT models
                 }
@@ -376,18 +443,18 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 }
                 else if (currPart == 0) // head part
                 {
-                    if (isMale || isTES4)
-                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).texture);
+                    if (isMale || mGameFormat == ESM::GameFormat::TES4)
+                        reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mTexture);
                     else
                         // TODO: check TES4
-                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).texture);
+                        reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mTexture);
                 }
                 else if (currPart == 1) // body part
                 {
                     if (isMale)
-                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).texture);
+                        reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mTexture);
                     else
-                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).texture);
+                        reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mTexture);
                 }
                 else
                     reader.skipSubRecordData(); // FIXME TES5
@@ -397,28 +464,26 @@ void ESM4::Race::load(ESM4::Reader& reader)
             //
             case ESM::fourCC("NAM1"): // start marker body data /* 4 */
             {
-
-                if (isFO3 || isFONV)
+                switch (mGameFormat)
                 {
-                    currPart = 1; // body part
-
-                    mBodyPartsMale.resize(4);
-                    mBodyPartsFemale.resize(4);
+                    case ESM::GameFormat::FO3:
+                    case ESM::GameFormat::FNV:
+                        currPart = 1; // body part
+                        mBodyPartsMale.resize(4);
+                        mBodyPartsFemale.resize(4);
+                        currentIndex.reset();
+                        break;
+                    case ESM::GameFormat::TES4:
+                        currPart = 1; // body part
+                        mBodyPartsMale.resize(5); // 0 = upper body, 1 = legs, 2 = hands, 3 = feet, 4 = tail
+                        mBodyPartsFemale.resize(5); // 0 = upper body, 1 = legs, 2 = hands, 3 = feet, 4 = tail
+                        currentIndex = 4; // FIXME: argonian tail mesh without preceeding INDX
+                        break;
+                    default: // TES5
+                        currPart = 2; // for TES5 NAM1 indicates the start of EGT model
+                        currentIndex.reset();
+                        break;
                 }
-                else if (isTES4)
-                {
-                    currPart = 1; // body part
-
-                    mBodyPartsMale.resize(5); // 0 = upper body, 1 = legs, 2 = hands, 3 = feet, 4 = tail
-                    mBodyPartsFemale.resize(5); // 0 = upper body, 1 = legs, 2 = hands, 3 = feet, 4 = tail
-                }
-                else // TES5
-                    currPart = 2; // for TES5 NAM1 indicates the start of EGT model
-
-                if (isTES4)
-                    currentIndex = 4; // FIXME: argonian tail mesh without preceeding INDX
-                else
-                    currentIndex.reset();
 
                 break;
             }
@@ -455,7 +520,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("FGGS"):
             {
-                if (isMale || isTES4)
+                if (isMale || mGameFormat == ESM::GameFormat::TES4)
                 {
                     mSymShapeModeCoefficients.resize(50);
                     for (std::size_t i = 0; i < 50; ++i)
@@ -472,7 +537,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("FGGA"):
             {
-                if (isMale || isTES4)
+                if (isMale || mGameFormat == ESM::GameFormat::TES4)
                 {
                     mAsymShapeModeCoefficients.resize(30);
                     for (std::size_t i = 0; i < 30; ++i)
@@ -489,7 +554,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("FGTS"):
             {
-                if (isMale || isTES4)
+                if (isMale || mGameFormat == ESM::GameFormat::TES4)
                 {
                     mSymTextureModeCoefficients.resize(50);
                     for (std::size_t i = 0; i < 50; ++i)
@@ -556,10 +621,173 @@ void ESM4::Race::load(ESM4::Reader& reader)
                 reader.get(mNumKeywords);
                 break;
             case ESM::fourCC("KWDA"):
+                if (subHdr.dataSize == sizeof(ESM::FormId32) * mNumKeywords)
+                {
+                    for (unsigned int i = 0; i < mNumKeywords; ++i)
+                        reader.getFormId(mKeywords.emplace_back());
+                }
+                else
+                    reader.skipSubRecordData();
+                break;
+            case ESM::fourCC("NAM8"): // TES5, FO4
+                reader.getFormId(mMorphRace);
+                break;
+            case ESM::fourCC("TINI"): // TES5 tint layer start
+                reader.get(tintLayers().emplace_back().mIndex);
+                break;
+            case ESM::fourCC("TINT"):
+            case ESM::fourCC("TTET"): // FO4
             {
-                ESM::FormId formid;
-                for (unsigned int i = 0; i < mNumKeywords; ++i)
-                    reader.getFormId(formid);
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getZString(tintLayers().back().mTextures.emplace_back());
+                break;
+            }
+            case ESM::fourCC("TINP"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mType);
+                break;
+            }
+            case ESM::fourCC("TIND"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getFormId(tintLayers().back().mDefaultPreset);
+                break;
+            }
+            case ESM::fourCC("TINC"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.getFormId(tintLayers().back().mPresets.emplace_back().mColor);
+                break;
+            }
+            case ESM::fourCC("TINV"):
+            {
+                if (tintLayers().empty() || tintLayers().back().mPresets.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mPresets.back().mDefaultValue);
+                break;
+            }
+            case ESM::fourCC("TIRS"):
+            {
+                if (tintLayers().empty() || tintLayers().back().mPresets.empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mPresets.back().mIndex);
+                break;
+            }
+            case ESM::fourCC("TTGP"): // FO4 tint group or layer name (if after TETI)
+            {
+                if (lastTypeId != ESM::fourCC("TETI"))
+                    reader.getLocalizedString(tintGroups().emplace_back().mName);
+                else if (!tintLayers().empty())
+                    reader.getLocalizedString(tintLayers().back().mName);
+                else
+                    reader.skipSubRecordData();
+                break;
+            }
+            case ESM::fourCC("TETI"): // FO4 tint layer start
+            {
+                if (tintGroups().empty() || subHdr.dataSize != 4)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                TintLayer& layer = tintLayers().emplace_back();
+                layer.mGroup = static_cast<std::int32_t>(tintGroups().size() - 1);
+                reader.get(layer.mType);
+                reader.get(layer.mIndex);
+                break;
+            }
+            case ESM::fourCC("TTEF"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mFlags);
+                break;
+            }
+            case ESM::fourCC("TTEB"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mBlendOperation);
+                break;
+            }
+            case ESM::fourCC("TTEC"):
+            {
+                constexpr std::uint32_t presetSize = 14;
+                if (tintLayers().empty() || subHdr.dataSize % presetSize != 0)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                std::vector<TintPreset>& presets = tintLayers().back().mPresets;
+                for (std::uint32_t i = 0; i < subHdr.dataSize / presetSize; ++i)
+                {
+                    TintPreset& preset = presets.emplace_back();
+                    reader.getFormId(preset.mColor);
+                    reader.get(preset.mDefaultValue);
+                    reader.get(preset.mIndex);
+                    reader.get(preset.mBlendOperation);
+                }
+                break;
+            }
+            case ESM::fourCC("TTED"):
+            {
+                if (tintLayers().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintLayers().back().mDefaultValue);
+                break;
+            }
+            case ESM::fourCC("TTGE"):
+            {
+                if (tintGroups().empty())
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
+
+                reader.get(tintGroups().back().mCategoryIndex);
                 break;
             }
             //
@@ -685,14 +913,7 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("QNAM"): // equipment slot formid
             case ESM::fourCC("HCLF"): // default hair colour
             case ESM::fourCC("UNES"): // unarmed equipment slot formid
-            case ESM::fourCC("TINC"):
-            case ESM::fourCC("TIND"):
-            case ESM::fourCC("TINI"):
             case ESM::fourCC("TINL"):
-            case ESM::fourCC("TINP"):
-            case ESM::fourCC("TINT"):
-            case ESM::fourCC("TINV"):
-            case ESM::fourCC("TIRS"):
             case ESM::fourCC("PHWT"):
             case ESM::fourCC("AHCF"):
             case ESM::fourCC("AHCM"):
@@ -705,7 +926,6 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("FTSM"):
             case ESM::fourCC("MTYP"):
             case ESM::fourCC("NAM7"):
-            case ESM::fourCC("NAM8"):
             case ESM::fourCC("PHTN"):
             case ESM::fourCC("RNAM"):
             case ESM::fourCC("RNMV"):
@@ -718,9 +938,9 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("WKMV"):
             case ESM::fourCC("SPMV"):
             case ESM::fourCC("ATKR"):
-            case ESM::fourCC("CTDA"):
-            case ESM::fourCC("CIS1"):
-            case ESM::fourCC("CIS2"):
+            case ESM::fourCC("CTDA"): // FO4 tint layer condition
+            case ESM::fourCC("CIS1"): // FO4 tint layer condition param
+            case ESM::fourCC("CIS2"): // FO4 tint layer condition param
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
             case ESM::fourCC("MODS"):
@@ -770,14 +990,6 @@ void ESM4::Race::load(ESM4::Reader& reader)
             case ESM::fourCC("SRAF"): // FO4
             case ESM::fourCC("STCP"): // FO4
             case ESM::fourCC("STKD"): // FO4
-            case ESM::fourCC("TETI"): // FO4
-            case ESM::fourCC("TTEB"): // FO4
-            case ESM::fourCC("TTEC"): // FO4
-            case ESM::fourCC("TTED"): // FO4
-            case ESM::fourCC("TTEF"): // FO4
-            case ESM::fourCC("TTET"): // FO4
-            case ESM::fourCC("TTGE"): // FO4
-            case ESM::fourCC("TTGP"): // FO4
             case ESM::fourCC("UNWP"): // FO4
             case ESM::fourCC("WMAP"): // FO4
             case ESM::fourCC("ZNAM"): // FO4

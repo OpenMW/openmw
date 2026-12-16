@@ -24,8 +24,10 @@
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/niffilemanager.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/resource/sptfilemanager.hpp>
 #include <components/sceneutil/workqueue.hpp>
 #include <components/settings/values.hpp>
+#include <components/sqlite3/error.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/version/version.hpp>
 #include <components/vfs/manager.hpp>
@@ -132,6 +134,20 @@ namespace NavMeshTool
             return result;
         }
 
+        DetourNavigator::NavMeshDb openNavMeshDb(const std::string& path, std::uint64_t maxFileSize)
+        {
+            try
+            {
+                return DetourNavigator::NavMeshDb(path, maxFileSize);
+            }
+            catch (const Sqlite3::Error& e)
+            {
+                if (const std::string advice = DetourNavigator::getNavMeshDbErrorAdvice(e, path); !advice.empty())
+                    Log(Debug::Error) << advice;
+                throw;
+            }
+        }
+
         int runNavMeshTool(int argc, char* argv[])
         {
             Platform::init();
@@ -200,9 +216,10 @@ namespace NavMeshTool
 
             VFS::Manager vfs;
 
-            VFS::registerArchives(&vfs, fileCollections, archives, true, &encoder.getStatelessEncoder());
-
             Settings::Manager::load(config);
+
+            VFS::registerArchives(&vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames,
+                &encoder.getStatelessEncoder());
 
             const DetourNavigator::AgentBounds agentBounds{
                 Settings::game().mActorCollisionShapeType,
@@ -213,7 +230,7 @@ namespace NavMeshTool
 
             Log(Debug::Info) << "Using navmeshdb at " << dbPath;
 
-            DetourNavigator::NavMeshDb db(dbPath, maxDbFileSize);
+            DetourNavigator::NavMeshDb db = openNavMeshDb(dbPath, maxDbFileSize);
 
             ESM::ReadersCache readers;
             EsmLoader::Query query;
@@ -232,7 +249,9 @@ namespace NavMeshTool
             Resource::ImageManager imageManager(&vfs, expiryDelay);
             Resource::NifFileManager nifFileManager(&vfs, &encoder.getStatelessEncoder());
             Resource::BgsmFileManager bgsmFileManager(&vfs, expiryDelay);
-            Resource::SceneManager sceneManager(&vfs, &imageManager, &nifFileManager, &bgsmFileManager, expiryDelay);
+            Resource::SptFileManager sptFileManager(&vfs, expiryDelay);
+            Resource::SceneManager sceneManager(
+                &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, expiryDelay);
             Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager, expiryDelay);
             DetourNavigator::RecastGlobalAllocator::init();
             DetourNavigator::Settings navigatorSettings
@@ -256,40 +275,39 @@ namespace NavMeshTool
 
                 Log(Debug::Info) << "Using " << threadsNumber << " parallel workers...";
 
+                const GenerateAllNavMeshTilesOptions generateAllNavMeshTilesOptions{
+                    .mRemoveUnusedTiles = removeUnusedTiles,
+                    .mWriteBinaryLog = writeBinaryLog,
+                    .mCollectStats = collectStats,
+                };
+
+                NavMeshTilesGenerator generator(
+                    agentBounds, navigatorSettings, generateAllNavMeshTilesOptions, db, workQueue);
+
                 for (const auto& [worldspace, cells] : worldspaceCells)
                 {
-                    const WorldspaceData worldspaceData = gatherWorldspaceData(navigatorSettings, readers, vfs,
+                    WorldspaceData worldspaceData = gatherWorldspaceData(navigatorSettings, readers, vfs,
                         bulletShapeManager, esmData, writeBinaryLog, worldspace, cells);
 
-                    const GenerateAllNavMeshTilesOptions generateAllNavMeshTilesOptions{
-                        .mRemoveUnusedTiles = removeUnusedTiles,
-                        .mWriteBinaryLog = writeBinaryLog,
-                        .mCollectStats = collectStats,
-                    };
-
-                    const GenerateTilesResult result = generateAllNavMeshTiles(
-                        agentBounds, navigatorSettings, generateAllNavMeshTilesOptions, worldspaceData, db, workQueue);
+                    const Status worldspaceStatus = generator.addWorldspace(std::move(worldspaceData));
 
                     ++count;
 
                     Log(Debug::Info) << "Processed worldspace (" << count << "/" << worldspaceCells.size() << ") "
                                      << worldspace;
 
-                    status = result.mStatus;
-                    provided += result.mProvided;
-                    inserted += result.mInserted;
-                    updated += result.mUpdated;
-                    deleted += result.mDeleted;
-
-                    if (collectStats)
-                    {
-                        stats.mMaxPolyCountPerTile
-                            = std::max(stats.mMaxPolyCountPerTile, result.mStats.mMaxPolyCountPerTile);
-                    }
-
-                    if (status != Status::Ok)
+                    if (worldspaceStatus != Status::Ok)
                         break;
                 }
+
+                const GenerateTilesResult result = generator.finish();
+
+                status = result.mStatus;
+                provided = result.mProvided;
+                inserted = result.mInserted;
+                updated = result.mUpdated;
+                deleted = result.mDeleted;
+                stats = result.mStats;
             }
 
             Log(Debug::Info) << "Generated navmesh for " << provided << " tiles: " << inserted << " inserted, "

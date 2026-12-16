@@ -1,5 +1,6 @@
 #include "nifloader.hpp"
 
+#include <algorithm>
 #include <mutex>
 #include <string_view>
 
@@ -9,14 +10,16 @@
 #include <osg/Matrixf>
 #include <osg/Sequence>
 #include <osg/Switch>
-#include <osg/TexMat>
 #include <osg/ValueObject>
+
+#include <glm/gtc/packing.hpp>
 
 #include <yaml-cpp/yaml.h>
 
 // resource
 #include <components/debug/debuglog.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/convert.hpp>
 #include <components/misc/osguservalues.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/algorithm.hpp>
@@ -30,13 +33,13 @@
 #include <osgParticle/BoxPlacer>
 #include <osgParticle/ConstantRateCounter>
 #include <osgParticle/ModularProgram>
+#include <osgParticle/Operator>
 #include <osgParticle/ParticleSystem>
 #include <osgParticle/ParticleSystemUpdater>
 
 #include <osg/AlphaFunc>
 #include <osg/BlendFunc>
 #include <osg/FrontFace>
-#include <osg/Material>
 #include <osg/PolygonMode>
 #include <osg/PolygonOffset>
 #include <osg/Stencil>
@@ -53,13 +56,17 @@
 #include <components/nif/texture.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/extradata.hpp>
+#include <components/sceneutil/fog.hpp>
+#include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
+#include <components/sceneutil/texmat.hpp>
 #include <components/sceneutil/texturetype.hpp>
+#include <components/sceneutil/userdata.hpp>
+#include <components/sceneutil/visitor.hpp>
 
 #include "autotransform.hpp"
-#include "fog.hpp"
 #include "matrixtransform.hpp"
 #include "particle.hpp"
 
@@ -156,33 +163,6 @@ namespace
         }
     }
 
-    bool isTypeNiGeometry(int type)
-    {
-        switch (type)
-        {
-            case Nif::RC_NiTriShape:
-            case Nif::RC_NiTriStrips:
-            case Nif::RC_NiLines:
-            case Nif::RC_BSLODTriShape:
-            case Nif::RC_BSSegmentedTriShape:
-                return true;
-        }
-        return false;
-    }
-
-    bool isTypeBSGeometry(int type)
-    {
-        switch (type)
-        {
-            case Nif::RC_BSTriShape:
-            case Nif::RC_BSDynamicTriShape:
-            case Nif::RC_BSMeshLODTriShape:
-            case Nif::RC_BSSubIndexTriShape:
-                return true;
-        }
-        return false;
-    }
-
     // Collect all properties affecting the given drawable that should be handled on drawable basis rather than on the
     // node hierarchy above it.
     void collectDrawableProperties(
@@ -250,6 +230,15 @@ namespace
                 SceneUtil::setupDistortion(*node, config);
             }
         }
+    }
+
+    // A program skips its first cull traversal, having no previous time to take a dt from. Age-only affectors need no
+    // dt, so run them here. Their beginOperate must not need a node path, as there is no traversal yet.
+    void applyToSavedParticles(osgParticle::ModularProgram& program, osgParticle::Operator& affector)
+    {
+        affector.beginOperate(&program);
+        affector.operateParticles(program.getParticleSystem(), 0.0);
+        affector.endOperate();
     }
 }
 
@@ -330,6 +319,9 @@ namespace NifOsg
 
         // This is used to queue emitters that weren't attached to their node yet.
         std::vector<std::pair<unsigned int, osg::ref_ptr<Emitter>>> mEmitterQueue;
+
+        // This is used to queue look-at controllers whose target nodes may not have been created yet.
+        mutable std::vector<std::pair<unsigned int, osg::ref_ptr<LookAtController>>> mLookAtQueue;
 
         void loadKf(Nif::FileView nif, SceneUtil::KeyframeHolder& target) const
         {
@@ -439,14 +431,14 @@ namespace NifOsg
             if (roots.empty())
                 throw Nif::Exception("Found no root nodes", nif.getFilename());
 
-            osg::ref_ptr<SceneUtil::TextKeyMapHolder> textkeys(new SceneUtil::TextKeyMapHolder);
+            SceneUtil::TextKeyMap textkeys;
 
             osg::ref_ptr<osg::Group> created(new osg::Group);
             created->setDataVariance(osg::Object::STATIC);
             for (const Nif::NiAVObject* root : roots)
             {
-                auto node = handleNode(
-                    root, nullptr, nullptr, { .mNifVersion = nif.getVersion(), .mTextKeys = &textkeys->mTextKeys });
+                auto node
+                    = handleNode(root, nullptr, nullptr, { .mNifVersion = nif.getVersion(), .mTextKeys = &textkeys });
                 created->addChild(node);
             }
             if (mHasNightDayLabel)
@@ -456,6 +448,9 @@ namespace NifOsg
 
             // Attach particle emitters to their nodes which should all be loaded by now.
             handleQueuedParticleEmitters(created, nif);
+
+            // Resolve look-at controller targets now that all nodes are loaded.
+            handleQueuedLookAtControllers(created, nif);
 
             RemoveLodOverlapVisitor removeLodOverlaps;
             created->accept(removeLodOverlaps);
@@ -472,8 +467,8 @@ namespace NifOsg
                 created = skel;
             }
 
-            if (!textkeys->mTextKeys.empty())
-                created->getOrCreateUserDataContainer()->addUserObject(textkeys);
+            if (!textkeys.empty())
+                SceneUtil::addUserData(*created, std::move(textkeys));
 
             created->setUserValue(Misc::OsgUserValues::sFileHash, nif.getHash());
 
@@ -525,9 +520,9 @@ namespace NifOsg
 
             // NiAlphaProperty is handled as a drawable property
             Nif::BSShaderPropertyPtr shaderprop = nullptr;
-            if (isTypeNiGeometry(nifNode->mRecordType))
+            if (Nif::isTypeNiGeometry(nifNode->mRecordType))
                 shaderprop = static_cast<const Nif::NiGeometry*>(nifNode)->mShaderProperty;
-            else if (isTypeBSGeometry(nifNode->mRecordType))
+            else if (Nif::isTypeBSGeometry(nifNode->mRecordType))
                 shaderprop = static_cast<const Nif::BSTriShape*>(nifNode)->mShaderProperty;
 
             if (!shaderprop.empty())
@@ -838,8 +833,8 @@ namespace NifOsg
             if (nifNode->mRecordType == Nif::RC_NiParticles)
                 handleParticleSystem(nifNode, parent, node, composite, args.mAnimFlags);
 
-            const bool isNiGeometry = isTypeNiGeometry(nifNode->mRecordType);
-            const bool isBSGeometry = isTypeBSGeometry(nifNode->mRecordType);
+            const bool isNiGeometry = Nif::isTypeNiGeometry(nifNode->mRecordType);
+            const bool isBSGeometry = Nif::isTypeBSGeometry(nifNode->mRecordType);
             const bool isGeometry = isNiGeometry || isBSGeometry;
 
             if (isGeometry && !args.mSkipMeshes)
@@ -1048,6 +1043,19 @@ namespace NifOsg
                     node->addUpdateCallback(callback);
                     isAnimated = true;
                 }
+                else if (ctrl->mRecordType == Nif::RC_NiLookAtController)
+                {
+                    const auto lookatctrl = static_cast<const Nif::NiLookAtController*>(ctrl.getPtr());
+                    if (lookatctrl->mLookAt.empty())
+                        continue;
+
+                    osg::ref_ptr<LookAtController> callback(new LookAtController(*lookatctrl));
+                    setupController(lookatctrl, callback, animflags);
+                    node->addUpdateCallback(callback);
+                    isAnimated = true;
+
+                    mLookAtQueue.emplace_back(lookatctrl->mLookAt->mRecordIndex, callback);
+                }
                 else if (ctrl->mRecordType == Nif::RC_NiGeomMorpherController
                     || ctrl->mRecordType == Nif::RC_NiParticleSystemController
                     || ctrl->mRecordType == Nif::RC_NiBSPArrayController || ctrl->mRecordType == Nif::RC_NiUVController)
@@ -1061,7 +1069,7 @@ namespace NifOsg
         }
 
         void handleMaterialControllers(const Nif::NiProperty* materialProperty,
-            SceneUtil::CompositeStateSetUpdater* composite, int animflags, const osg::Material* baseMaterial) const
+            SceneUtil::CompositeStateSetUpdater* composite, int animflags, SceneUtil::Material* baseMaterial) const
         {
             for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
             {
@@ -1080,7 +1088,11 @@ namespace NifOsg
                             << " in " << mFilename << ": " << alphactrl->mInterpolator->mRecordName;
                         continue;
                     }
-                    osg::ref_ptr<AlphaController> osgctrl = new AlphaController(alphactrl, baseMaterial);
+                    // AlphaControllers hand off opacity control via dedicated uniforms, not through overriding diffuse
+                    osg::Vec4f opaqueDiffuse = baseMaterial->getDiffuse();
+                    opaqueDiffuse.a() = 1.f;
+                    baseMaterial->setDiffuse(opaqueDiffuse);
+                    osg::ref_ptr<AlphaController> osgctrl = new AlphaController(alphactrl);
                     setupController(alphactrl, osgctrl, animflags);
                     composite->addController(osgctrl);
                 }
@@ -1130,10 +1142,10 @@ namespace NifOsg
             auto texUnit = static_cast<unsigned int>(boundTextures.size());
             if (stateset)
             {
-                stateset->setTextureAttributeAndModes(texUnit, texture2d, osg::StateAttribute::ON);
+                stateset->setTextureAttribute(texUnit, texture2d, osg::StateAttribute::ON);
                 osg::ref_ptr<SceneUtil::TextureType> textureType = new SceneUtil::TextureType(name);
                 textureType = shareAttribute(textureType);
-                stateset->setTextureAttributeAndModes(texUnit, textureType, osg::StateAttribute::ON);
+                stateset->setTextureAttribute(texUnit, textureType, osg::StateAttribute::ON);
             }
             boundTextures.emplace_back(uvSet);
             return texture2d;
@@ -1157,8 +1169,6 @@ namespace NifOsg
         {
             if (!boundTextures.empty())
             {
-                for (unsigned int i = 0; i < boundTextures.size(); ++i)
-                    stateset->setTextureMode(i, GL_TEXTURE_2D, osg::StateAttribute::OFF);
                 boundTextures.clear();
             }
         }
@@ -1228,7 +1238,9 @@ namespace NifOsg
                 if (modifier->mRecordType == Nif::RC_NiParticleGrowFade)
                 {
                     const Nif::NiParticleGrowFade* gf = static_cast<const Nif::NiParticleGrowFade*>(modifier.getPtr());
-                    program->addOperator(new GrowFadeAffector(gf->mGrowTime, gf->mFadeTime));
+                    osg::ref_ptr<GrowFadeAffector> affector = new GrowFadeAffector(gf->mGrowTime, gf->mFadeTime);
+                    program->addOperator(affector);
+                    applyToSavedParticles(*program, *affector);
                 }
                 else if (modifier->mRecordType == Nif::RC_NiGravity)
                 {
@@ -1254,7 +1266,9 @@ namespace NifOsg
                     if (cl->mData.empty())
                         continue;
                     const Nif::NiColorData* clrdata = cl->mData.getPtr();
-                    program->addOperator(new ParticleColorAffector(clrdata));
+                    osg::ref_ptr<ParticleColorAffector> affector = new ParticleColorAffector(clrdata);
+                    program->addOperator(affector);
+                    applyToSavedParticles(*program, *affector);
                 }
                 else if (modifier->mRecordType == Nif::RC_NiParticleRotation)
                 {
@@ -1410,6 +1424,26 @@ namespace NifOsg
             mEmitterQueue.clear();
         }
 
+        void handleQueuedLookAtControllers(osg::Group* rootNode, Nif::FileView nif)
+        {
+            for (const auto& [recordIndex, controller] : mLookAtQueue)
+            {
+                FindGroupByRecordIndex findTargetNode(recordIndex);
+                rootNode->accept(findTargetNode);
+                osg::Group* targetNode = findTargetNode.mFound;
+                if (!targetNode)
+                {
+                    Log(Debug::Warning) << "NIFFile Warning: Failed to find look-at target node (node record index "
+                                        << recordIndex << "). File: " << nif.getFilename();
+                    continue;
+                }
+
+                controller->setTarget(targetNode);
+                targetNode->setDataVariance(osg::Object::DYNAMIC);
+            }
+            mLookAtQueue.clear();
+        }
+
         void handleParticleSystem(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
             SceneUtil::CompositeStateSetUpdater* composite, int animflags)
         {
@@ -1470,17 +1504,17 @@ namespace NifOsg
                 {
                     partsys->setFrozen(true);
                 }
-
-                // Due to odd code in the ParticleSystemUpdater, particle systems will not be updated in the first frame
-                // So do that update manually
-                osg::NodeVisitor nv;
-                partsys->update(0.0, nv);
             }
 
             // modifiers should be attached *after* the emitter in the scene graph for correct update order
             // attach to same node as the ParticleSystem, we need osgParticle Operators to get the correct
             // localToWorldMatrix for transforming to particle space
             handleParticlePrograms(partctrl->mModifier, partctrl->mCollider, parentNode, partsys.get(), rf);
+
+            // ParticleSystemUpdater skips its first cull traversal too, leaving saved particles at size and alpha 0.
+            // Runs after the programs, since it computes them from the ranges the affectors set.
+            osg::NodeVisitor nv;
+            partsys->update(0.0, nv);
 
             std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
@@ -1620,9 +1654,9 @@ namespace NifOsg
                     osg::Array::BIND_PER_VERTEX);
             }
 
-            // osg::Material properties are handled here for two reasons:
+            // SceneUtil::Material properties are handled here for two reasons:
             // - if there are no vertex colors, we need to disable colorMode.
-            // - there are 3 "overlapping" nif properties that all affect the osg::Material, handling them
+            // - there are 3 "overlapping" nif properties that all affect the SceneUtil::Material, handling them
             //   above the actual renderable would be tedious.
             std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
@@ -1637,7 +1671,7 @@ namespace NifOsg
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
-            assert(isTypeNiGeometry(nifNode->mRecordType));
+            assert(Nif::isTypeNiGeometry(nifNode->mRecordType));
 
             osg::ref_ptr<osg::Geometry> geom(new osg::Geometry);
             handleNiGeometryData(nifNode, parent, geom, parentNode, composite, boundTextures, animflags);
@@ -1675,6 +1709,18 @@ namespace NifOsg
                     rig->setRootBone(rootBone->mName);
 
                 drawable = rig;
+
+                // FO3 and FNV body parts 100-299 are dismemberment caps.
+                if (skin->mRecordType == Nif::RC_BSDismemberSkinInstance
+                    && mBethVersion <= Nif::NIFFile::BethVersion::BETHVER_FO3)
+                {
+                    const auto& parts = static_cast<const Nif::BSDismemberSkinInstance*>(skin)->mParts;
+                    const bool isCap = !parts.empty() && std::all_of(parts.begin(), parts.end(), [](const auto& part) {
+                        return part.mType >= 100 && part.mType < 300;
+                    });
+                    if (isCap) // TODO: Handle actual dismemberment.
+                        drawable->setNodeMask(Loader::getHiddenNodeMask());
+                }
             }
 
             for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext)
@@ -1720,68 +1766,69 @@ namespace NifOsg
             SceneUtil::CompositeStateSetUpdater* composite, const std::vector<unsigned int>& boundTextures,
             int animflags)
         {
-            assert(isTypeBSGeometry(nifNode->mRecordType));
+            assert(Nif::isTypeBSGeometry(nifNode->mRecordType));
 
-            auto bsTriShape = static_cast<const Nif::BSTriShape*>(nifNode);
-            const std::vector<unsigned short>& triangles = bsTriShape->mTriangles;
-            if (triangles.empty())
-                return;
+            const auto* bsTriShape = static_cast<const Nif::BSTriShape*>(nifNode);
+            const std::vector<Nif::BSVertexData>* vertData = &bsTriShape->mVertData;
+            const Nif::BSVertexDesc* vertDesc = &bsTriShape->mVertDesc;
+            std::vector<const std::vector<unsigned short>*> triangleLists;
+
+            const Nif::NiSkinPartition* partitions = nullptr;
+            if (!bsTriShape->mSkin.empty()
+                && (bsTriShape->mSkin->mRecordType == Nif::RC_NiSkinInstance
+                    || bsTriShape->mSkin->mRecordType == Nif::RC_BSDismemberSkinInstance))
+                partitions = static_cast<const Nif::NiSkinInstance*>(bsTriShape->mSkin.getPtr())->getPartitions();
+
+            // Skinned SSE
+            if (partitions != nullptr && !partitions->mVertexData.empty())
+            {
+                vertData = &partitions->mVertexData;
+                vertDesc = &partitions->mVertexDesc;
+
+                triangleLists.reserve(partitions->mPartitions.size());
+                for (const auto& partition : partitions->mPartitions)
+                    triangleLists.push_back(&partition.mTrueTriangles);
+            }
+            // FO4 and unskinned SSE
+            else
+                triangleLists.push_back(&bsTriShape->mTriangles);
 
             osg::ref_ptr<osg::Geometry> geometry(new osg::Geometry);
-            geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                osg::PrimitiveSet::TRIANGLES, static_cast<unsigned>(triangles.size()), triangles.data()));
+            for (const auto* triangles : triangleLists)
+            {
+                if (triangles->empty())
+                    continue;
+                geometry->addPrimitiveSet(new osg::DrawElementsUShort(
+                    osg::PrimitiveSet::TRIANGLES, static_cast<unsigned>(triangles->size()), triangles->data()));
+            }
+            if (geometry->getNumPrimitiveSets() == 0)
+                return;
 
             osg::ref_ptr<osg::Drawable> drawable = geometry;
 
             // Some input geometry may not be used as is so it needs to be converted.
-            // Normals, tangents and bitangents use a special normal map-like format not equivalent to snorm8 or unorm8
-            auto normbyteToFloat = [](uint8_t value) { return value / 255.f * 2.f - 1.f; };
-            // Vertices and UV sets may be half-precision.
-            // OSG doesn't have a way to pass half-precision data at the moment.
-            auto halfToFloat = [](uint16_t value) {
-                uint32_t bits = static_cast<uint32_t>(value & 0x8000) << 16;
+            // Normals, tangents and bitangents use a special normal map-like format not equivalent to snorm8 or
+            // unorm8
+            constexpr auto normbyteToFloat = [](uint8_t value) { return value / 255.f * 2.f - 1.f; };
 
-                const uint32_t exp16 = (value & 0x7c00) >> 10;
-                uint32_t frac16 = value & 0x3ff;
-                if (exp16)
-                    bits |= (exp16 + 0x70) << 23;
-                else if (frac16)
-                {
-                    uint8_t offset = 0;
-                    do
-                    {
-                        ++offset;
-                        frac16 <<= 1;
-                    } while ((frac16 & 0x400) != 0x400);
-                    frac16 &= 0x3ff;
-                    bits |= (0x71 - offset) << 23;
-                }
-                bits |= frac16 << 13;
-
-                float result;
-                std::memcpy(&result, &bits, sizeof(float));
-                return result;
-            };
-
-            const bool fullPrec = bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Full_Precision;
-            const bool hasVertices = bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Vertex;
-            const bool hasNormals = bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Normals;
-            const bool hasColors = bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Vertex_Colors;
-            const bool hasUV = bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::UVs;
+            const bool fullPrec = vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::Full_Precision;
+            const bool hasVertices = vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::Vertex;
+            const bool hasNormals = vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::Normals;
+            const bool hasColors = vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::Vertex_Colors;
+            const bool hasUV = vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::UVs;
 
             std::vector<osg::Vec3f> vertices;
             std::vector<osg::Vec3f> normals;
             std::vector<osg::Vec4ub> colors;
             std::vector<osg::Vec2f> uvlist;
-            for (auto& elem : bsTriShape->mVertData)
+            for (const auto& elem : *vertData)
             {
                 if (hasVertices)
                 {
                     if (fullPrec)
                         vertices.emplace_back(elem.mVertex.x(), elem.mVertex.y(), elem.mVertex.z());
                     else
-                        vertices.emplace_back(halfToFloat(elem.mHalfVertex[0]), halfToFloat(elem.mHalfVertex[1]),
-                            halfToFloat(elem.mHalfVertex[2]));
+                        vertices.push_back(Misc::Convert::makeOsgVec3f(elem.mHalfVertex.data()));
                 }
                 if (hasNormals)
                     normals.emplace_back(normbyteToFloat(elem.mNormal[0]), normbyteToFloat(elem.mNormal[1]),
@@ -1789,11 +1836,20 @@ namespace NifOsg
                 if (hasColors)
                     colors.emplace_back(elem.mVertColor[0], elem.mVertColor[1], elem.mVertColor[2], elem.mVertColor[3]);
                 if (hasUV)
-                    uvlist.emplace_back(halfToFloat(elem.mUV[0]), halfToFloat(elem.mUV[1]));
+                    uvlist.emplace_back(glm::unpackHalf1x16(elem.mUV[0]), glm::unpackHalf1x16(elem.mUV[1]));
             }
 
-            if (!vertices.empty())
-                geometry->setVertexArray(new osg::Vec3Array(static_cast<unsigned>(vertices.size()), vertices.data()));
+            if (vertices.empty() && nifNode->mRecordType == Nif::RC_BSDynamicTriShape)
+            {
+                const auto& dynamic = static_cast<const Nif::BSDynamicTriShape*>(bsTriShape)->mDynamicData;
+                if (dynamic.size() == vertData->size())
+                    for (const osg::Vec4f& dyn : dynamic)
+                        vertices.emplace_back(dyn.x(), dyn.y(), dyn.z());
+            }
+            if (vertices.empty())
+                return;
+
+            geometry->setVertexArray(new osg::Vec3Array(static_cast<unsigned>(vertices.size()), vertices.data()));
             if (!normals.empty())
                 geometry->setNormalArray(new osg::Vec3Array(static_cast<unsigned>(normals.size()), normals.data()),
                     osg::Array::BIND_PER_VERTEX);
@@ -1804,41 +1860,74 @@ namespace NifOsg
                 geometry->setTexCoordArray(0, new osg::Vec2Array(static_cast<unsigned>(uvlist.size()), uvlist.data()),
                     osg::Array::BIND_PER_VERTEX);
 
-            // This is the skinning data Fallout 4 provides
-            // TODO: support Skyrim SE skinning data
-            if (!bsTriShape->mSkin.empty() && bsTriShape->mSkin->mRecordType == Nif::RC_BSSkinInstance
-                && bsTriShape->mVertDesc.mFlags & Nif::BSVertexDesc::VertexAttribute::Skinned)
+            if (!bsTriShape->mSkin.empty()
+                && (bsTriShape->mSkin->mRecordType == Nif::RC_NiSkinInstance // SSE
+                    || bsTriShape->mSkin->mRecordType == Nif::RC_BSDismemberSkinInstance // SSE
+                    || bsTriShape->mSkin->mRecordType == Nif::RC_BSSkinInstance) // FO4
+                && vertDesc->mFlags & Nif::BSVertexDesc::VertexAttribute::Skinned)
             {
                 osg::ref_ptr<SceneUtil::RigGeometry> rig(new SceneUtil::RigGeometry);
                 rig->setSourceGeometry(std::move(geometry));
 
-                const Nif::BSSkinInstance* skin = static_cast<const Nif::BSSkinInstance*>(bsTriShape->mSkin.getPtr());
-                const Nif::BSSkinBoneData* data = skin->mData.getPtr();
-                const Nif::NiAVObjectList& bones = skin->mBones;
+                auto handleRigBones = [&](const auto& skin, const auto& data) {
+                    const Nif::NiAVObjectList& bones = skin.mBones;
+                    std::vector<SceneUtil::RigGeometry::BoneInfo> boneInfo(bones.size());
+                    std::vector<SceneUtil::RigGeometry::BoneWeights> influences(vertices.size());
+                    for (std::size_t i = 0; i < bones.size(); ++i)
+                    {
+                        boneInfo[i].mName = Misc::StringUtils::lowerCase(bones[i].getPtr()->mName);
+                        boneInfo[i].mInvBindMatrix = data.mBones[i].mTransform.toMatrix();
+                        boneInfo[i].mBoundSphere = data.mBones[i].mBoundSphere;
+                    }
 
-                std::vector<SceneUtil::RigGeometry::BoneInfo> boneInfo;
-                std::vector<SceneUtil::RigGeometry::BoneWeights> influences;
-                boneInfo.resize(bones.size());
-                influences.resize(vertices.size());
-                for (std::size_t i = 0; i < bones.size(); ++i)
-                {
-                    boneInfo[i].mName = Misc::StringUtils::lowerCase(bones[i].getPtr()->mName);
-                    boneInfo[i].mInvBindMatrix = data->mBones[i].mTransform.toMatrix();
-                    boneInfo[i].mBoundSphere = data->mBones[i].mBoundSphere;
-                }
+                    for (std::size_t i = 0; i < vertices.size(); ++i)
+                    {
+                        const Nif::BSVertexData& vert = (*vertData)[i];
+                        for (int j = 0; j < 4; ++j)
+                        {
+                            const float weight = glm::unpackHalf1x16(vert.mBoneWeights[j]);
+                            if (weight == 0.f)
+                                continue;
+                            influences[i].emplace_back(vert.mBoneIndices[j], weight);
+                        }
+                    }
+                    rig->setBoneInfo(std::move(boneInfo));
+                    rig->setInfluences(influences);
+                    if (const Nif::NiAVObject* rootBone = skin.mRoot.getPtr())
+                        rig->setRootBone(rootBone->mName);
+                };
 
-                for (size_t i = 0; i < vertices.size(); i++)
+                if (bsTriShape->mSkin->mRecordType != Nif::RC_BSSkinInstance) // SSE
                 {
-                    const Nif::BSVertexData& vertData = bsTriShape->mVertData[i];
-                    for (int j = 0; j < 4; j++)
-                        influences[i].emplace_back(vertData.mBoneIndices[j], halfToFloat(vertData.mBoneWeights[j]));
+                    const Nif::NiSkinInstance& skin
+                        = static_cast<const Nif::NiSkinInstance&>(*bsTriShape->mSkin.getPtr());
+                    const Nif::NiSkinData& data = *skin.mData.getPtr();
+                    handleRigBones(skin, data);
+                    rig->setTransform(data.mTransform.toMatrix());
                 }
-                rig->setBoneInfo(std::move(boneInfo));
-                rig->setInfluences(influences);
-                if (const Nif::NiAVObject* rootBone = skin->mRoot.getPtr())
-                    rig->setRootBone(rootBone->mName);
+                else // FO4
+                {
+                    const Nif::BSSkinInstance& skin
+                        = static_cast<const Nif::BSSkinInstance&>(*bsTriShape->mSkin.getPtr());
+                    const Nif::BSSkinBoneData& data = *skin.mData.getPtr();
+                    handleRigBones(skin, data);
+                }
 
                 drawable = rig;
+
+                // FO4 subsegment user slots 100-102 are dismemberment caps.
+                if (nifNode->mRecordType == Nif::RC_BSSubIndexTriShape
+                    && mBethVersion == Nif::NIFFile::BethVersion::BETHVER_FO4)
+                {
+                    const Nif::BSSubIndexTriShape& bsSubTriShape
+                        = static_cast<const Nif::BSSubIndexTriShape&>(*nifNode);
+                    const auto& records = bsSubTriShape.mSegmentation.mSubSegmentData.mDataRecords;
+                    const bool isCap = std::any_of(records.begin(), records.end(),
+                        [](const auto& r) { return r.mUserSlotID >= 100 && r.mUserSlotID <= 102; });
+
+                    if (isCap) // TODO: Handle actual dismemberment.
+                        drawable->setNodeMask(Loader::getHiddenNodeMask());
+                }
             }
 
             std::vector<const Nif::NiProperty*> drawableProps;
@@ -2327,9 +2416,9 @@ namespace NifOsg
         }
 
         void handleShaderMaterialDrawableProperties(const Bgsm::MaterialFile* shaderMat,
-            osg::ref_ptr<osg::Material> mat, osg::Node& node, bool& hasSortAlpha) const
+            osg::ref_ptr<SceneUtil::Material> mat, osg::Node& node, bool& hasSortAlpha) const
         {
-            mat->setAlpha(osg::Material::FRONT_AND_BACK, shaderMat->mTransparency);
+            mat->setAlpha(shaderMat->mTransparency);
             handleAlphaTesting(shaderMat->mAlphaTest, osg::AlphaFunc::GREATER, shaderMat->mAlphaTestThreshold, node);
             handleAlphaBlending(shaderMat->mAlphaBlend, shaderMat->mSourceBlendMode, shaderMat->mDestinationBlendMode,
                 true, hasSortAlpha, node);
@@ -2337,13 +2426,13 @@ namespace NifOsg
             if (shaderMat->mShaderType == Bgsm::ShaderType::Lighting)
             {
                 auto bgsm = static_cast<const Bgsm::BGSMFile*>(shaderMat);
-                mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(bgsm->mEmittanceColor, 1.f));
-                mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(bgsm->mSpecularColor, 1.f));
+                mat->setEmission(osg::Vec4f(bgsm->mEmittanceColor, 1.f));
+                mat->setSpecular(osg::Vec4f(bgsm->mSpecularColor, 1.f));
             }
             else if (shaderMat->mShaderType == Bgsm::ShaderType::Effect)
             {
                 auto bgem = static_cast<const Bgsm::BGEMFile*>(shaderMat);
-                mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(bgem->mEmittanceColor, 1.f));
+                mat->setEmission(osg::Vec4f(bgem->mEmittanceColor, 1.f));
                 if (bgem->mSoft && Loader::getSoftEffectEnabled())
                     SceneUtil::setupSoftEffect(
                         node, { .mSize = bgem->mSoftDepth, .mFalloffDepth = bgem->mSoftDepth, .mFalloff = true });
@@ -2504,8 +2593,8 @@ namespace NifOsg
                     handleDepthFlags(stateset, zprop->depthTest(), zprop->depthWrite());
                     break;
                 }
-                // OSG groups the material properties that NIFs have separate, so we have to parse them all again when
-                // one changed
+                // OSG groups the material properties that NIFs have separate, so we have to parse them all again
+                // when one changed
                 case Nif::RC_NiMaterialProperty:
                 case Nif::RC_NiVertexColorProperty:
                 case Nif::RC_NiSpecularProperty:
@@ -2608,7 +2697,6 @@ namespace NifOsg
                         attachExternalTexture("diffuseMap", VFS::Path::toNormalized(texprop->mSourceTexture),
                             texprop->wrapS(), texprop->wrapT(), uvSet, stateset, boundTextures);
                         {
-                            osg::ref_ptr<osg::TexMat> texMat(new osg::TexMat);
                             // This handles 20.2.0.7 UV settings like 4.0.0.2 UV settings (see NifOsg::UVController)
                             // TODO: verify
                             osg::Vec3f uvOrigin(0.5f, 0.5f, 0.f);
@@ -2620,8 +2708,7 @@ namespace NifOsg
                             mat.preMultTranslate(-uvOrigin);
                             mat.setTrans(mat.getTrans() + uvTrans);
 
-                            texMat->setMatrix(mat);
-                            stateset->setTextureAttributeAndModes(texUnit, texMat, osg::StateAttribute::ON);
+                            SceneUtil::setupTexMatForStateSet(*stateset, texUnit, mat);
                         }
                     }
                     bool useFalloff = texprop->useFalloff();
@@ -2641,24 +2728,13 @@ namespace NifOsg
                     // Vertex alpha mode appears to be broken
                     if (!fogprop->vertexAlpha() && fogprop->enabled())
                     {
-                        osg::ref_ptr<NifOsg::Fog> fog = new NifOsg::Fog;
-                        fog->setMode(osg::Fog::LINEAR);
-                        fog->setColor(osg::Vec4f(fogprop->mColour, 1.f));
-                        fog->setDepth(fogprop->mFogDepth);
-                        fog = shareAttribute(fog);
-                        stateset->setAttributeAndModes(fog, osg::StateAttribute::ON);
-                        // Intentionally ignoring radial fog flag
-                        // We don't really want to override the global setting
+                        SceneUtil::setFogColor(*stateset, osg::Vec4f(fogprop->mColour, 1.f));
+                        SceneUtil::setUnderwaterFogColor(*stateset, osg::Vec4f(fogprop->mColour, 1.f));
+                        SceneUtil::setFogDepth(*stateset, fogprop->mFogDepth);
                     }
                     else
                     {
-                        osg::ref_ptr<osg::Fog> fog = new osg::Fog;
-                        // Shaders don't respect glDisable(GL_FOG)
-                        fog->setMode(osg::Fog::LINEAR);
-                        fog->setStart(10000000);
-                        fog->setEnd(10000000);
-                        fog = shareAttribute(fog);
-                        stateset->setAttributeAndModes(fog, osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
+                        SceneUtil::disableFog(*stateset);
                     }
                     break;
                 }
@@ -2683,8 +2759,8 @@ namespace NifOsg
             }
         };
 
-        // global sharing of State Attributes will reduce the number of GL calls as the osg::State will check by pointer
-        // to see if state is the same
+        // global sharing of State Attributes will reduce the number of GL calls as the osg::State will check by
+        // pointer to see if state is the same
         template <class Attribute>
         static Attribute* shareAttribute(const osg::ref_ptr<Attribute>& attr)
         {
@@ -2703,12 +2779,13 @@ namespace NifOsg
         {
             // Specular lighting is enabled by default, but there's a quirk...
             bool specEnabled = true;
-            osg::ref_ptr<osg::Material> mat(new osg::Material);
-            mat->setColorMode(hasVertexColors ? osg::Material::AMBIENT_AND_DIFFUSE : osg::Material::OFF);
+            osg::ref_ptr<SceneUtil::Material> mat(new SceneUtil::Material);
+            mat->setVertexColorMode(
+                hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse : SceneUtil::VertexColorModes::None);
 
             // NIF material defaults don't match OpenGL defaults
-            mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
-            mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+            mat->setDiffuse(osg::Vec4f(1, 1, 1, 1));
+            mat->setAmbient(osg::Vec4f(1, 1, 1, 1));
 
             bool hasMatCtrl = false;
             bool hasSortAlpha = false;
@@ -2717,8 +2794,6 @@ namespace NifOsg
             auto setBinTraversal = [](osg::StateSet* ss) { ss->setRenderBinDetails(2, "TraversalOrderBin"); };
 
             auto lightmode = Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif;
-            float emissiveMult = 1.f;
-            float specStrength = 1.f;
 
             for (const Nif::NiProperty* property : properties)
             {
@@ -2736,16 +2811,13 @@ namespace NifOsg
                     {
                         const Nif::NiMaterialProperty* matprop = static_cast<const Nif::NiMaterialProperty*>(property);
 
-                        mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mDiffuse, matprop->mAlpha));
-                        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mAmbient, 1.f));
-                        mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mEmissive, 1.f));
-                        emissiveMult = matprop->mEmissiveMult;
+                        mat->setDiffuse(osg::Vec4f(matprop->mDiffuse, matprop->mAlpha));
+                        mat->setAmbient(osg::Vec4f(matprop->mAmbient, 1.f));
+                        mat->setEmission(osg::Vec4f(matprop->mEmissive, 1.f));
+                        mat->setEmissiveMultiplier(matprop->mEmissiveMult);
 
-                        mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(matprop->mSpecular, 1.f));
-                        // NIFs may provide specular exponents way above OpenGL's limit.
-                        // They can't be used properly, but we don't need OSG to constantly harass us about it.
-                        float glossiness = std::clamp(matprop->mGlossiness, 0.f, 128.f);
-                        mat->setShininess(osg::Material::FRONT_AND_BACK, glossiness);
+                        mat->setSpecular(osg::Vec4f(matprop->mSpecular, 1.f));
+                        mat->setShininess(matprop->mGlossiness);
 
                         if (!matprop->mController.empty())
                         {
@@ -2765,12 +2837,12 @@ namespace NifOsg
                         {
                             case VertexMode::VertMode_SrcIgnore:
                             {
-                                mat->setColorMode(osg::Material::OFF);
+                                mat->setVertexColorMode(SceneUtil::VertexColorModes::None);
                                 break;
                             }
                             case VertexMode::VertMode_SrcEmissive:
                             {
-                                mat->setColorMode(osg::Material::EMISSION);
+                                mat->setVertexColorMode(SceneUtil::VertexColorModes::Emission);
                                 break;
                             }
                             case VertexMode::VertMode_SrcAmbDif:
@@ -2781,13 +2853,13 @@ namespace NifOsg
                                 {
                                     case LightMode::LightMode_Emissive:
                                     {
-                                        mat->setColorMode(osg::Material::OFF);
+                                        mat->setVertexColorMode(SceneUtil::VertexColorModes::None);
                                         break;
                                     }
                                     case LightMode::LightMode_EmiAmbDif:
                                     default:
                                     {
-                                        mat->setColorMode(osg::Material::AMBIENT_AND_DIFFUSE);
+                                        mat->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
                                         break;
                                     }
                                 }
@@ -2823,18 +2895,17 @@ namespace NifOsg
                             {
                                 auto bgsm = static_cast<const Bgsm::BGSMFile*>(shaderMat.get());
                                 specEnabled = false; // bgsm->mSpecularEnabled; TODO: PBR specular lighting
-                                specStrength = 1.f; // bgsm->mSpecularMult;
-                                emissiveMult = bgsm->mEmittanceMult;
+                                mat->setSpecularStrength(1.f); // bgsm->mSpecularMult;
+                                mat->setEmissiveMultiplier(bgsm->mEmittanceMult);
                             }
                             break;
                         }
-                        mat->setAlpha(osg::Material::FRONT_AND_BACK, shaderprop->mAlpha);
-                        mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(shaderprop->mEmissive, 1.f));
-                        mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(shaderprop->mSpecular, 1.f));
-                        float glossiness = std::clamp(shaderprop->mGlossiness, 0.f, 128.f);
-                        mat->setShininess(osg::Material::FRONT_AND_BACK, glossiness);
-                        emissiveMult = shaderprop->mEmissiveMult;
-                        specStrength = shaderprop->mSpecStrength;
+                        mat->setAlpha(shaderprop->mAlpha);
+                        mat->setEmission(osg::Vec4f(shaderprop->mEmissive, 1.f));
+                        mat->setSpecular(osg::Vec4f(shaderprop->mSpecular, 1.f));
+                        mat->setShininess(shaderprop->mGlossiness);
+                        mat->setEmissiveMultiplier(shaderprop->mEmissiveMult);
+                        mat->setSpecularStrength(shaderprop->mSpecStrength);
                         specEnabled = shaderprop->specular();
                         handleDecal(shaderprop->decal(), hasSortAlpha, *node);
                         break;
@@ -2866,56 +2937,47 @@ namespace NifOsg
             // While NetImmerse and Gamebryo support specular lighting, Morrowind has its support disabled.
             if (mVersion <= Nif::NIFFile::VER_MW || !specEnabled)
             {
-                mat->setSpecular(osg::Material::FRONT_AND_BACK, osg::Vec4f(0.f, 0.f, 0.f, 0.f));
-                mat->setShininess(osg::Material::FRONT_AND_BACK, 0.f);
-                specStrength = 1.f;
+                mat->setSpecular(osg::Vec4f(0.f, 0.f, 0.f, 0.f));
+                mat->setShininess(0.f);
+                mat->setSpecularStrength(1.f);
             }
 
             if (lightmode == Nif::NiVertexColorProperty::LightMode::LightMode_Emissive)
             {
-                osg::Vec4f diffuse = mat->getDiffuse(osg::Material::FRONT_AND_BACK);
+                osg::Vec4f diffuse = mat->getDiffuse();
                 diffuse = osg::Vec4f(0, 0, 0, diffuse.a());
-                mat->setDiffuse(osg::Material::FRONT_AND_BACK, diffuse);
-                mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f());
+                mat->setDiffuse(diffuse);
+                mat->setAmbient(osg::Vec4f());
             }
 
             // If we're told to use vertex colors but there are none to use, use a default color instead.
             if (!hasVertexColors)
             {
-                switch (mat->getColorMode())
+                switch (mat->getVertexColorMode())
                 {
-                    case osg::Material::AMBIENT:
-                        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+                    case SceneUtil::VertexColorModes::Ambient:
+                        mat->setAmbient(osg::Vec4f(1, 1, 1, 1));
                         break;
-                    case osg::Material::AMBIENT_AND_DIFFUSE:
-                        mat->setAmbient(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
-                        mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+                    case SceneUtil::VertexColorModes::AmbientAndDiffuse:
+                        mat->setAmbient(osg::Vec4f(1, 1, 1, 1));
+                        mat->setDiffuse(osg::Vec4f(1, 1, 1, 1));
                         break;
-                    case osg::Material::EMISSION:
-                        mat->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1, 1, 1, 1));
+                    case SceneUtil::VertexColorModes::Emission:
+                        mat->setEmission(osg::Vec4f(1, 1, 1, 1));
                         break;
                     default:
                         break;
                 }
-                mat->setColorMode(osg::Material::OFF);
+                mat->setVertexColorMode(SceneUtil::VertexColorModes::None);
             }
 
-            if (hasMatCtrl || mat->getColorMode() != osg::Material::OFF
-                || mat->getEmission(osg::Material::FRONT_AND_BACK) != osg::Vec4f(0, 0, 0, 1)
-                || mat->getDiffuse(osg::Material::FRONT_AND_BACK) != osg::Vec4f(1, 1, 1, 1)
-                || mat->getAmbient(osg::Material::FRONT_AND_BACK) != osg::Vec4f(1, 1, 1, 1)
-                || mat->getShininess(osg::Material::FRONT_AND_BACK) != 0
-                || mat->getSpecular(osg::Material::FRONT_AND_BACK) != osg::Vec4f(0.f, 0.f, 0.f, 0.f))
+            static const SceneUtil::Material defaultMat{};
+
+            if (hasMatCtrl || *mat != defaultMat)
             {
                 mat = shareAttribute(mat);
                 node->getOrCreateStateSet()->setAttributeAndModes(mat, osg::StateAttribute::ON);
             }
-
-            if (emissiveMult != 1.f)
-                node->getOrCreateStateSet()->addUniform(new osg::Uniform("emissiveMult", emissiveMult));
-
-            if (specStrength != 1.f)
-                node->getOrCreateStateSet()->addUniform(new osg::Uniform("specStrength", specStrength));
 
             if (!mPushedSorter)
             {

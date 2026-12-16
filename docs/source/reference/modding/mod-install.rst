@@ -3,8 +3,22 @@ How To Install and Use Mods
 
 The following is a detailed guide on how to install and enable mods in OpenMW using best practices.
 
-Install
--------
+Using the Launcher
+------------------
+
+For most mods, the OpenMW Launcher is the easiest way to add a mod folder without editing ``openmw.cfg`` by hand.
+
+#.  Unpack the mod archive into its own folder.
+    The folder you add should contain the mod's plugin files (such as ``.esp``, ``.omwaddon``, or ``.esm``), resource folders (such as ``Meshes`` and ``Textures``), or both.
+#.  Open the OpenMW Launcher, select the **Data Files** tab, then select **Data Directories**.
+#.  Click **Append** and choose the folder you unpacked.
+    If the launcher finds likely data directories inside that folder, select the ones you want to add.
+#.  Use **Move Up** and **Move Down** to set the directory order when needed.
+    Files in directories lower in the list override matching files in directories above them.
+#.  Continue with the :ref:`enable-mod-plugins` section below if the mod contains plugin files.
+
+Manual Configuration
+--------------------
 
 #.	Your mod probably comes in some kind of archive, such as ``.zip``, ``.rar``, ``.7z``, or something along those lines. Unpack this archive into its own folder.
 #.	Ensure the structure of this folder is correct.
@@ -31,8 +45,10 @@ You have now installed your mod. Any simple replacer mods that only contain reso
 textures will now automatically be loaded in the order of their ``data=*`` entry. 
 This is important to note because replacer mods that replace the same resource will overwrite previous ones as you go down the list.
 
-Enable
-------
+.. _enable-mod-plugins:
+
+Enable Plugin Files
+-------------------
 
 Any mods that have plugin files must be enabled to work. 
 Master game files and plugin files can only be enabled if they have been properly installed within a *data folder* as described above.

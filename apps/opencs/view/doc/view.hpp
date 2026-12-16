@@ -1,11 +1,13 @@
 #ifndef CSV_DOC_VIEW_H
 #define CSV_DOC_VIEW_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <QList>
 #include <QMainWindow>
+#include <QPointer>
 
 #include <apps/opencs/model/world/universalid.hpp>
 
@@ -13,6 +15,7 @@
 
 class QAction;
 class QCloseEvent;
+class QEvent;
 class QMenu;
 class QObject;
 class QScrollArea;
@@ -33,6 +36,17 @@ namespace CSVDoc
     class SubView;
     class Operations;
     class GlobalDebugProfileMenu;
+
+    struct SeparatorResize
+    {
+        QPointer<SubView> mResizeLeft;
+        QPointer<SubView> mResizeRight;
+        int mResizeOrigin = 0;
+        int mResizeLeftWidth = 0;
+        int mResizeRightWidth = 0;
+        int mResizeWindowWidth = 0;
+        int mResizeStartExtraWidth = 0;
+    };
 
     class View : public QMainWindow
     {
@@ -56,10 +70,15 @@ namespace CSVDoc
         QMainWindow mSubViewWindow;
         GlobalDebugProfileMenu* mGlobalDebugProfileMenu;
         QScrollArea* mScroll;
-        bool mScrollbarOnly;
+        std::optional<SeparatorResize> mSeparatorResize;
+        int mManualMinimumWidth = 0;
+        int mManualExtraWidth = 0;
 
     private:
         void closeEvent(QCloseEvent* event) override;
+        bool eventFilter(QObject* watched, QEvent* event) override;
+        bool initSeparatorResize(const QPoint& mousePosition);
+        void updateSeparatorResize(int position);
 
         QAction* createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* menu, const char* shortcutName);
         QAction* createMenuEntry(
@@ -89,16 +108,15 @@ namespace CSVDoc
 
         void updateActions();
 
-        void exitApplication();
-
         /// User preference function
         void resizeViewWidth(int width);
 
         /// User preference function
         void resizeViewHeight(int height);
 
-        void updateScrollbar();
-        void updateWidth(bool isGrowLimit, int minSubViewWidth);
+        void scheduleWidthUpdate(bool grow, SubView* scrollTo = nullptr);
+        void scheduleScrollbarUpdate(SubView* scrollTo);
+        void updateWidth(bool grow);
         void createScrollArea();
 
     public:
@@ -262,8 +280,6 @@ namespace CSVDoc
         void stop();
 
         void closeRequest(SubView* subView);
-
-        void moveScrollBarToEnd(int min, int max);
 
         void merge();
 

@@ -72,7 +72,19 @@ namespace Misc
         Q_UNUSED(state);
 
         QSvgRenderer renderer(mContent);
-        renderer.render(painter, rect);
+
+        // Item views may pass a rectangle with a different aspect ratio than the image has
+        QSizeF size = renderer.viewBoxF().size();
+        if (size.isEmpty())
+        {
+            renderer.render(painter, rect);
+            return;
+        }
+
+        size.scale(rect.size().toSizeF(), Qt::KeepAspectRatio);
+        QRectF target(QPointF(), size);
+        target.moveCenter(QRectF(rect).center());
+        renderer.render(painter, target);
     }
 
     QIconEngine* ScalableIcon::clone() const

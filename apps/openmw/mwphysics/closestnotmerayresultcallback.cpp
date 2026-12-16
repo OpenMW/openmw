@@ -8,19 +8,21 @@
 
 namespace MWPhysics
 {
-    btScalar ClosestNotMeRayResultCallback::addSingleResult(
-        btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace)
+    bool ClosestNotMeRayResultCallback::needsCollision(btBroadphaseProxy* proxy) const
     {
-        const auto* hitObject = rayResult.m_collisionObject;
-        if (std::find(mIgnoreList.begin(), mIgnoreList.end(), hitObject) != mIgnoreList.end())
-            return 1.f;
+        if (!btCollisionWorld::ClosestRayResultCallback::needsCollision(proxy))
+            return false;
 
-        if (hitObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Actor && !mTargets.empty())
+        const auto* hitObject = static_cast<const btCollisionObject*>(proxy->m_clientObject);
+        if (std::ranges::find(mIgnoreList, hitObject) != mIgnoreList.end())
+            return false;
+
+        if (proxy->m_collisionFilterGroup == CollisionType_Actor && !mTargets.empty())
         {
-            if ((std::find(mTargets.begin(), mTargets.end(), hitObject) == mTargets.end()))
-                return 1.f;
+            if (std::ranges::find(mTargets, hitObject) == mTargets.end())
+                return false;
         }
 
-        return btCollisionWorld::ClosestRayResultCallback::addSingleResult(rayResult, normalInWorldSpace);
+        return true;
     }
 }

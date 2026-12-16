@@ -22,8 +22,8 @@ if (BUILD_WITH_CODE_COVERAGE)
     target_link_libraries(bsatool gcov)
 endif()
 
-if (WIN32)
-    install(TARGETS bsatool RUNTIME DESTINATION ".")
+if (NOT APPLE)
+    install(TARGETS bsatool RUNTIME_DEPENDENCY_SET openmw-dependencies)
 endif()
 
 if (MSVC AND PRECOMPILE_HEADERS_WITH_MSVC)

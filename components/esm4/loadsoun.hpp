@@ -32,6 +32,7 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
 
 namespace ESM4
 {
@@ -49,45 +50,53 @@ namespace ESM4
             Flag_Loop = 0x0010,
             Flag_MenuSound = 0x0020,
             Flag_2D = 0x0040,
-            Flag_360LFE = 0x0080
+            Flag_360LFE = 0x0080,
+            Flag_DialogueSound = 0x0100, // FO3, FNV
+            Flag_EnvelopeFast = 0x0200, // FO3, FNV
+            Flag_EnvelopeSlow = 0x0400, // FO3, FNV
+            Flag_2DRadius = 0x0800, // FO3, FNV
+            Flag_MuteWhenSubmerged = 0x1000, // FO3, FNV
+            Flag_StartAtRandomPosition = 0x2000, // FNV
         };
 
 #pragma pack(push, 1)
-        struct SNDX
-        {
-            std::uint8_t minAttenuation; // distance?
-            std::uint8_t maxAttenuation; // distance?
-            std::int8_t freqAdjustment; // %, signed
-            std::uint8_t unknown; // probably padding
-            std::uint16_t flags;
-            std::uint16_t unknown2; // probably padding
-            std::uint16_t staticAttenuation; // divide by 100 to get value in dB
-            std::uint8_t stopTime; // multiply by 1440/256 to get value in minutes
-            std::uint8_t startTime; // multiply by 1440/256 to get value in minutes
-        };
-
         struct SoundData
         {
-            std::int16_t attenuationPoint1;
-            std::int16_t attenuationPoint2;
-            std::int16_t attenuationPoint3;
-            std::int16_t attenuationPoint4;
-            std::int16_t attenuationPoint5;
-            std::int16_t reverbAttenuationControl;
-            std::int32_t priority;
-            std::int32_t x;
-            std::int32_t y;
+            std::uint8_t mMinAttenuation; // min attenuation distance
+            std::uint8_t mMaxAttenuation; // max attenuation distance
+            std::int8_t mFreqAdjustment; // %, signed
+            std::uint8_t mUnknown; // unused
+            std::uint32_t mSoundFlags; // TES4 is uint16_t
+            std::uint16_t mStaticAttenuation; // divide by 100 to get value in dB
+            std::uint8_t mStopTime; // multiply by 1440/256 to get value in minutes
+            std::uint8_t mStartTime; // multiply by 1440/256 to get value in minutes
+        };
+
+        struct SoundExtra
+        {
+            std::int16_t mAttenuationPoint1;
+            std::int16_t mAttenuationPoint2;
+            std::int16_t mAttenuationPoint3;
+            std::int16_t mAttenuationPoint4;
+            std::int16_t mAttenuationPoint5;
+            std::int16_t mReverbAttenuationControl;
+            std::int32_t mPriority;
+            std::int32_t mX;
+            std::int32_t mY;
         };
 #pragma pack(pop)
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
 
-        std::string mSoundFile;
-        SNDX mData;
-        SoundData mExtra;
+        std::string mSoundFileOrFolder;
+        SoundData mData{};
+        SoundExtra mExtra{};
+
+        ESM::FormId mSoundDescriptor;
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;

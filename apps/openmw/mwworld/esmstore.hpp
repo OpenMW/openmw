@@ -3,9 +3,11 @@
 
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <tuple>
 #include <unordered_map>
+#include <vector>
 
 #include <components/esm/luascripts.hpp>
 #include <components/esm/refid.hpp>
@@ -69,11 +71,13 @@ namespace ESM
     struct StartScript;
     struct Static;
     struct Weapon;
+    struct WeaponType;
 }
 
 namespace ESM4
 {
     class Reader;
+    struct AcousticSpace;
     struct Activator;
     struct ActorCharacter;
     struct ActorCreature;
@@ -86,6 +90,7 @@ namespace ESM4
     struct Container;
     struct Creature;
     struct Door;
+    struct Eyes;
     struct Flora;
     struct Furniture;
     struct Hair;
@@ -106,6 +111,7 @@ namespace ESM4
     struct Race;
     struct Reference;
     struct Sound;
+    struct SoundOutputModel;
     struct SoundReference;
     struct Static;
     struct StaticCollection;
@@ -131,8 +137,8 @@ namespace MWWorld
             Store<ESM::CreatureLevList>, Store<ESM::ItemLevList>, Store<ESM::Light>, Store<ESM::Lockpick>,
             Store<ESM::Miscellaneous>, Store<ESM::NPC>, Store<ESM::Probe>, Store<ESM::Race>, Store<ESM::Region>,
             Store<ESM::Repair>, Store<ESM::SoundGenerator>, Store<ESM::Sound>, Store<ESM::Spell>,
-            Store<ESM::StartScript>, Store<ESM::Static>, Store<ESM::Weapon>, Store<ESM::GameSetting>,
-            Store<ESM::Script>,
+            Store<ESM::StartScript>, Store<ESM::Static>, Store<ESM::Weapon>, Store<ESM::WeaponType>,
+            Store<ESM::GameSetting>, Store<ESM::Script>,
 
             // Lists that need special rules
             Store<ESM::Cell>, Store<ESM::Land>, Store<ESM::LandTexture>, Store<ESM::Pathgrid>,
@@ -142,15 +148,17 @@ namespace MWWorld
             // Special entry which is hardcoded and not loaded from an ESM
             Store<ESM::Attribute>,
 
-            Store<ESM4::Activator>, Store<ESM4::ActorCharacter>, Store<ESM4::ActorCreature>, Store<ESM4::Ammunition>,
-            Store<ESM4::Armor>, Store<ESM4::ArmorAddon>, Store<ESM4::Book>, Store<ESM4::Cell>, Store<ESM4::Clothing>,
-            Store<ESM4::Container>, Store<ESM4::Creature>, Store<ESM4::Door>, Store<ESM4::Furniture>,
-            Store<ESM4::Flora>, Store<ESM4::Hair>, Store<ESM4::HeadPart>, Store<ESM4::Ingredient>, Store<ESM4::ItemMod>,
-            Store<ESM4::Land>, Store<ESM4::LandTexture>, Store<ESM4::LevelledCreature>, Store<ESM4::LevelledItem>,
-            Store<ESM4::LevelledNpc>, Store<ESM4::Light>, Store<ESM4::MiscItem>, Store<ESM4::MovableStatic>,
-            Store<ESM4::Npc>, Store<ESM4::Outfit>, Store<ESM4::Potion>, Store<ESM4::Race>, Store<ESM4::Reference>,
-            Store<ESM4::Sound>, Store<ESM4::SoundReference>, Store<ESM4::Static>, Store<ESM4::StaticCollection>,
-            Store<ESM4::Terminal>, Store<ESM4::TextureSet>, Store<ESM4::Tree>, Store<ESM4::Weapon>, Store<ESM4::World>>;
+            Store<ESM4::AcousticSpace>, Store<ESM4::Activator>, Store<ESM4::ActorCharacter>, Store<ESM4::ActorCreature>,
+            Store<ESM4::Ammunition>, Store<ESM4::Armor>, Store<ESM4::ArmorAddon>, Store<ESM4::Book>, Store<ESM4::Cell>,
+            Store<ESM4::Clothing>, Store<ESM4::Container>, Store<ESM4::Creature>, Store<ESM4::Door>, Store<ESM4::Eyes>,
+            Store<ESM4::Furniture>, Store<ESM4::Flora>, Store<ESM4::Hair>, Store<ESM4::HeadPart>,
+            Store<ESM4::Ingredient>, Store<ESM4::ItemMod>, Store<ESM4::Land>, Store<ESM4::LandTexture>,
+            Store<ESM4::LevelledCreature>, Store<ESM4::LevelledItem>, Store<ESM4::LevelledNpc>, Store<ESM4::Light>,
+            Store<ESM4::MiscItem>, Store<ESM4::MovableStatic>, Store<ESM4::Npc>, Store<ESM4::Outfit>,
+            Store<ESM4::Potion>, Store<ESM4::Race>, Store<ESM4::Reference>, Store<ESM4::Sound>,
+            Store<ESM4::SoundOutputModel>, Store<ESM4::SoundReference>, Store<ESM4::Static>,
+            Store<ESM4::StaticCollection>, Store<ESM4::Terminal>, Store<ESM4::TextureSet>, Store<ESM4::Tree>,
+            Store<ESM4::Weapon>, Store<ESM4::World>>;
 
     private:
         template <typename T>
@@ -162,7 +170,13 @@ namespace MWWorld
 
         std::unique_ptr<ESMStoreImp> mStoreImp;
 
-        std::unordered_map<ESM::RefId, int> mRefCount;
+        struct RefInfo
+        {
+            int mCount = 0;
+            std::vector<const ESM::Cell*> mCells;
+        };
+
+        std::unordered_map<ESM::RefId, RefInfo> mRefInfo;
 
         std::vector<StoreBase*> mStores;
         std::vector<DynamicStore*> mDynamicStores;
@@ -174,7 +188,7 @@ namespace MWWorld
         /// Validate entries in store after setup
         void validate();
 
-        void countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers);
+        void countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::Listener* listener);
 
         template <class T>
         void removeMissingObjects(Store<T>& store);
@@ -284,7 +298,7 @@ namespace MWWorld
         // This method must be called once, after loading all master/plugin files. This can only be done
         //  from the outside, so it must be public.
         void setUp();
-        void validateRecords(ESM::ReadersCache& readers);
+        void validateRecords(ESM::ReadersCache& readers, Loading::Listener* listener);
 
         size_t countSavedGameRecords() const;
 
@@ -299,9 +313,12 @@ namespace MWWorld
         /// @return The number of instances defined in the base files. Excludes changes from the save file.
         int getRefCount(const ESM::RefId& id) const;
 
+        /// @return Cells defining the ref, exteriors first.
+        std::span<const ESM::Cell* const> getRefCells(const ESM::RefId& id) const;
+
         /// Actors with the same ID share spells, abilities, etc.
         /// @return The shared spell list to use for this actor and whether or not it has already been initialized.
-        std::pair<std::shared_ptr<MWMechanics::SpellList>, bool> getSpellList(const ESM::RefId& id) const;
+        std::pair<std::shared_ptr<MWMechanics::SpellList>, bool> getSpellList(ESM::RefId id, bool autoCalc) const;
     };
     template <>
     const ESM::Cell* ESMStore::insert<ESM::Cell>(const ESM::Cell& cell);

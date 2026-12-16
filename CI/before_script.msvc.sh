@@ -540,11 +540,16 @@ if [ -n "$USE_CCACHE" ]; then
 	fi
 fi
 
+if [ -n "$CI" ] && [ -n "$NINJA" ]; then
+	# linking openmw and openmw-tests in parallel takes ~45 minutes each on CI runners, one at a time takes a few minutes
+	add_cmake_opts "-DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link"
+fi
+
 # turn on LTO by default
 add_cmake_opts "-DOPENMW_LTO_BUILD=True"
 
 if [[ -n "$USE_WERROR" ]]; then
-  add_cmake_opts "-DOPENMW_MSVC_WERROR=ON"
+  add_cmake_opts "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON"
 fi
 
 if [[ -n "$USE_CLANG_TIDY" ]]; then
@@ -736,9 +741,6 @@ echo
 cd $DEPS_INSTALL/..
 echo
 echo "Setting up OpenMW build..."
-if [[ -z "$USE_CCACHE" ]]; then
-	add_cmake_opts -DOPENMW_MP_BUILD=on
-fi
 add_cmake_opts -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}"
 add_cmake_opts -DOPENMW_USE_SYSTEM_SQLITE3=OFF
 add_cmake_opts -DOPENMW_USE_SYSTEM_YAML_CPP=OFF

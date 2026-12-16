@@ -104,11 +104,12 @@ namespace LuaUi
             return root;
         }
 
-        WidgetExtension* createWidget(const sol::table& layout, bool isRoot, uint64_t depth);
+        WidgetExtension* createWidget(
+            const sol::table& layout, bool isRoot, uint64_t depth, bool menu, ResourceManager* resources);
         void updateWidget(WidgetExtension* ext, const sol::table& layout, uint64_t depth);
 
-        std::vector<WidgetExtension*> updateContent(
-            const std::vector<WidgetExtension*>& children, const sol::object& contentObj, uint64_t depth)
+        std::vector<WidgetExtension*> updateContent(const std::vector<WidgetExtension*>& children,
+            const sol::object& contentObj, uint64_t depth, bool menu, ResourceManager* resources)
         {
             ++depth;
             std::vector<WidgetExtension*> result;
@@ -143,7 +144,7 @@ namespace LuaUi
                     else
                     {
                         toDestroy.emplace_back(ext);
-                        ext = createWidget(newLayout, false, depth);
+                        ext = createWidget(newLayout, false, depth, menu, resources);
                     }
                     result[i] = ext;
                 }
@@ -154,7 +155,7 @@ namespace LuaUi
                 if (child.is<Element>())
                     result[i] = pluckElementRoot(child, depth);
                 else
-                    result[i] = createWidget(child.as<sol::table>(), false, depth);
+                    result[i] = createWidget(child.as<sol::table>(), false, depth, menu, resources);
             }
             // Don't destroy anything until element creation has had a chance to throw
             for (size_t i = minSize; i < children.size(); i++)
@@ -170,7 +171,8 @@ namespace LuaUi
             sol::object props = LuaUtil::getFieldOrNil(templateLayout, LayoutKeys::props);
             ext->setTemplateProperties(props);
             sol::object content = LuaUtil::getFieldOrNil(templateLayout, LayoutKeys::content);
-            ext->setTemplateChildren(updateContent(ext->templateChildren(), content, depth));
+            ext->setTemplateChildren(
+                updateContent(ext->templateChildren(), content, depth, ext->isMenu(), ext->resourceManager()));
         }
 
         void setEventCallbacks(WidgetExtension* ext, const sol::object& eventsObj)
@@ -192,7 +194,8 @@ namespace LuaUi
             });
         }
 
-        WidgetExtension* createWidget(const sol::table& layout, bool isRoot, uint64_t depth)
+        WidgetExtension* createWidget(
+            const sol::table& layout, bool isRoot, uint64_t depth, bool menu, ResourceManager* resources)
         {
             static auto widgetTypeMap = widgetTypeToName();
             std::string type = widgetType(layout);
@@ -206,7 +209,7 @@ namespace LuaUi
             WidgetExtension* ext = dynamic_cast<WidgetExtension*>(widget);
             if (!ext)
                 throw std::runtime_error("Invalid widget!");
-            ext->initialize(layout.lua_state(), widget, isRoot);
+            ext->initialize(layout.lua_state(), widget, isRoot, menu, resources);
 
             updateWidget(ext, layout, depth);
             return ext;
@@ -222,7 +225,8 @@ namespace LuaUi
             setTemplate(ext, layout.get<sol::object>(LayoutKeys::templateLayout), depth);
             ext->setProperties(layout.get<sol::object>(LayoutKeys::props));
             setEventCallbacks(ext, layout.get<sol::object>(LayoutKeys::events));
-            ext->setChildren(updateContent(ext->children(), layout.get<sol::object>(LayoutKeys::content), depth));
+            ext->setChildren(updateContent(ext->children(), layout.get<sol::object>(LayoutKeys::content), depth,
+                ext->isMenu(), ext->resourceManager()));
             ext->updateCoord();
         }
 
@@ -246,11 +250,13 @@ namespace LuaUi
     std::map<Element*, std::shared_ptr<Element>> Element::sMenuElements;
     std::map<Element*, std::shared_ptr<Element>> Element::sGameElements;
 
-    Element::Element(sol::table layout, sol::optional<sol::table> options)
+    Element::Element(sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources)
         : mRoot(nullptr)
         , mLayout(std::move(layout))
         , mLayer()
         , mState(Element::New)
+        , mMenu(menu)
+        , mResources(resources)
     {
         if (options.has_value())
         {
@@ -258,9 +264,10 @@ namespace LuaUi
         }
     }
 
-    std::shared_ptr<Element> Element::make(sol::table layout, bool menu, sol::optional<sol::table> options)
+    std::shared_ptr<Element> Element::make(
+        sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources)
     {
-        std::shared_ptr<Element> ptr(new Element(std::move(layout), std::move(options)));
+        std::shared_ptr<Element> ptr(new Element(std::move(layout), menu, std::move(options), resources));
         auto& container = menu ? sMenuElements : sGameElements;
         container[ptr.get()] = ptr;
         return ptr;
@@ -283,9 +290,10 @@ namespace LuaUi
         if (mState == New)
         {
             assert(!mRoot);
-            mRoot = createWidget(layout(), true, depth);
+            mRoot = createWidget(layout(), true, depth, mMenu, mResources);
             mLayer = setLayer(mRoot, layout());
             updateRootCoord(mRoot);
+            WidgetExtension::refreshCursor();
             mState = Created;
             checkWarnings();
         }
@@ -298,27 +306,47 @@ namespace LuaUi
             assert(mRoot);
             if (mRoot->widget()->getTypeName() != widgetType(layout()))
             {
-                destroyRoot(mRoot);
-                WidgetExtension* parent = mRoot->getParent();
-                auto children = parent->children();
-                auto it = std::find(children.begin(), children.end(), mRoot);
-                assert(it != children.end());
-                try
+                // A root element can either be attached to another UI element or directly to a layer. Keep the
+                // parent information before destroying the old widget: mRoot is no longer valid afterwards.
+                WidgetExtension* oldRoot = mRoot;
+                WidgetExtension* parent = oldRoot->getParent();
+                if (parent == nullptr)
                 {
-                    mRoot = createWidget(layout(), true, 0);
-                    *it = mRoot;
+                    destroyRoot(oldRoot);
+                    try
+                    {
+                        mRoot = createWidget(layout(), true, 0, mMenu, mResources);
+                    }
+                    catch (...)
+                    {
+                        mRoot = nullptr;
+                        mState = New;
+                        throw;
+                    }
                 }
-                catch (...)
+                else
                 {
-                    // Remove mRoot from its parent's children even if we couldn't replace it
-                    children.erase(it);
+                    auto children = parent->children();
+                    auto it = std::find(children.begin(), children.end(), oldRoot);
+                    assert(it != children.end());
+
+                    destroyRoot(oldRoot);
+                    try
+                    {
+                        mRoot = createWidget(layout(), true, 0, mMenu, mResources);
+                        *it = mRoot;
+                    }
+                    catch (...)
+                    {
+                        // Remove the old root from its parent's children even if we couldn't replace it.
+                        children.erase(it);
+                        parent->setChildren(children);
+                        mRoot = nullptr;
+                        mState = New;
+                        throw;
+                    }
                     parent->setChildren(children);
-                    mRoot = nullptr;
-                    mState = New;
-                    throw;
                 }
-                parent->setChildren(children);
-                mRoot->updateCoord();
             }
             else
             {
@@ -326,6 +354,7 @@ namespace LuaUi
             }
             mLayer = setLayer(mRoot, layout());
             updateRootCoord(mRoot);
+            WidgetExtension::refreshCursor();
             mState = Created;
             checkWarnings();
         }

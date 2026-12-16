@@ -11,7 +11,8 @@ namespace LuaUi
 {
     struct Element
     {
-        static std::shared_ptr<Element> make(sol::table layout, bool menu, sol::optional<sol::table> options);
+        static std::shared_ptr<Element> make(
+            sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources = nullptr);
         static void erase(Element* element);
 
         template <class Callback>
@@ -62,7 +63,9 @@ namespace LuaUi
         void checkWarnings();
 
     private:
-        Element(sol::table layout, sol::optional<sol::table> options);
+        Element(sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources);
+        bool mMenu;
+        ResourceManager* mResources;
         sol::table layout() { return LuaUtil::cast<sol::table>(mLayout); }
         static std::map<Element*, std::shared_ptr<Element>> sGameElements;
         static std::map<Element*, std::shared_ptr<Element>> sMenuElements;

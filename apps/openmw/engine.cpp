@@ -1,27 +1,39 @@
 #include "engine.hpp"
 
+#include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <fstream>
 #include <future>
 #include <system_error>
 
+#include <osg/BlendFunc>
+#include <osg/Geometry>
+#include <osg/Stats>
+#include <osg/Texture2D>
+#include <osg/Timer>
 #include <osgDB/ReaderWriter>
 #include <osgDB/Registry>
+#include <osgViewer/Renderer>
 #include <osgViewer/ViewerEventHandlers>
 
 #include <SDL.h>
 
+#include <glm/vec2.hpp>
+
 #include <components/debug/debuglog.hpp>
 #include <components/debug/gldebug.hpp>
 
+#include <components/misc/framestats.hpp>
 #include <components/misc/rng.hpp>
-#include <components/misc/strings/format.hpp>
 
 #include <components/vfs/manager.hpp>
 #include <components/vfs/registerarchives.hpp>
 
 #include <components/sdlutil/imagetosurface.hpp>
 #include <components/sdlutil/sdlgraphicswindow.hpp>
+#include <components/sdlutil/sdlinputwrapper.hpp>
 
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -50,6 +62,8 @@
 #include <components/sceneutil/screencapture.hpp>
 #include <components/sceneutil/unrefqueue.hpp>
 #include <components/sceneutil/util.hpp>
+
+#include <components/shader/shadermanager.hpp>
 
 #include <components/settings/shadermanager.hpp>
 #include <components/settings/values.hpp>
@@ -92,6 +106,204 @@ namespace
         if (ret != 0)
             Log(Debug::Error) << "SDL error: " << SDL_GetError();
     }
+
+    osg::ref_ptr<osg::Texture2D> readLogoTexture(const std::filesystem::path& path)
+    {
+        std::ifstream stream(path, std::ios_base::in | std::ios_base::binary);
+        if (stream.fail())
+        {
+            Log(Debug::Error) << "Error: Failed to open " << path;
+            return nullptr;
+        }
+
+        osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension("png");
+        if (reader == nullptr)
+        {
+            Log(Debug::Error) << "Error: Failed to read " << path << ", no png readerwriter found";
+            return nullptr;
+        }
+
+        osgDB::ReaderWriter::ReadResult result = reader->readImage(stream);
+        if (!result.success())
+        {
+            Log(Debug::Error) << "Error: Failed to read " << path << ": " << result.message() << " code "
+                              << result.status();
+            return nullptr;
+        }
+
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(result.getImage());
+        texture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR_MIPMAP_LINEAR);
+        texture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+        texture->setResizeNonPowerOfTwoHint(false);
+
+        return texture;
+    }
+
+    // Shown instead of the logo when its files fail to load, so that the window is not left blank.
+    osg::ref_ptr<osg::Texture2D> createSadFaceTexture()
+    {
+        // The rows go from the bottom up.
+        constexpr unsigned char sadFace[]
+            = { 0xff, 0x00, 0x00, 0xff, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x00, 0x00, 0xff };
+
+        osg::ref_ptr<osg::Image> image = new osg::Image;
+        image->allocateImage(4, 4, 1, GL_RED, GL_UNSIGNED_BYTE);
+        std::copy(std::begin(sadFace), std::end(sadFace), image->data());
+
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(image);
+        texture->setFilter(osg::Texture::MIN_FILTER, osg::Texture::NEAREST);
+        texture->setFilter(osg::Texture::MAG_FILTER, osg::Texture::NEAREST);
+        texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
+        texture->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
+
+        return texture;
+    }
+
+    // The logo quads are centered in clip space, which spans from -1 to 1, so the logo takes a quarter of the shorter
+    // side of the window. The shader keeps it square.
+    constexpr float sLogoSize = 0.5f;
+
+    osg::ref_ptr<osg::Geometry> createLogoQuad(osg::Texture2D* texture)
+    {
+        osg::ref_ptr<osg::Geometry> quad = osg::createTexturedQuadGeometry(
+            osg::Vec3f(-sLogoSize / 2, -sLogoSize / 2, 0), osg::Vec3f(sLogoSize, 0, 0), osg::Vec3f(0, sLogoSize, 0));
+        quad->getOrCreateStateSet()->setTextureAttribute(0, texture);
+
+        return quad;
+    }
+
+    // Center of the star in the texture coordinates of star.png.
+    constexpr glm::vec2 sStarCenter(0.6122f, 0.4926f);
+    constexpr double sStarTurnDuration = 2.4;
+    constexpr std::chrono::milliseconds sFrameDuration{ 10 };
+
+    class KeepAliveListener final : public Loading::Listener
+    {
+    public:
+        void increaseProgress(std::size_t /*increase*/) override { mProgressed = true; }
+
+        // Returns whether there was any progress since the last call.
+        bool takeProgress() { return mProgressed.exchange(false); }
+
+    private:
+        std::atomic<bool> mProgressed{ false };
+    };
+
+    // The game data is not available while the VFS is being initialized, so the screen is limited to the logo
+    // stored outside of the VFS.
+    class StartupScreen
+    {
+    public:
+        StartupScreen(osgViewer::Viewer& viewer, SDL_Window* window, const std::filesystem::path& resDir)
+            : mViewer(viewer)
+            , mWindow(window)
+        {
+            mCamera = new osg::Camera;
+            mCamera->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
+            mCamera->setProjectionMatrix(osg::Matrix::identity());
+            mCamera->setViewMatrix(osg::Matrix::identity());
+            mCamera->setClearColor(osg::Vec4f(0, 0, 0, 1));
+            mCamera->setRenderOrder(osg::Camera::POST_RENDER);
+            mCamera->setCullingActive(false);
+
+            Shader::ShaderManager shaderManager;
+            shaderManager.setShaderPath(resDir / "shaders");
+
+            osg::StateSet* stateSet = mCamera->getOrCreateStateSet();
+            // The aspect ratio is changed in place when the window is resized, so a frame has to be drawn before the
+            // next one starts.
+            stateSet->setDataVariance(osg::Object::DYNAMIC);
+            stateSet->setAttributeAndModes(shaderManager.getProgram("logo"));
+            stateSet->addUniform(new osg::Uniform("logo", 0));
+            mAspectRatio = new osg::Uniform("aspectRatio", 1.f);
+            stateSet->addUniform(mAspectRatio);
+            // Only the star turns.
+            stateSet->addUniform(new osg::Uniform("turnSpeed", 0.f));
+            stateSet->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
+            stateSet->setAttributeAndModes(new osg::BlendFunc);
+
+            osg::ref_ptr<osg::Texture2D> moon = readLogoTexture(resDir / "logo" / "moon.png");
+            osg::ref_ptr<osg::Texture2D> star = readLogoTexture(resDir / "logo" / "star.png");
+            if (moon != nullptr && star != nullptr)
+            {
+                osg::ref_ptr<osg::Geometry> starQuad = createLogoQuad(star);
+                osg::StateSet* starStateSet = starQuad->getOrCreateStateSet();
+                const glm::vec2 turnCenter = (sStarCenter - 0.5f) * sLogoSize;
+                starStateSet->addUniform(new osg::Uniform("turnCenter", osg::Vec2f(turnCenter.x, turnCenter.y)));
+                starStateSet->addUniform(
+                    new osg::Uniform("turnSpeed", static_cast<float>(-2 * osg::PI / sStarTurnDuration)));
+
+                mCamera->addChild(createLogoQuad(moon));
+                mCamera->addChild(starQuad);
+            }
+            else
+                mCamera->addChild(createLogoQuad(createSadFaceTexture()));
+
+            int width = 0;
+            int height = 0;
+            SDL_GL_GetDrawableSize(mWindow, &width, &height);
+            setSize(width, height);
+
+            mViewer.getSceneData()->asGroup()->addChild(mCamera);
+        }
+
+        ~StartupScreen() { mViewer.getSceneData()->asGroup()->removeChild(mCamera); }
+
+        // Keeps the window responding while the function is running in another thread and reporting its progress to the
+        // given listener.
+        template <class Function>
+        void showWhile(Function&& function)
+        {
+            KeepAliveListener listener;
+            std::future<void> future
+                = std::async(std::launch::async, std::forward<Function>(function), std::ref(listener));
+            while (future.wait_for(sFrameDuration) != std::future_status::ready)
+            {
+                // The events are only pumped while the function makes progress, so that the OS still sees the window as
+                // frozen if the function gets stuck.
+                if (listener.takeProgress())
+                    SDL_PumpEvents();
+
+                draw();
+            }
+
+            future.get();
+        }
+
+    private:
+        void setSize(int width, int height)
+        {
+            mWidth = width;
+            mHeight = height;
+
+            mCamera->setViewport(0, 0, width, height);
+            mAspectRatio->set(static_cast<float>(width) / height);
+        }
+
+        void draw()
+        {
+            // The window events are left to be handled once the input is set up, so the viewport of the main camera
+            // does not follow the window yet.
+            int width = 0;
+            int height = 0;
+            SDL_GL_GetDrawableSize(mWindow, &width, &height);
+            if (width > 0 && height > 0 && (width != mWidth || height != mHeight))
+                setSize(width, height);
+
+            // Moves the frame time the shaders animate the logo by, but leaves the simulation time to Engine::go().
+            mViewer.advance(mViewer.getFrameStamp()->getSimulationTime());
+            mViewer.renderingTraversals();
+        }
+
+        osgViewer::Viewer& mViewer;
+        SDL_Window* mWindow;
+        int mWidth = 0;
+        int mHeight = 0;
+        osg::ref_ptr<osg::Camera> mCamera;
+        osg::ref_ptr<osg::Uniform> mAspectRatio;
+    };
 
     void initStatsHandler(Resource::Profiler& profiler)
     {
@@ -164,6 +376,25 @@ namespace
         int mMaxTextureImageUnits = 0;
     };
 
+    class OsgFrameStats final : public Misc::FrameStats
+    {
+    public:
+        explicit OsgFrameStats(osg::ref_ptr<osg::Stats> stats)
+            : mStats(std::move(stats))
+        {
+        }
+
+        bool collectStats(const std::string& category) const override { return mStats->collectStats(category); }
+
+        void setAttribute(unsigned int frameNumber, const std::string& name, double value) override
+        {
+            mStats->setAttribute(frameNumber, name, value);
+        }
+
+    private:
+        osg::ref_ptr<osg::Stats> mStats;
+    };
+
     void reportStats(unsigned frameNumber, osgViewer::Viewer& viewer, std::ostream& stream)
     {
         viewer.getViewerStats()->report(stream, frameNumber);
@@ -189,17 +420,26 @@ void OMW::Engine::executeLocalScripts()
 
 bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 {
-    const osg::Timer_t frameStart = mViewer->getStartTick();
     const osg::Timer* const timer = osg::Timer::instance();
+    // Viewer stats times are relative to the viewer start tick, so express it on the clock the subsystems use
+    const Misc::FrameClock::time_point statsEpoch = Misc::FrameClock::now()
+        - std::chrono::duration_cast<Misc::FrameClock::duration>(
+            std::chrono::duration<double>(timer->delta_s(mViewer->getStartTick(), timer->tick())));
     osg::Stats* const stats = mViewer->getViewerStats();
+    Misc::FrameStats& frameStats = *mFrameStats;
 
     mEnvironment.setFrameDuration(frametime);
 
     try
     {
+        // Stop the background GC started at the previous frame's end.
+        // Input handling can run Lua (the menu key does), so the state
+        // must not be collected from this point on.
+        mLuaWorker->finishGc();
+
         // update input
         {
-            ScopedProfile<UserStatsType::Input> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Input> profile(statsEpoch, frameNumber, frameStats);
             mInputManager->update(frametime, false);
         }
 
@@ -208,7 +448,7 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
         // changing widget textures (fixed in MyGUI 3.3.2), and destroyed widgets will not be deleted (not fixed yet,
         // https://github.com/MyGUI/mygui/issues/21)
         {
-            ScopedProfile<UserStatsType::Sound> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Sound> profile(statsEpoch, frameNumber, frameStats);
 
             if (!mWindowManager->isWindowVisible())
             {
@@ -224,7 +464,7 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
         }
 
         {
-            ScopedProfile<UserStatsType::LuaSyncUpdate> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::LuaSyncUpdate> profile(statsEpoch, frameNumber, frameStats);
             // Should be called after input manager update and before any change to the game world.
             // It applies to the game world queued changes from the previous frame.
             mLuaManager->synchronizedUpdate();
@@ -232,14 +472,14 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
         // update game state
         {
-            ScopedProfile<UserStatsType::State> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::State> profile(statsEpoch, frameNumber, frameStats);
             mStateManager->update(frametime);
         }
 
         bool paused = mWorld->getTimeManager()->isPaused();
 
         {
-            ScopedProfile<UserStatsType::Script> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Script> profile(statsEpoch, frameNumber, frameStats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
             {
@@ -268,7 +508,7 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
         // update mechanics
         {
-            ScopedProfile<UserStatsType::Mechanics> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Mechanics> profile(statsEpoch, frameNumber, frameStats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
             {
@@ -285,17 +525,17 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
         // update physics
         {
-            ScopedProfile<UserStatsType::Physics> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Physics> profile(statsEpoch, frameNumber, frameStats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
             {
-                mWorld->updatePhysics(frametime, paused, frameStart, frameNumber, *stats);
+                mWorld->updatePhysics(frametime, paused, statsEpoch, frameNumber, frameStats);
             }
         }
 
         // update world
         {
-            ScopedProfile<UserStatsType::World> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::World> profile(statsEpoch, frameNumber, frameStats);
 
             if (mStateManager->getState() != MWBase::StateManager::State_NoGame)
             {
@@ -305,7 +545,7 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
         // update GUI
         {
-            ScopedProfile<UserStatsType::Gui> profile(frameStart, frameNumber, *timer, *stats);
+            ScopedProfile<UserStatsType::Gui> profile(statsEpoch, frameNumber, frameStats);
             mWindowManager->update(frametime);
         }
     }
@@ -330,9 +570,9 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
         stats->setAttribute(frameNumber, "WorkQueue", static_cast<double>(mWorkQueue->getNumItems()));
         stats->setAttribute(frameNumber, "WorkThread", static_cast<double>(mWorkQueue->getNumActiveThreads()));
 
-        mMechanicsManager->reportStats(frameNumber, *stats);
-        mWorld->reportStats(frameNumber, *stats);
-        mLuaManager->reportStats(frameNumber, *stats);
+        mMechanicsManager->reportStats(frameNumber, frameStats);
+        mWorld->reportStats(frameNumber, frameStats);
+        mLuaManager->reportStats(frameNumber, frameStats);
 
         stats->setAttribute(frameNumber, "StringRefId Count", static_cast<double>(ESM::StringRefId::totalCount()));
     }
@@ -344,16 +584,20 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
 
     // update focus object for GUI
     {
-        ScopedProfile<UserStatsType::Focus> profile(frameStart, frameNumber, *timer, *stats);
+        ScopedProfile<UserStatsType::Focus> profile(statsEpoch, frameNumber, frameStats);
         mWorld->updateFocusObject();
     }
 
     // if there is a separate Lua thread, it starts the update now
-    mLuaWorker->allowUpdate(frameStart, frameNumber, *stats);
+    mLuaWorker->allowUpdate(statsEpoch, frameNumber, frameStats);
 
     mViewer->renderingTraversals();
 
-    mLuaWorker->finishUpdate(frameStart, frameNumber, *stats);
+    mLuaWorker->finishUpdate(statsEpoch, frameNumber, frameStats);
+
+    // The Lua state is unused until the next frame starts: the worker collects
+    // garbage through the frame tail and the framerate-limiter sleep.
+    mLuaWorker->gc();
 
     return true;
 }
@@ -379,9 +623,7 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
     , mCfgMgr(configurationManager)
     , mGlMaxTextureImageUnits(0)
 {
-#if SDL_VERSION_ATLEAST(2, 24, 0)
     SDL_SetHint(SDL_HINT_MAC_OPENGL_ASYNC_DISPATCH, "1");
-#endif
     SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0"); // We use only gamepads
 
     Uint32 flags
@@ -736,7 +978,10 @@ void OMW::Engine::prepareEngine()
 
     mVFS = std::make_unique<VFS::Manager>();
 
-    VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, &mEncoder.get()->getStatelessEncoder());
+    StartupScreen(*mViewer, mWindow, mResDir).showWhile([&](Loading::Listener& listener) {
+        VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
+            &mEncoder.get()->getStatelessEncoder(), &listener);
+    });
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
         mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder());
@@ -748,7 +993,7 @@ void OMW::Engine::prepareEngine()
         static_cast<float>(Settings::general().mAnisotropy));
     mEnvironment.setResourceSystem(*mResourceSystem);
 
-    mWorkQueue = new SceneUtil::WorkQueue(Settings::cells().mPreloadNumThreads);
+    mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
     mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
 
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(mWorkQueue,
@@ -821,12 +1066,28 @@ void OMW::Engine::prepareEngine()
     rootNode->addChild(guiRoot);
 
     mWindowManager = std::make_unique<MWGui::WindowManager>(mWindow, mViewer, guiRoot, mResourceSystem.get(),
-        mWorkQueue.get(), mCfgMgr.getLogPath(), mScriptConsoleMode, mTranslationDataStorage, mEncoding, mExportFonts,
-        Version::getOpenmwVersionDescription(), mCfgMgr);
+        mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode, mTranslationDataStorage, mEncoding, mExportFonts,
+        Version::getOpenmwVersionDescription(), mCfgMgr, [viewer = mViewer.get()](bool render) {
+            if (render)
+            {
+                viewer->eventTraversal();
+                viewer->updateTraversal();
+                viewer->renderingTraversals();
+            }
+            // at the time this function is called we are in the middle of a frame,
+            // so out of order calls are necessary to get a correct frameNumber for the next frame.
+            // refer to the advance() and frame() order in Engine::go()
+            viewer->advance(viewer->getFrameStamp()->getSimulationTime());
+        });
     mEnvironment.setWindowManager(*mWindowManager);
 
-    mInputManager = std::make_unique<MWInput::InputManager>(mWindow, mViewer, mScreenCaptureHandler, keybinderUser,
-        keybinderUserExists, userGameControllerdb, gameControllerdb, mGrab);
+    auto takeScreenshot = [this] {
+        mScreenCaptureHandler->setFramesToCapture(1);
+        mScreenCaptureHandler->captureNextFrame(*mViewer);
+    };
+    mInputManager = std::make_unique<MWInput::InputManager>(mWindow,
+        std::make_unique<SDLUtil::InputWrapper>(mWindow, mViewer, mGrab), takeScreenshot, keybinderUser,
+        keybinderUserExists, userGameControllerdb, gameControllerdb);
     mEnvironment.setInputManager(*mInputManager);
 
     // Create sound system
@@ -894,15 +1155,21 @@ void OMW::Engine::prepareEngine()
     }
 
     listener->loadingOn();
+    listener->setProgressRange(1);
     {
         using namespace std::chrono_literals;
         while (dataLoading.wait_for(50ms) != std::future_status::ready)
+        {
             asyncListener.update();
+            // Keep the window responsive while the loading reports no progress
+            listener->increaseProgress(0);
+        }
         dataLoading.get();
     }
+    mSoundManager->warmStoreSounds();
     listener->loadingOff();
 
-    mWorld->init(mMaxRecastLogLevel, mViewer, std::move(rootNode), mWorkQueue.get(), *mUnrefQueue);
+    mWorld->init(mMaxRecastLogLevel, mViewer, std::move(rootNode), mWorkQueue, *mUnrefQueue);
     mEnvironment.setWorldScene(mWorld->getWorldScene());
     mWorld->setupPlayer();
     mWorld->setRandomSeed(mRandomSeed);
@@ -926,6 +1193,7 @@ void OMW::Engine::prepareEngine()
     }
 
     // starts a separate lua thread if "lua num threads" > 0
+    mFrameStats = std::make_unique<OsgFrameStats>(mViewer->getViewerStats());
     mLuaWorker = std::make_unique<MWLua::Worker>(*mLuaManager);
 }
 
@@ -951,6 +1219,8 @@ void OMW::Engine::go()
 
     // Setup viewer
     mViewer = new osgViewer::Viewer;
+    mViewer->getCamera()->getOrCreateStateSet()->removeAttribute(osg::StateAttribute::MATERIAL);
+    SceneUtil::disableFFPStateForRenderer(static_cast<osgViewer::Renderer*>(mViewer->getCamera()->getRenderer()));
     mViewer->setReleaseContextAtEndOfFrameHint(false);
 
     // Do not try to outsmart the OS thread scheduler (see bug #4785).

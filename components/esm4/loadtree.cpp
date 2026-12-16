@@ -28,6 +28,8 @@
 
 #include <stdexcept>
 
+#include <components/esm/gameformat.hpp>
+
 #include "reader.hpp"
 //#include "writer.hpp"
 
@@ -35,6 +37,9 @@ void ESM4::Tree::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    const ESM::GameFormat gameFormat = reader.gameFormat();
+    const bool usesSpeedTree = gameFormat == ESM::GameFormat::TES4 || gameFormat == ESM::GameFormat::FO3
+        || gameFormat == ESM::GameFormat::FNV;
 
     while (reader.getSubRecordHeader())
     {
@@ -53,17 +58,36 @@ void ESM4::Tree::load(ESM4::Reader& reader)
             case ESM::fourCC("MODB"):
                 reader.get(mBoundRadius);
                 break;
+            case ESM::fourCC("SNAM"):
+                if (usesSpeedTree)
+                {
+                    mSpeedTreeSeeds.resize(subHdr.dataSize / sizeof(std::uint32_t));
+                    for (std::uint32_t& seed : mSpeedTreeSeeds)
+                        reader.get(seed);
+                    reader.skipSubRecordData(subHdr.dataSize % sizeof(std::uint32_t));
+                }
+                else
+                    reader.skipSubRecordData();
+                break;
+            case ESM::fourCC("CNAM"):
+                if (usesSpeedTree)
+                    reader.get(mData);
+                else
+                    reader.skipSubRecordData();
+                break;
+            case ESM::fourCC("BNAM"):
+                reader.get(mBillboardWidth);
+                reader.get(mBillboardHeight);
+                break;
             case ESM::fourCC("MODT"): // Model data
             case ESM::fourCC("MODC"):
             case ESM::fourCC("MODS"):
             case ESM::fourCC("MODF"): // Model data end
-            case ESM::fourCC("CNAM"):
-            case ESM::fourCC("BNAM"):
-            case ESM::fourCC("SNAM"):
             case ESM::fourCC("FULL"):
             case ESM::fourCC("OBND"):
             case ESM::fourCC("PFIG"):
             case ESM::fourCC("PFPC"):
+            case ESM::fourCC("VMAD"):
                 reader.skipSubRecordData();
                 break;
             default:

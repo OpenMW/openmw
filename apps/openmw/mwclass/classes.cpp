@@ -18,6 +18,7 @@
 #include <components/esm4/loadmstt.hpp>
 #include <components/esm4/loadnpc.hpp>
 #include <components/esm4/loadscol.hpp>
+#include <components/esm4/loadsoun.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadterm.hpp>
 #include <components/esm4/loadtree.hpp>
@@ -45,6 +46,7 @@
 #include "static.hpp"
 #include "weapon.hpp"
 
+#include "door4.hpp"
 #include "esm4base.hpp"
 #include "esm4npc.hpp"
 #include "light4.hpp"
@@ -82,7 +84,7 @@ namespace MWClass
         ESM4Named<ESM4::Clothing>::registerSelf();
         ESM4Named<ESM4::Creature>::registerSelf();
         ESM4Named<ESM4::Container>::registerSelf();
-        ESM4Named<ESM4::Door>::registerSelf();
+        ESM4Door::registerSelf();
         ESM4Named<ESM4::Flora>::registerSelf();
         ESM4Named<ESM4::Furniture>::registerSelf();
         ESM4Named<ESM4::Ingredient>::registerSelf();
@@ -92,6 +94,7 @@ namespace MWClass
         ESM4Named<ESM4::MovableStatic>::registerSelf();
         ESM4Npc::registerSelf();
         ESM4Named<ESM4::Potion>::registerSelf();
+        ESM4SoundMarker::registerSelf();
         ESM4Static::registerSelf();
         ESM4Named<ESM4::StaticCollection>::registerSelf();
         ESM4Named<ESM4::Terminal>::registerSelf();

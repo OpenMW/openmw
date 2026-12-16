@@ -58,7 +58,7 @@ void ESM4::Terminal::load(ESM4::Reader& reader)
                 break;
             case ESM::fourCC("SNAM"):
                 if (subHdr.dataSize == 4)
-                    reader.getFormId(mSound);
+                    reader.getFormId(mLoopingSound);
                 // FIXME: FO4 sound marker params
                 else
                     reader.skipSubRecordData();

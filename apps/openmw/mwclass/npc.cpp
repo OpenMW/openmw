@@ -1,4 +1,4 @@
-﻿#include "npc.hpp"
+#include "npc.hpp"
 
 #include <MyGUI_TextIterator.h>
 #include <MyGUI_UString.h>
@@ -22,7 +22,6 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "../mwbase/dialoguemanager.hpp"
 #include "../mwbase/environment.hpp"
 #include "../mwbase/luamanager.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
@@ -106,11 +105,14 @@ namespace
         return i + 1.f;
     }
 
-    void autoCalculateAttributes(const ESM::NPC* npc, MWMechanics::CreatureStats& creatureStats)
+    bool contains(const auto& array, ESM::RefId id)
+    {
+        return std::find(array.begin(), array.end(), id) != array.end();
+    }
+
+    void autoCalculateAttributes(const ESM::NPC* npc, const ESM::Race* race, MWMechanics::CreatureStats& creatureStats)
     {
         // race bonus
-        const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(npc->mRace);
-
         bool male = (npc->mFlags & ESM::NPC::Female) == 0;
 
         const auto& attributes = MWBase::Environment::get().getESMStore()->get<ESM::Attribute>();
@@ -122,36 +124,28 @@ namespace
         // class bonus
         const ESM::Class* npcClass = MWBase::Environment::get().getESMStore()->get<ESM::Class>().find(npc->mClass);
 
-        for (int attribute : npcClass->mData.mAttribute)
+        for (const ESM::RefId& id : npcClass->mData.mAttribute)
         {
-            if (attribute >= 0 && attribute < ESM::Attribute::Length)
-            {
-                auto id = ESM::Attribute::indexToRefId(attribute);
+            if (!id.empty())
                 creatureStats.setAttribute(id, creatureStats.getAttribute(id).getBase() + 10);
-            }
         }
 
         // skill bonus
         for (const ESM::Attribute& attribute : attributes)
         {
             float modifierSum = 0;
-            int attributeIndex = ESM::Attribute::refIdToIndex(attribute.mId);
 
             for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>())
             {
-                if (skill.mData.mAttribute != attributeIndex)
+                if (skill.mData.mAttribute != attribute.mId)
                     continue;
 
                 // is this a minor or major skill?
                 float add = 0.2f;
-                int index = ESM::Skill::refIdToIndex(skill.mId);
-                for (const auto& skills : npcClass->mData.mSkills)
-                {
-                    if (skills[0] == index)
-                        add = 0.5;
-                    if (skills[1] == index)
-                        add = 1.0;
-                }
+                if (contains(npcClass->mData.mMajorSkills, skill.mId))
+                    add = 1.0;
+                else if (contains(npcClass->mData.mMinorSkills, skill.mId))
+                    add = 0.5;
                 modifierSum += add;
             }
             creatureStats.setAttribute(attribute.mId,
@@ -171,8 +165,7 @@ namespace
         else if (npcClass->mData.mSpecialization == ESM::Class::Stealth)
             multiplier += 1;
 
-        if (std::find(npcClass->mData.mAttribute.begin(), npcClass->mData.mAttribute.end(),
-                ESM::Attribute::refIdToIndex(ESM::Attribute::Endurance))
+        if (std::find(npcClass->mData.mAttribute.begin(), npcClass->mData.mAttribute.end(), ESM::Attribute::Endurance)
             != npcClass->mData.mAttribute.end())
             multiplier += 1;
 
@@ -194,26 +187,21 @@ namespace
      * and by adding class, race, specialization bonus.
      */
     void autoCalculateSkills(
-        const ESM::NPC* npc, MWMechanics::NpcStats& npcStats, const MWWorld::Ptr& ptr, bool spellsInitialised)
+        const ESM::NPC* npc, const ESM::Race* race, MWMechanics::NpcStats& npcStats, bool spellsInitialised)
     {
         const ESM::Class* npcClass = MWBase::Environment::get().getESMStore()->get<ESM::Class>().find(npc->mClass);
 
         unsigned int level = npcStats.getLevel();
 
-        const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(npc->mRace);
-
-        for (int i = 0; i < 2; ++i)
+        for (const auto& id : npcClass->mData.mMinorSkills)
         {
-            int bonus = (i == 0) ? 10 : 25;
-
-            for (const auto& skills : npcClass->mData.mSkills)
-            {
-                ESM::RefId id = ESM::Skill::indexToRefId(skills[i]);
-                if (!id.empty())
-                {
-                    npcStats.getSkill(id).setBase(npcStats.getSkill(id).getBase() + bonus);
-                }
-            }
+            if (!id.empty())
+                npcStats.getSkill(id).setBase(npcStats.getSkill(id).getBase() + 10);
+        }
+        for (const auto& id : npcClass->mData.mMajorSkills)
+        {
+            if (!id.empty())
+                npcStats.getSkill(id).setBase(npcStats.getSkill(id).getBase() + 25);
         }
 
         for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>())
@@ -224,21 +212,14 @@ namespace
             int raceBonus = 0;
             int specBonus = 0;
 
-            int index = ESM::Skill::refIdToIndex(skill.mId);
             auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(),
-                [&](const auto& bonus) { return bonus.mSkill == index; });
+                [&](const auto& bonus) { return bonus.mSkill == skill.mId; });
             if (bonusIt != race->mData.mBonus.end())
                 raceBonus = bonusIt->mBonus;
 
-            for (const auto& skills : npcClass->mData.mSkills)
-            {
-                // is this a minor or major skill?
-                if (std::find(skills.begin(), skills.end(), index) != skills.end())
-                {
-                    majorMultiplier = 1.0f;
-                    break;
-                }
-            }
+            // is this a minor or major skill?
+            if (contains(npcClass->mData.mMinorSkills, skill.mId) || contains(npcClass->mData.mMajorSkills, skill.mId))
+                majorMultiplier = 1.0f;
 
             // is this skill in the same Specialization as the class?
             if (skill.mData.mSpecialization == npcClass->mData.mSpecialization)
@@ -255,9 +236,9 @@ namespace
 
         if (!spellsInitialised)
         {
-            std::vector<ESM::RefId> spells
+            std::vector<const ESM::Spell*> spells
                 = MWMechanics::autoCalcNpcSpells(npcStats.getSkills(), npcStats.getAttributes(), race);
-            npcStats.getSpells().addAllToInstance(spells);
+            npcStats.getSpells().addAutoCalc(spells);
         }
     }
 }
@@ -319,7 +300,6 @@ namespace MWClass
         if (!ptr.getRefData().getCustomData())
         {
             MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
-            bool recalculate = false;
             auto tempData = std::make_unique<NpcCustomData>();
             NpcCustomData* data = tempData.get();
             MWMechanics::CreatureCustomDataResetter resetter{ ptr };
@@ -327,45 +307,33 @@ namespace MWClass
 
             MWWorld::LiveCellRef<ESM::NPC>* ref = ptr.get<ESM::NPC>();
 
-            bool spellsInitialised = data->mNpcStats.getSpells().setSpells(ref->mBase->mId);
+            const bool autoCalc = ref->mBase->mFlags & ESM::NPC::Autocalc;
+            const bool spellsInitialised = data->mNpcStats.getSpells().setSpells(ref->mBase->mId, autoCalc);
 
+            const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(ref->mBase->mRace);
             // creature stats
-            int gold = 0;
-            if (ref->mBase->mNpdtType != ESM::NPC::NPC_WITH_AUTOCALCULATED_STATS)
+            data->mNpcStats.setLevel(ref->mBase->mNpdt.mLevel);
+            data->mNpcStats.setBaseDisposition(ref->mBase->mNpdt.mDisposition);
+            data->mNpcStats.setReputation(ref->mBase->mNpdt.mReputation);
+            if (!autoCalc)
             {
-                gold = ref->mBase->mNpdt.mGold;
+                for (const auto& [skill, value] : ref->mBase->mNpdt.mSkills)
+                    data->mNpcStats.getSkill(skill).setBase(value);
 
-                for (size_t i = 0; i < ref->mBase->mNpdt.mSkills.size(); ++i)
-                    data->mNpcStats.getSkill(ESM::Skill::indexToRefId(static_cast<int>(i)))
-                        .setBase(ref->mBase->mNpdt.mSkills[i]);
-
-                for (size_t i = 0; i < ref->mBase->mNpdt.mAttributes.size(); ++i)
-                    data->mNpcStats.setAttribute(
-                        ESM::Attribute::indexToRefId(static_cast<int>(i)), ref->mBase->mNpdt.mAttributes[i]);
+                for (const auto& [attribute, value] : ref->mBase->mNpdt.mAttributes)
+                    data->mNpcStats.setAttribute(attribute, value);
 
                 data->mNpcStats.setHealth(ref->mBase->mNpdt.mHealth);
                 data->mNpcStats.setMagicka(ref->mBase->mNpdt.mMana);
                 data->mNpcStats.setFatigue(ref->mBase->mNpdt.mFatigue);
-
-                data->mNpcStats.setLevel(ref->mBase->mNpdt.mLevel);
-                data->mNpcStats.setBaseDisposition(ref->mBase->mNpdt.mDisposition);
-                data->mNpcStats.setReputation(ref->mBase->mNpdt.mReputation);
             }
             else
             {
-                gold = ref->mBase->mNpdt.mGold;
-
                 for (int i = 0; i < 3; ++i)
                     data->mNpcStats.setDynamic(i, 10);
 
-                data->mNpcStats.setLevel(ref->mBase->mNpdt.mLevel);
-                data->mNpcStats.setBaseDisposition(ref->mBase->mNpdt.mDisposition);
-                data->mNpcStats.setReputation(ref->mBase->mNpdt.mReputation);
-
-                autoCalculateAttributes(ref->mBase, data->mNpcStats);
-                autoCalculateSkills(ref->mBase, data->mNpcStats, ptr, spellsInitialised);
-
-                recalculate = true;
+                autoCalculateAttributes(ref->mBase, race, data->mNpcStats);
+                autoCalculateSkills(ref->mBase, race, data->mNpcStats, spellsInitialised);
             }
 
             // Persistent actors with 0 health do not play death animation
@@ -373,7 +341,6 @@ namespace MWClass
                 data->mNpcStats.setDeathAnimationFinished(isPersistent(ptr));
 
             // race powers
-            const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(ref->mBase->mRace);
             data->mNpcStats.getSpells().addAllToInstance(race->mPowers.mList);
 
             if (!ref->mBase->mFaction.empty())
@@ -405,11 +372,11 @@ namespace MWClass
             if (!spellsInitialised)
                 data->mNpcStats.getSpells().addAllToInstance(ref->mBase->mSpells.mList);
 
-            data->mNpcStats.setGoldPool(gold);
+            data->mNpcStats.setGoldPool(ref->mBase->mNpdt.mGold);
 
             // store
             resetter.mPtr = {};
-            if (recalculate)
+            if (autoCalc)
                 data->mNpcStats.recalculateMagicka();
 
             // inventory
@@ -486,6 +453,19 @@ namespace MWClass
 
         bool female = (npc->mBase->mFlags & ESM::NPC::Female);
 
+        const auto addParts = [&](const std::vector<ESM::PartReference>& parts) {
+            for (const ESM::PartReference& partRef : parts)
+            {
+                const ESM::RefId& partname = (female && !partRef.mFemale.empty()) || (!female && partRef.mMale.empty())
+                    ? partRef.mFemale
+                    : partRef.mMale;
+
+                const ESM::BodyPart* part = esmStore->get<ESM::BodyPart>().search(partname);
+                if (part && !part->mModel.empty())
+                    models.push_back(part->mModel.getNormalized());
+            }
+        };
+
         const MWWorld::CustomData* customData = ptr.getRefData().getCustomData();
         if (customData)
         {
@@ -495,19 +475,6 @@ namespace MWClass
                 MWWorld::ConstContainerStoreIterator equipped = invStore.getSlot(slot);
                 if (equipped != invStore.end())
                 {
-                    const auto addParts = [&](const std::vector<ESM::PartReference>& parts) {
-                        for (const ESM::PartReference& partRef : parts)
-                        {
-                            const ESM::RefId& partname
-                                = (female && !partRef.mFemale.empty()) || (!female && partRef.mMale.empty())
-                                ? partRef.mFemale
-                                : partRef.mMale;
-
-                            const ESM::BodyPart* part = esmStore->get<ESM::BodyPart>().search(partname);
-                            if (part && !part->mModel.empty())
-                                models.push_back(part->mModel.getNormalized());
-                        }
-                    };
                     if (equipped->getType() == ESM::Clothing::sRecordId)
                     {
                         const ESM::Clothing* clothes = equipped->get<ESM::Clothing>()->mBase;
@@ -525,6 +492,16 @@ namespace MWClass
                             models.push_back(model);
                     }
                 }
+            }
+        }
+        else
+        {
+            for (const ESM::ContItem& item : npc->mBase->mInventory.mList)
+            {
+                if (const ESM::Clothing* clothes = esmStore->get<ESM::Clothing>().search(item.mItem))
+                    addParts(clothes->mParts.mParts);
+                else if (const ESM::Armor* armor = esmStore->get<ESM::Armor>().search(item.mItem))
+                    addParts(armor->mParts.mParts);
             }
         }
 
@@ -602,8 +579,8 @@ namespace MWClass
         return Misc::Rng::roll0to99(world->getPrng()) < hitchance;
     }
 
-    void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, int type, const MWWorld::Ptr& victim,
-        const osg::Vec3f& hitPosition, bool success) const
+    void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp, int type,
+        const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const
     {
         MWWorld::InventoryStore& inv = getInventoryStore(ptr);
         MWWorld::ContainerStoreIterator weaponslot = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
@@ -631,7 +608,7 @@ namespace MWClass
         if (!success)
         {
             MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-                damage, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
+                attackWindUp, damage, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
             MWMechanics::reduceWeaponCondition(damage, false, weapon, ptr);
             MWMechanics::resistNormalWeapon(victim, ptr, weapon, damage);
             return;
@@ -705,7 +682,7 @@ namespace MWClass
         MWMechanics::diseaseContact(victim, ptr);
 
         MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-            damage, healthdmg, hitPosition, true, MWMechanics::DamageSourceType::Melee);
+            attackWindUp, damage, healthdmg, hitPosition, true, MWMechanics::DamageSourceType::Melee);
     }
 
     void Npc::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
@@ -766,14 +743,12 @@ namespace MWClass
         if (ptr == MWMechanics::getPlayer() && MWBase::Environment::get().getWorld()->getGodModeState())
             return;
 
-        bool hasDamage = false;
         bool hasHealthDamage = false;
         float healthDamage = 0.f;
         for (auto& [stat, damage] : damages)
         {
             if (damage < 0.001f)
                 continue;
-            hasDamage = true;
 
             if (stat == "health")
             {
@@ -795,17 +770,6 @@ namespace MWClass
                 magicka.setCurrent(magicka.getCurrent() - damage);
                 stats.setMagicka(magicka);
             }
-        }
-
-        if (hasDamage && !attacker.isEmpty())
-        {
-            // 'ptr' is losing health. Play a 'hit' voiced dialog entry if not already saying
-            // something, alert the character controller, scripts, etc.
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            int chance = store.get<ESM::GameSetting>().find("iVoiceHitOdds")->mValue.getInteger();
-            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            if (Misc::Rng::roll0to99(prng) < chance)
-                MWBase::Environment::get().getDialogueManager()->say(ptr, ESM::RefId::stringRefId("hit"));
         }
 
         if (hasHealthDamage && healthDamage > 0.0f)
@@ -834,18 +798,9 @@ namespace MWClass
             return std::make_unique<MWWorld::ActionTalk>(actor);
 
         // Werewolfs can't activate NPCs
-        if (actor.getClass().isNpc() && actor.getClass().getNpcStats(actor).isWerewolf())
-        {
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            const ESM::Sound* sound = store.get<ESM::Sound>().searchRandom("WolfNPC", prng);
-
-            std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::FailedAction>("#{sWerewolfRefusal}");
-            if (sound)
-                action->setSound(sound->mId);
-
-            return action;
-        }
+        std::unique_ptr<MWWorld::Action> werewolfAction = getWerewolfRefusalAction(actor);
+        if (werewolfAction)
+            return werewolfAction;
 
         const MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
         const MWMechanics::AiSequence& aiSequence = stats.getAiSequence();
@@ -977,7 +932,7 @@ namespace MWClass
         if (stats.getStance(MWMechanics::CreatureStats::Stance_Run))
             x *= gmst.fJumpRunMultiplier->mValue.getFloat();
         x *= stats.getFatigueTerm();
-        x -= -Constants::GravityConst * Constants::UnitsPerMeter;
+        x -= -Constants::GravityUnits;
         x /= 3.0f;
 
         return x;
@@ -1259,8 +1214,18 @@ namespace MWClass
         NpcCustomData& customData = ptr.getRefData().getCustomData()->asNpcCustomData();
 
         customData.mInventoryStore.readState(npcState.mInventory);
+        const ESM::NPC* base = ptr.get<ESM::NPC>()->mBase;
+        const bool autoCalc = base->mFlags & ESM::NPC::Autocalc;
+        const bool spellsInitialised = customData.mNpcStats.getSpells().setSpells(base->mId, autoCalc);
+        if (!spellsInitialised && autoCalc)
+        {
+            customData.mNpcStats.setLevel(base->mNpdt.mLevel);
+            const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(base->mRace);
+            autoCalculateAttributes(base, race, customData.mNpcStats);
+            autoCalculateSkills(base, race, customData.mNpcStats, spellsInitialised);
+            customData.mNpcStats.getSpells().addAllToInstance(race->mPowers.mList);
+        }
         customData.mNpcStats.readState(npcState.mNpcStats);
-        bool spellsInitialised = customData.mNpcStats.getSpells().setSpells(ptr.get<ESM::NPC>()->mBase->mId);
         if (spellsInitialised)
             customData.mNpcStats.getSpells().clear();
         customData.mNpcStats.readState(npcState.mCreatureStats);

@@ -21,11 +21,12 @@ namespace MWRender
             std::string_view specularMapPattern = {}, bool autoUseSpecularMaps = false);
         ~TerrainStorage();
 
-        osg::ref_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellLocation) override;
+        std::shared_ptr<const ESMTerrain::LandObject> getLand(ESM::ExteriorCellLocation cellLocation) override;
         const VFS::Path::Normalized* getLandTexture(std::uint16_t index, int plugin) override;
 
         const ESM4::LandTexture* getEsm4LandTexture(ESM::RefId ltexId) const override;
         const ESM4::TextureSet* getEsm4TextureSet(ESM::RefId txstId) const override;
+        Bgsm::MaterialFilePtr getEsm4Material(VFS::Path::NormalizedView path) const override;
 
         bool hasData(ESM::ExteriorCellLocation cellLocation) override;
 

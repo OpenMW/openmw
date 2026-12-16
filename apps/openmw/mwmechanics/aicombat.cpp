@@ -53,6 +53,14 @@ namespace MWMechanics
         mTargetActor = combat->mTargetActor;
     }
 
+    MWWorld::Ptr AiCombat::getTarget() const
+    {
+        const MWWorld::Ptr target = AiPackage::getTarget();
+        if (!target.isEmpty() && !target.getClass().isActor())
+            return {};
+        return target;
+    }
+
     void AiCombat::init() {}
 
     /*
@@ -108,8 +116,14 @@ namespace MWMechanics
         // Get or create temporary storage
         AiCombatStorage& storage = state.get<AiCombatStorage>();
 
+        const MWWorld::Class& actorClass = actor.getClass();
+        if (!actorClass.isActor())
+            return true;
+
+        MWMechanics::CreatureStats& actorStats = actorClass.getCreatureStats(actor);
+
         // No combat for dead creatures
-        if (actor.getClass().getCreatureStats(actor).isDead())
+        if (actorStats.isDead())
             return true;
 
         const MWWorld::Ptr target = getTarget(); // The target to follow
@@ -123,11 +137,14 @@ namespace MWMechanics
             return true;
 
         // No actions for totally static creatures
-        if (!actor.getClass().isMobile(actor))
+        if (!actorClass.isMobile(actor))
         {
             storage.mFleeState = AiCombatStorage::FleeState_Idle;
             return false;
         }
+
+        if (actorStats.isParalyzed() || actorStats.getKnockedDown())
+            return false;
 
         if (!storage.isFleeing())
         {
@@ -205,8 +222,6 @@ namespace MWMechanics
 
         const MWWorld::Class& actorClass = actor.getClass();
         MWMechanics::CreatureStats& stats = actorClass.getCreatureStats(actor);
-        if (stats.isParalyzed() || stats.getKnockedDown())
-            return false;
 
         bool forceFlee = false;
         if (!canFight(actor, target))
@@ -265,7 +280,6 @@ namespace MWMechanics
 
         bool isRangedCombat = false;
         float& rangeAttack = storage.mAttackRange;
-
         rangeAttack = currentAction->getCombatRange(isRangedCombat);
 
         // Get weapon characteristics
@@ -283,15 +297,7 @@ namespace MWMechanics
         {
             storage.startCombatMove(isRangedCombat, distToTarget, rangeAttack, actor, target);
             // start new attack
-            bool canShout = true;
-            ESM::RefId spellId = storage.mCurrentAction->getSpell();
-            if (!spellId.empty())
-            {
-                const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().find(spellId);
-                if (spell->mEffects.mList.empty() || spell->mEffects.mList[0].mData.mRange != ESM::RT_Target)
-                    canShout = false;
-            }
-            storage.startAttackIfReady(actor, characterController, weapon, isRangedCombat, canShout);
+            storage.startAttackIfReady(actor, characterController, weapon, isRangedCombat);
         }
         else
         {
@@ -549,9 +555,9 @@ namespace MWMechanics
 
         if (targetClass.hasInventoryStore(target))
         {
-            int weapType = ESM::Weapon::None;
-            MWWorld::ContainerStoreIterator weaponSlot = MWMechanics::getActiveWeapon(target, &weapType);
-            if (weapType > ESM::Weapon::None)
+            ESM::RefId weaponTypeId;
+            MWWorld::ContainerStoreIterator weaponSlot = MWMechanics::getActiveWeapon(target, &weaponTypeId);
+            if (isWeaponType(weaponTypeId))
                 targetWeapon = *weaponSlot;
         }
 
@@ -651,7 +657,7 @@ namespace MWMechanics
     }
 
     void AiCombatStorage::startAttackIfReady(const MWWorld::Ptr& actor, CharacterController& characterController,
-        const ESM::Weapon* weapon, bool distantCombat, bool canShout)
+        const ESM::Weapon* weapon, bool distantCombat)
     {
         if (mReadyToAttack && characterController.readyToStartAttack())
         {
@@ -668,10 +674,13 @@ namespace MWMechanics
 
                 const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
-                float baseDelay = store.get<ESM::GameSetting>().find("fCombatDelayCreature")->mValue.getFloat();
-                if (actor.getClass().isNpc())
+                bool canShout = true;
+                ESM::RefId spellId = mCurrentAction->getSpell();
+                if (!spellId.empty())
                 {
-                    baseDelay = store.get<ESM::GameSetting>().find("fCombatDelayNPC")->mValue.getFloat();
+                    const ESM::Spell* spell = store.get<ESM::Spell>().find(spellId);
+                    if (spell->mEffects.mList.empty() || spell->mEffects.mList[0].mData.mRange != ESM::RT_Target)
+                        canShout = false;
                 }
 
                 if (canShout)
@@ -684,6 +693,9 @@ namespace MWMechanics
                         MWBase::Environment::get().getDialogueManager()->say(actor, ESM::RefId::stringRefId("attack"));
                     }
                 }
+
+                std::string_view delayGmst = actor.getClass().isNpc() ? "fCombatDelayNPC" : "fCombatDelayCreature";
+                const float baseDelay = store.get<ESM::GameSetting>().find(delayGmst)->mValue.getFloat();
                 mAttackCooldown = std::min(baseDelay + 0.01f * Misc::Rng::roll0to99(prng), baseDelay + 0.9f);
             }
             else

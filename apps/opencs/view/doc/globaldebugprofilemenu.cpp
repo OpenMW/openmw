@@ -1,14 +1,13 @@
 #include "globaldebugprofilemenu.hpp"
 
-#include <algorithm>
-#include <vector>
-
 #include <QAction>
 #include <QActionGroup>
+#include <QMap>
 #include <QMenu>
 #include <QModelIndex>
 
 #include <apps/opencs/model/world/columns.hpp>
+#include <components/misc/scalableicon.hpp>
 
 #include "../../model/world/idtable.hpp"
 #include "../../model/world/record.hpp"
@@ -25,29 +24,37 @@ void CSVDoc::GlobalDebugProfileMenu::rebuild()
     int idColumn = mDebugProfiles->findColumnIndex(CSMWorld::Columns::ColumnId_Id);
     int stateColumn = mDebugProfiles->findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
     int globalColumn = mDebugProfiles->findColumnIndex(CSMWorld::Columns::ColumnId_GlobalProfile);
+    int descriptionColumn = mDebugProfiles->findColumnIndex(CSMWorld::Columns::ColumnId_Description);
 
     int size = mDebugProfiles->rowCount();
 
-    std::vector<QString> ids;
+    QMap<QString, QString> profiles;
 
     for (int i = 0; i < size; ++i)
     {
-        int state = mDebugProfiles->data(mDebugProfiles->index(i, stateColumn)).toInt();
-
-        bool global = mDebugProfiles->data(mDebugProfiles->index(i, globalColumn)).toInt();
+        int state = mDebugProfiles->getData(i, stateColumn).toInt();
+        bool global = mDebugProfiles->getData(i, globalColumn).toInt();
 
         if (state != CSMWorld::RecordBase::State_Deleted && global)
-            ids.push_back(mDebugProfiles->data(mDebugProfiles->index(i, idColumn)).toString());
+        {
+            QString profileId = mDebugProfiles->getData(i, idColumn).toString();
+            QString profileDescription = mDebugProfiles->getData(i, descriptionColumn).toString();
+
+            profiles.insert(profileId, profileDescription);
+        }
     }
 
     mActions = new QActionGroup(this);
+    mActions->setEnabled(!mRunning);
     connect(mActions, &QActionGroup::triggered, this, &GlobalDebugProfileMenu::actionTriggered);
 
-    std::sort(ids.begin(), ids.end());
+    menuAction()->setEnabled(!profiles.empty());
 
-    for (std::vector<QString>::const_iterator iter(ids.begin()); iter != ids.end(); ++iter)
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it)
     {
-        mActions->addAction(addAction(*iter));
+        QAction* action = mActions->addAction(addAction(it.key()));
+        action->setToolTip(it.value());
+        action->setIcon(Misc::ScalableIcon::load(":debug-profile"));
     }
 }
 
@@ -55,11 +62,14 @@ CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugP
     : QMenu(parent)
     , mDebugProfiles(debugProfiles)
     , mActions(nullptr)
+    , mRunning(false)
 {
+    setToolTipsVisible(true);
     rebuild();
 
-    connect(mDebugProfiles, &CSMWorld::IdTable::rowsAboutToBeRemoved, this,
-        &GlobalDebugProfileMenu::profileAboutToBeRemoved);
+    connect(mDebugProfiles, &CSMWorld::IdTable::rowsRemoved, this, &GlobalDebugProfileMenu::profileRemoved);
+
+    connect(this, &QMenu::aboutToShow, this, &GlobalDebugProfileMenu::rebuild);
 
     connect(mDebugProfiles, &CSMWorld::IdTable::rowsInserted, this, &GlobalDebugProfileMenu::profileInserted);
 
@@ -68,11 +78,12 @@ CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugP
 
 void CSVDoc::GlobalDebugProfileMenu::updateActions(bool running)
 {
+    mRunning = running;
     if (mActions)
         mActions->setEnabled(!running);
 }
 
-void CSVDoc::GlobalDebugProfileMenu::profileAboutToBeRemoved(const QModelIndex& parent, int start, int end)
+void CSVDoc::GlobalDebugProfileMenu::profileRemoved(const QModelIndex& parent, int start, int end)
 {
     rebuild();
 }

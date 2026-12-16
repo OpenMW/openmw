@@ -10,14 +10,25 @@ file(GLOB UNITTEST_SRC_FILES
     mwworld/testduration.cpp
     mwworld/testtimestamp.cpp
     mwworld/testptr.cpp
+    mwworld/testlocalscripts.cpp
     mwworld/testweather.cpp
+    mwworld/testpositioncellgrid.cpp
 
     mwdialogue/testkeywordsearch.cpp
 
     mwgui/tooltips.cpp
     mwgui/weightedsearch.cpp
 
+    mwlua/testobjectcache.cpp
+    mwlua/testmwscriptbindings.cpp
+
+    mwphysics/testscriptedcollisions.cpp
+
     mwscript/testscripts.cpp
+
+    mwsound/testheadcache.cpp
+    mwsound/testsound.cpp
+    mwsound/testwarmqueue.cpp
 )
 
 if (MSVC)
@@ -41,11 +52,6 @@ target_link_libraries(openmw-tests
     GMock::GMock
     openmw-lib
 )
-
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
-    target_link_libraries(openmw-tests ${CMAKE_THREAD_LIBS_INIT})
-endif()
 
 if (WIN32)
     target_sources(openmw-tests PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)

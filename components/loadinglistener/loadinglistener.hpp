@@ -1,11 +1,27 @@
 #ifndef COMPONENTS_LOADINGLISTENER_H
 #define COMPONENTS_LOADINGLISTENER_H
 
+#include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace Loading
 {
+    struct Stage
+    {
+        std::string mLabel;
+        /// Share of the progress bar, relative to the other stages
+        float mWeight = 1.f;
+    };
+
+    enum class ItemBar
+    {
+        PerItem,
+        Shared,
+    };
+
     class Listener
     {
     public:
@@ -15,7 +31,7 @@ namespace Loading
         /// @note "non-important" labels may not show on screen if the loading process went so fast
         /// that the implementation decided not to show a loading screen at all. "important" labels
         /// will show in a separate message-box if the loading screen was not shown.
-        virtual void setLabel(const std::string& label, bool important = false) {}
+        virtual void setLabel(std::string_view label, bool important = false) {}
 
         /// Start a loading sequence. Must call loadingOff() when done.
         /// @note To get the loading screen to actually update, you must call setProgress / increaseProgress
@@ -24,6 +40,14 @@ namespace Loading
         ///  so that the loading is exception safe.
         virtual void loadingOn() {}
         virtual void loadingOff() {}
+
+        /// Only the outermost loading sequence can set the stages; they last until its loadingOff().
+        virtual void setStages(const std::vector<Stage>& stages) {}
+        virtual void startStage() {}
+        /// Lasts until the next label or stage.
+        virtual void setItems(std::size_t count, ItemBar bar) {}
+        /// An item is one of the things loaded one after another, such as content files.
+        virtual void startItem(std::string_view name, std::size_t range = 0) {}
 
         /// Set the total range of progress (e.g. the number of objects to load).
         virtual void setProgressRange(size_t range) {}

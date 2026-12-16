@@ -1,5 +1,7 @@
 #include "localscripts.hpp"
 
+#include <glm/vec3.hpp>
+
 #include "../mwbase/environment.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwmechanics/aicombat.hpp"
@@ -77,6 +79,8 @@ namespace MWLua
         selfAPI["controls"] = sol::readonly_property([](SelfObject& self) { return &self.mControls; });
         selfAPI["isActive"] = [](SelfObject& self) -> bool { return self.mIsActive; };
         selfAPI["enableAI"] = [](SelfObject& self, bool v) { self.mControls.mDisableAI = !v; };
+        selfAPI["saveState"]
+            = sol::readonly_property([](const SelfObject& self) { return self.ptr().getRefData().hasChanged(); });
         selfAPI["ATTACK_TYPE"]
             = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWMechanics::AttackType>(lua,
                 { { "NoAttack", MWMechanics::AttackType::NoAttack }, { "Any", MWMechanics::AttackType::Any },
@@ -167,14 +171,22 @@ namespace MWLua
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
 
             ai.erasePackagesIf([&](auto& entry) {
-                bool keep = LuaUtil::call(callback, entry).template get<bool>();
+                auto result = LuaUtil::call(callback, entry);
+                if (result.get_type() == sol::type::nil || result.return_count() == 0)
+                    return false;
+
+                bool keep = result.template get<bool>();
                 return !keep;
             });
         };
         selfAPI["_startAiCombat"] = [](SelfObject& self, const LObject& target, bool cancelOther) {
+            const MWWorld::Ptr& targetPtr = target.ptr();
+            if (!targetPtr.getClass().isActor())
+                throw std::runtime_error("Combat target must be an actor");
+
             const MWWorld::Ptr& ptr = self.ptr();
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
-            ai.stack(MWMechanics::AiCombat(target.ptr()), ptr, cancelOther);
+            ai.stack(MWMechanics::AiCombat(targetPtr), ptr, cancelOther);
         };
         selfAPI["_startAiPursue"] = [](SelfObject& self, const LObject& target, bool cancelOther) {
             const MWWorld::Ptr& ptr = self.ptr();
@@ -182,18 +194,17 @@ namespace MWLua
             ai.stack(MWMechanics::AiPursue(target.ptr()), ptr, cancelOther);
         };
         selfAPI["_startAiFollow"] = [](SelfObject& self, const LObject& target, sol::optional<LCell> cell,
-                                        float duration, const osg::Vec3f& dest, bool repeat, bool cancelOther) {
+                                        float duration, const glm::vec3& dest, bool repeat, bool cancelOther) {
             const MWWorld::Ptr& ptr = self.ptr();
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
             std::string_view cellNameId;
             if (cell)
                 cellNameId = cell->mStore->getCell()->getNameId();
-            ai.stack(
-                MWMechanics::AiFollow(getId(target.ptr()), cellNameId, duration, dest.x(), dest.y(), dest.z(), repeat),
+            ai.stack(MWMechanics::AiFollow(getId(target.ptr()), cellNameId, duration, dest.x, dest.y, dest.z, repeat),
                 ptr, cancelOther);
         };
         selfAPI["_startAiEscort"] = [](SelfObject& self, const LObject& target, LCell cell, float duration,
-                                        const osg::Vec3f& dest, bool repeat, bool cancelOther) {
+                                        const glm::vec3& dest, bool repeat, bool cancelOther) {
             const MWWorld::Ptr& ptr = self.ptr();
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
             int gameHoursDuration = static_cast<int>(std::ceil(duration / 3600.0));
@@ -202,7 +213,7 @@ namespace MWLua
             if (!esmCell->isExterior())
                 cellNameId = esmCell->getNameId();
             ai.stack(MWMechanics::AiEscort(
-                         getId(target.ptr()), cellNameId, gameHoursDuration, dest.x(), dest.y(), dest.z(), repeat),
+                         getId(target.ptr()), cellNameId, gameHoursDuration, dest.x, dest.y, dest.z, repeat),
                 ptr, cancelOther);
         };
         selfAPI["_startAiWander"]
@@ -215,10 +226,10 @@ namespace MWLua
                       idle.emplace_back(luaIdle.get<unsigned char>(i));
                   ai.stack(MWMechanics::AiWander(distance, duration, 0, idle, repeat), ptr, cancelOther);
               };
-        selfAPI["_startAiTravel"] = [](SelfObject& self, const osg::Vec3f& target, bool repeat, bool cancelOther) {
+        selfAPI["_startAiTravel"] = [](SelfObject& self, const glm::vec3& target, bool repeat, bool cancelOther) {
             const MWWorld::Ptr& ptr = self.ptr();
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
-            ai.stack(MWMechanics::AiTravel(target.x(), target.y(), target.z(), repeat), ptr, cancelOther);
+            ai.stack(MWMechanics::AiTravel(target.x, target.y, target.z, repeat), ptr, cancelOther);
         };
         selfAPI["_enableLuaAnimations"] = [](SelfObject& self, bool enable) {
             const MWWorld::Ptr& ptr = self.ptr();

@@ -5,6 +5,7 @@ file(GLOB UNITTEST_SRC_FILES
     main.cpp
 
     esm/testfixedstring.cpp
+    esm/testgameformat.cpp
     esm/testrefid.cpp
     esm/variant.cpp
 
@@ -17,12 +18,16 @@ file(GLOB UNITTEST_SRC_FILES
     lua/testserialization.cpp
     lua/teststorage.cpp
     lua/testuicontent.cpp
+    lua/testuiresources.cpp
     lua/testutilpackage.cpp
     lua/testyaml.cpp
 
     misc/compression.cpp
     misc/progressreporter.cpp
+    misc/testconvertglm.cpp
     misc/testendianness.cpp
+    misc/testglmio.cpp
+    misc/testglmexperimental.cpp
     misc/testmathutil.cpp
     misc/testresourcehelpers.cpp
     misc/teststringops.cpp
@@ -55,6 +60,7 @@ file(GLOB UNITTEST_SRC_FILES
     shader/shadermanager.cpp
 
     sqlite3/db.cpp
+    sqlite3/error.cpp
     sqlite3/request.cpp
     sqlite3/statement.cpp
     sqlite3/transaction.cpp
@@ -70,25 +76,38 @@ file(GLOB UNITTEST_SRC_FILES
 
     esm4/includes.cpp
 
+    fg/testfgctl.cpp
+    fg/testfgegm.cpp
+    fg/testfgegt.cpp
+    fg/testfgshape.cpp
+    fg/testfgtri.cpp
+    fg/writer.hpp
+
     fx/lexer.cpp
     fx/technique.cpp
 
     esm3/readerscache.cpp
+    esm3/testesmreader.cpp
     esm3/testsaveload.cpp
     esm3/testesmwriter.cpp
     esm3/testinfoorder.cpp
     esm3/testcstringids.cpp
 
+    nifosg/testcontroller.cpp
     nifosg/testnifloader.cpp
 
     esmterrain/testgridsampling.cpp
 
+    resource/testfgfilemanager.cpp
+    resource/testmultiobjectcache.cpp
     resource/testobjectcache.cpp
     resource/testresourcesystem.cpp
 
+    vfs/testfilesystemarchive.cpp
     vfs/testpathutil.cpp
 
     sceneutil/osgacontroller.cpp
+    sceneutil/userdata.cpp
 
     bsa/testbsafile.cpp
     bsa/testcompressedbsafile.cpp
@@ -107,13 +126,13 @@ target_link_libraries(components-tests
     components
 )
 
-if (WIN32)
-    target_sources(components-tests PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)
+if (USE_QT)
+    target_sources(components-tests PRIVATE config/testlaunchersettings.cpp)
+    target_link_libraries(components-tests components_qt)
 endif()
 
-# Fix for not visible pthreads functions for linker with glibc 2.15
-if (UNIX AND NOT APPLE)
-    target_link_libraries(components-tests ${CMAKE_THREAD_LIBS_INIT})
+if (WIN32)
+    target_sources(components-tests PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)
 endif()
 
 if (BUILD_WITH_CODE_COVERAGE)
@@ -121,8 +140,9 @@ if (BUILD_WITH_CODE_COVERAGE)
     target_link_libraries(components-tests gcov)
 endif()
 
+set(TEMPLATE_OMWGAME_URL https://gitlab.com/OpenMW/example-suite/-/raw/8966dab24692555eec720c854fb0f73d108070cd/data/template.omwgame CACHE STRING "URL for template.omwgame. Use file:// URL for local file in offline builds.")
 file(DOWNLOAD
-    https://gitlab.com/OpenMW/example-suite/-/raw/8966dab24692555eec720c854fb0f73d108070cd/data/template.omwgame
+    ${TEMPLATE_OMWGAME_URL}
     ${CMAKE_CURRENT_BINARY_DIR}/data/template.omwgame
     EXPECTED_HASH SHA512=6e38642bcf013c5f496a9cb0bf3ec7c9553b6e86b836e7844824c5a05f556c9391167214469b6318401684b702d7569896bf743c85aee4198612b3315ba778d6
 )

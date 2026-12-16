@@ -2,11 +2,13 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 
 #include <osg/AlphaFunc>
 #include <osg/Capability>
 #include <osg/ColorMaski>
 #include <osg/Group>
+#include <osg/Material>
 #include <osg/Node>
 #include <osg/UserDataContainer>
 
@@ -30,6 +32,8 @@
 
 #include <components/nif/niffile.hpp>
 
+#include <components/sptosg/sptloader.hpp>
+
 #include <components/misc/algorithm.hpp>
 #include <components/misc/osguservalues.hpp>
 #include <components/misc/pathhelpers.hpp>
@@ -37,7 +41,6 @@
 #include <components/misc/strings/conversion.hpp>
 
 #include <components/vfs/manager.hpp>
-#include <components/vfs/pathutil.hpp>
 
 #include <components/sceneutil/clone.hpp>
 #include <components/sceneutil/controller.hpp>
@@ -45,6 +48,7 @@
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/optimizer.hpp>
 #include <components/sceneutil/riggeometryosgaextension.hpp>
+#include <components/sceneutil/templateref.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/sceneutil/visitor.hpp>
 
@@ -60,6 +64,7 @@
 #include "imagemanager.hpp"
 #include "niffilemanager.hpp"
 #include "objectcache.hpp"
+#include "sptfilemanager.hpp"
 
 namespace
 {
@@ -129,15 +134,60 @@ namespace
     private:
         unsigned int mMask;
     };
+
+    class ReplaceMaterialVisitor : public osg::NodeVisitor
+    {
+    public:
+        ReplaceMaterialVisitor()
+            : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+        {
+        }
+
+        void apply(osg::Node& node) override
+        {
+            osg::StateSet* stateSet = node.getStateSet();
+
+            if (stateSet)
+            {
+                if (osg::Material* material
+                    = dynamic_cast<osg::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL)))
+                    stateSet->setAttribute(new SceneUtil::Material({
+                        .mDiffuse = material->getDiffuse(osg::Material::FRONT_AND_BACK),
+                        .mAmbient = material->getAmbient(osg::Material::FRONT_AND_BACK),
+                        .mSpecular = material->getSpecular(osg::Material::FRONT_AND_BACK),
+                        .mEmission = material->getEmission(osg::Material::FRONT_AND_BACK),
+                        .mShininess = material->getShininess(osg::Material::FRONT_AND_BACK),
+                        .mVertexColorMode = fromOSGColorMode(material->getColorMode()),
+                    }));
+            };
+
+            traverse(node);
+        }
+
+    private:
+        SceneUtil::VertexColorModes fromOSGColorMode(osg::Material::ColorMode mode)
+        {
+            switch (mode)
+            {
+                case osg::Material::AMBIENT:
+                    return SceneUtil::VertexColorModes::Ambient;
+                case osg::Material::DIFFUSE:
+                    return SceneUtil::VertexColorModes::Diffuse;
+                case osg::Material::SPECULAR:
+                    return SceneUtil::VertexColorModes::Specular;
+                case osg::Material::EMISSION:
+                    return SceneUtil::VertexColorModes::Emission;
+                case osg::Material::AMBIENT_AND_DIFFUSE:
+                    return SceneUtil::VertexColorModes::AmbientAndDiffuse;
+                default:
+                    return SceneUtil::VertexColorModes::None;
+            }
+        }
+    };
 }
 
 namespace Resource
 {
-    void TemplateMultiRef::addRef(const osg::Node* node)
-    {
-        mObjects.emplace_back(node);
-    }
-
     class SharedStateManager : public osgDB::SharedStateManager
     {
     public:
@@ -441,13 +491,15 @@ namespace Resource
     };
 
     SceneManager::SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imageManager,
-        Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager, double expiryDelay)
-        : ResourceManager(vfs, expiryDelay)
+        Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager,
+        Resource::SptFileManager* sptFileManager, double expiryDelay)
+        : NodeResourceManager<std::string>(vfs, expiryDelay)
         , mShaderManager(new Shader::ShaderManager)
         , mSharedStateManager(new SharedStateManager)
         , mImageManager(imageManager)
         , mNifFileManager(nifFileManager)
         , mBgsmFileManager(bgsmFileManager)
+        , mSptFileManager(sptFileManager)
         , mMinFilter(osg::Texture::LINEAR_MIPMAP_LINEAR)
         , mMagFilter(osg::Texture::LINEAR)
         , mMaxAnisotropy(1.f)
@@ -526,6 +578,16 @@ namespace Resource
         return mOpaqueDepthTex[frame % 2];
     }
 
+    void SceneManager::setOpaqueColorTex(osg::ref_ptr<osg::Texture> texturePing, osg::ref_ptr<osg::Texture> texturePong)
+    {
+        mOpaqueColorTex = { texturePing, texturePong };
+    }
+
+    osg::ref_ptr<osg::Texture> SceneManager::getOpaqueColorTex(size_t frame)
+    {
+        return mOpaqueColorTex[frame % 2];
+    }
+
     SceneManager::~SceneManager()
     {
         // this has to be defined in the .cpp file as we can't delete incomplete types
@@ -597,12 +659,8 @@ namespace Resource
             const bool isColladaFile = ext == "dae";
             osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
             if (!reader)
-            {
-                std::stringstream errormsg;
-                errormsg << "Error loading " << normalizedFilename << ": no readerwriter for '" << ext << "' found"
-                         << std::endl;
-                throw std::runtime_error(errormsg.str());
-            }
+                throw std::runtime_error(
+                    std::format("Error loading {}: no readerwriter for '{}' found", normalizedFilename.value(), ext));
 
             osg::ref_ptr<osgDB::Options> options(new osgDB::Options);
             // Set a ReadFileCallback so that image files referenced in the model are read from our virtual file system
@@ -617,12 +675,8 @@ namespace Resource
 
             osgDB::ReaderWriter::ReadResult result = reader->readNode(model, options);
             if (!result.success())
-            {
-                std::stringstream errormsg;
-                errormsg << "Error loading " << normalizedFilename << ": " << result.message() << " code "
-                         << result.status() << std::endl;
-                throw std::runtime_error(errormsg.str());
-            }
+                throw std::runtime_error(std::format("Error loading {}: {} code {}", normalizedFilename.value(),
+                    result.message(), static_cast<int>(result.status())));
 
             // Recognize and hide collision node
             unsigned int hiddenNodeMask = 0;
@@ -647,6 +701,9 @@ namespace Resource
             // Replace osg::Depth with reverse-Z-compatible SceneUtil::AutoDepth
             SceneUtil::ReplaceDepthVisitor replaceDepthVisitor;
             node->accept(replaceDepthVisitor);
+
+            ReplaceMaterialVisitor replaceMaterialVisitor;
+            node->accept(replaceMaterialVisitor);
 
             for (osg::Node* foundRigNode : rigFinder.mFoundNodes)
             {
@@ -684,9 +741,9 @@ namespace Resource
                             osg::ref_ptr<osg::MatrixTransform> backToOriginTrans = new osg::MatrixTransform();
 
                             newRiggeometryHolder->getOrCreateUserDataContainer()->addUserObject(
-                                new TemplateRef(newRiggeometryHolder->getGeometry(0)));
+                                newRiggeometryHolder->getGeometry(0));
                             backToOriginTrans->getOrCreateUserDataContainer()->addUserObject(
-                                new TemplateRef(newRiggeometryHolder->getGeometry(0)));
+                                newRiggeometryHolder->getGeometry(0));
 
                             newRiggeometryHolder->setBodyPart(true);
 
@@ -699,14 +756,11 @@ namespace Resource
                             backToOriginTrans->addChild(newRiggeometryHolder);
                             group->addChild(backToOriginTrans);
 
-                            node->getOrCreateUserDataContainer()->addUserObject(
-                                new TemplateRef(newRiggeometryHolder->getGeometry(0)));
+                            node->getOrCreateUserDataContainer()->addUserObject(newRiggeometryHolder->getGeometry(0));
                         }
                     }
                 }
 
-                node->getOrCreateStateSet()->addUniform(new osg::Uniform("emissiveMult", 1.f));
-                node->getOrCreateStateSet()->addUniform(new osg::Uniform("specStrength", 1.f));
                 node->getOrCreateStateSet()->addUniform(new osg::Uniform("envMapColor", osg::Vec4f(1, 1, 1, 1)));
                 node->getOrCreateStateSet()->addUniform(new osg::Uniform("useFalloff", false));
                 node->getOrCreateStateSet()->addUniform(new osg::Uniform("distortionStrength", 0.f));
@@ -783,16 +837,17 @@ namespace Resource
 
     osg::ref_ptr<osg::Node> load(VFS::Path::NormalizedView normalizedFilename, const VFS::Manager* vfs,
         Resource::ImageManager* imageManager, Resource::NifFileManager* nifFileManager,
-        Resource::BgsmFileManager* materialMgr)
+        Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager, unsigned int& nifVersion)
     {
         const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
         if (ext == "nif")
-            return NifOsg::Loader::load(*nifFileManager->get(normalizedFilename), imageManager, materialMgr);
-        else if (ext == "spt")
         {
-            Log(Debug::Warning) << "Ignoring SpeedTree data file " << normalizedFilename;
-            return new osg::Node();
+            const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
+            nifVersion = file->mVersion;
+            return NifOsg::Loader::load(*file, imageManager, materialMgr);
         }
+        else if (ext == "spt")
+            return SptOsg::Loader::load(*sptFileManager->get(normalizedFilename), normalizedFilename, imageManager);
         else
             return loadNonNif(normalizedFilename, *vfs->get(normalizedFilename), imageManager);
     }
@@ -839,14 +894,18 @@ namespace Resource
         }
     };
 
-    static bool canOptimize(std::string_view filename)
+    static bool canOptimize(
+        std::string_view filename, unsigned int nifVersion, const SceneManager::BlacklistModelSet& blacklist)
     {
+        if (blacklist.contains(filename))
+            return false;
+
         const std::string_view::size_type slashpos = filename.find_last_of('/');
         if (slashpos != std::string_view::npos && slashpos + 1 < filename.size())
         {
             const std::string_view basename = filename.substr(slashpos + 1);
-            // xmesh.nif can not be optimized because there are keyframes added in post
-            if (!basename.empty() && basename[0] == 'x')
+            // TES3 only: xmesh.nif can not be optimized because there are keyframes added in post
+            if (nifVersion <= Nif::NIFFile::NIFVersion::VER_MW && !basename.empty() && basename[0] == 'x')
                 return false;
 
             // NPC skeleton files can not be optimized because of keyframes added in post
@@ -919,7 +978,11 @@ namespace Resource
             {
                 path.changeExtension(meshType);
                 if (mVFS->exists(path))
-                    return load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager);
+                {
+                    unsigned int nifVersion = 0;
+                    return load(
+                        path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
+                }
             }
         }
         catch (const std::exception& e)
@@ -955,9 +1018,11 @@ namespace Resource
         else
         {
             osg::ref_ptr<osg::Node> loaded;
+            unsigned int nifVersion = 0;
             try
             {
-                loaded = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager);
+                loaded
+                    = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
             }
             catch (const std::exception& e)
             {
@@ -975,7 +1040,7 @@ namespace Resource
             osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(createShaderVisitor());
             loaded->accept(*shaderVisitor);
 
-            if (canOptimize(path.value()))
+            if (canOptimize(path.value(), nifVersion, mOptimizerBlacklist))
             {
                 SceneUtil::Optimizer optimizer;
                 optimizer.setSharedStateManager(mSharedStateManager, &mSharedStateMutex);
@@ -1018,10 +1083,13 @@ namespace Resource
             }
         }
         osg::ref_ptr<osg::Node> cloned = static_cast<osg::Node*>(base->clone(copyop));
+
+        copyop.remapControllerTargets();
+
         // add a ref to the original template to help verify the safety of shallow cloning operations
         // in addition, if this node is managed by a cache, we hint to the cache that it's still being used and should
         // be kept in cache
-        cloned->getOrCreateUserDataContainer()->addUserObject(new TemplateRef(base));
+        SceneUtil::addTemplateRef(*cloned, base);
         return cloned;
     }
 
@@ -1139,7 +1207,7 @@ namespace Resource
 
     void SceneManager::updateCache(double referenceTime)
     {
-        ResourceManager::updateCache(referenceTime);
+        NodeResourceManager<std::string>::updateCache(referenceTime);
 
         mSharedStateMutex.lock();
         mSharedStateManager->prune();
@@ -1167,7 +1235,7 @@ namespace Resource
 
     void SceneManager::clearCache()
     {
-        ResourceManager::clearCache();
+        NodeResourceManager<std::string>::clearCache();
 
         std::lock_guard<std::mutex> lock(mSharedStateMutex);
         mSharedStateManager->clearCache();

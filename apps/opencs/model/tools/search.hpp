@@ -1,6 +1,9 @@
 #ifndef CSM_TOOLS_SEARCH_H
 #define CSM_TOOLS_SEARCH_H
 
+#include "../world/columnbase.hpp"
+
+#include <optional>
 #include <set>
 #include <string>
 
@@ -8,11 +11,11 @@
 #include <QRegularExpression>
 
 class QModelIndex;
+class QUndoStack;
 
 namespace CSMDoc
 {
     class Messages;
-    class Document;
 }
 
 namespace CSMWorld
@@ -48,6 +51,11 @@ namespace CSMTools
         int mPaddingBefore;
         int mPaddingAfter;
 
+        bool isSearchable(CSMWorld::ColumnBase::Display display) const;
+
+        void searchCell(const CSMWorld::IdTableBase* model, const QModelIndex& index, const CSMWorld::UniversalId& id,
+            CSMDoc::Messages& messages) const;
+
         void searchTextCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
             const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const;
 
@@ -57,9 +65,32 @@ namespace CSMTools
         void searchRecordStateCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
             const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const;
 
+        // Location of a search match, serialized into CSMDoc::Message::mHint.
+        struct Hint
+        {
+            bool mWritable = false;
+            int mColumnId = 0;
+            int mPos = 0;
+            int mLength = 0;
+            int mParentColumnId = -1; // -1 for a cell outside a nested table
+            int mRow = -1; // -1 for a cell outside a nested table
+            int mParentColumnIndex = -1; // distinguishes parents with the same column ID
+
+            std::string toString() const;
+
+            static std::optional<Hint> tryParse(const std::string& hint);
+        };
+
+        static Hint makeHint(
+            const CSMWorld::IdTableBase* model, const QModelIndex& index, bool writable, int pos, int length);
+
         QString formatDescription(const QString& description, int pos, int length) const;
 
         QString flatten(const QString& text) const;
+
+        // Check if the model still matches the search result.
+        bool isHintValid(
+            const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const;
 
     public:
         Search();
@@ -80,13 +111,11 @@ namespace CSMTools
 
         void setPadding(int before, int after);
 
-        // Configuring *this for the model is not necessary when calling this function.
-        void replace(CSMDoc::Document& document, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
+        // Return true if a replacement command was added to the undo stack.
+        //
+        // Call configure() for the model before replacing.
+        bool replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
             const std::string& messageHint, const std::string& replaceText) const;
-
-        // Check if model still matches search results.
-        bool verify(CSMDoc::Document& document, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
-            const std::string& messageHint) const;
     };
 }
 

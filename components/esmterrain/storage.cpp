@@ -7,6 +7,7 @@
 #include <osg/Image>
 #include <osg/Plane>
 
+#include <components/bgsm/file.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/util.hpp>
@@ -64,7 +65,7 @@ namespace ESMTerrain
             return std::nullopt;
         }
 
-        void insert(int x, int y, osg::ref_ptr<const LandObject>&& value)
+        void insert(int x, int y, std::shared_ptr<const LandObject>&& value)
         {
             const std::size_t index = getIndex(x, y);
             mValues[index] = std::move(value);
@@ -74,7 +75,7 @@ namespace ESMTerrain
         int mOffsetX;
         int mOffsetY;
         std::size_t mSize;
-        std::vector<std::optional<osg::ref_ptr<const LandObject>>> mValues;
+        std::vector<std::optional<std::shared_ptr<const LandObject>>> mValues;
 
         std::size_t getIndex(int x, int y) const
         {
@@ -101,11 +102,6 @@ namespace ESMTerrain
     {
     }
 
-    LandObject::LandObject(const LandObject& /*copy*/, const osg::CopyOp& /*copyOp*/)
-    {
-        throw std::logic_error("LandObject copy constructor is not implemented");
-    }
-
     const float defaultHeight = ESM::Land::DEFAULT_HEIGHT;
 
     Storage::Storage(const VFS::Manager* vfs, std::string_view normalMapPattern,
@@ -128,7 +124,7 @@ namespace ESMTerrain
 
         int cellX = static_cast<int>(std::floor(origin.x()));
         int cellY = static_cast<int>(std::floor(origin.y()));
-        osg::ref_ptr<const LandObject> land = getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
+        std::shared_ptr<const LandObject> land = getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
         const ESM::LandData* data = land ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
         const int landSize = ESM::getLandSize(worldspace);
         int startRow = static_cast<int>((origin.x() - cellX) * landSize);
@@ -573,7 +569,7 @@ namespace ESMTerrain
         int cellX = static_cast<int>(std::floor(worldPos.x() / cellSize));
         int cellY = static_cast<int>(std::floor(worldPos.y() / cellSize));
 
-        osg::ref_ptr<const LandObject> land = getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
+        std::shared_ptr<const LandObject> land = getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
         if (!land)
             return ESM::isEsm4Ext(worldspace) ? std::numeric_limits<float>::lowest() : defaultHeight;
 
@@ -655,7 +651,7 @@ namespace ESMTerrain
     {
         if (const auto land = cache.find(cellLocation.mX, cellLocation.mY))
             return *land;
-        osg::ref_ptr<const LandObject> land = getLand(cellLocation);
+        std::shared_ptr<const LandObject> land = getLand(cellLocation);
         const LandObject* result = land.get();
         cache.insert(cellLocation.mX, cellLocation.mY, std::move(land));
         return result;
@@ -729,7 +725,7 @@ namespace ESMTerrain
                 return getLayerInfo(VFS::Path::join(landscape, ltex->mTextureFile)); // TES4
             }
             if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture))
-                return getTextureSetLayerInfo(*txst); // TES5
+                return getTextureSetLayerInfo(*txst); // FO3, FNV, TES5, FO4
             else
                 Log(Debug::Warning) << "TextureSet not found: " << ltex->mTexture.toString();
         }
@@ -740,16 +736,44 @@ namespace ESMTerrain
 
     Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)
     {
-        Terrain::LayerInfo info;
-
-        assert(!txst.mDiffuse.empty() && "getlayerInfo: empty diffuse map");
-
         constexpr VFS::Path::NormalizedView textures("textures");
 
-        info.mDiffuseMap = VFS::Path::join(textures, txst.mDiffuse);
+        Terrain::LayerInfo info;
 
-        if (!txst.mNormalMap.empty())
-            info.mNormalMap = VFS::Path::join(textures, txst.mNormalMap);
+        Bgsm::MaterialFilePtr material;
+        if (!txst.mMaterial.empty())
+            material = getEsm4Material(
+                Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS));
+
+        // FO4.exe takes the normal and diffuse maps from the material if it exists.
+        // It doesn't use the texture set's maps as a fallback when it has a material.
+        if (material)
+        {
+            if (material->mShaderType == Bgsm::ShaderType::Lighting)
+            {
+                const auto& bgsm = static_cast<const Bgsm::BGSMFile&>(*material);
+                if (!bgsm.mDiffuseMap.empty())
+                    info.mDiffuseMap = VFS::Path::join(textures, bgsm.mDiffuseMap);
+                if (!bgsm.mNormalMap.empty())
+                    info.mNormalMap = VFS::Path::join(textures, bgsm.mNormalMap);
+            }
+            else if (material->mShaderType == Bgsm::ShaderType::Effect)
+            {
+                // BGEM's diffuse maps are used, but not their normal maps.
+                const auto& bgem = static_cast<const Bgsm::BGEMFile&>(*material);
+                if (!bgem.mBaseMap.empty())
+                    info.mDiffuseMap = VFS::Path::join(textures, bgem.mBaseMap);
+            }
+        }
+        else
+        {
+            if (!txst.mDiffuse.empty())
+                info.mDiffuseMap = VFS::Path::join(textures, txst.mDiffuse);
+            if (!txst.mNormalMap.empty())
+                info.mNormalMap = VFS::Path::join(textures, txst.mNormalMap);
+        }
+        if (info.mDiffuseMap.empty())
+            Log(Debug::Warning) << "Texture set " << txst.mEditorId << " has no diffuse map";
 
         // FIXME: this flag indicates height info in alpha channel of normal map
         //        but the normal map alpha channel has specular info instead

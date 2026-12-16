@@ -1,6 +1,9 @@
 file(GLOB OPENCS_TESTS_SRC_FILES
     main.cpp
+    model/tools/testsearch.cpp
     model/world/testinfocollection.cpp
+    model/world/testscripttext.cpp
+    model/world/testrefidcollection.cpp
     model/world/testuniversalid.cpp
 )
 
@@ -19,10 +22,6 @@ target_link_libraries(openmw-cs-tests PRIVATE
 
 if (WIN32)
     target_sources(openmw-cs-tests PRIVATE ${CMAKE_SOURCE_DIR}/files/windows/other-apps.manifest)
-endif()
-
-if (UNIX AND NOT APPLE)
-    target_link_libraries(openmw-cs-tests PRIVATE ${CMAKE_THREAD_LIBS_INIT})
 endif()
 
 if (BUILD_WITH_CODE_COVERAGE)

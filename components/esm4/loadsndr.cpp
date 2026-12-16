@@ -35,6 +35,7 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
 
     while (reader.getSubRecordHeader())
     {
@@ -62,8 +63,12 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                 reader.getFormId(mOutputModel);
                 break;
             case ESM::fourCC("ANAM"):
-                reader.getZString(mSoundFile);
+            {
+                std::string soundFile;
+                if (reader.getZString(soundFile))
+                    mAlternateSoundFiles.push_back(soundFile);
                 break;
+            }
             case ESM::fourCC("LNAM"):
                 reader.get(mLoopInfo);
                 break;
@@ -77,11 +82,48 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
                     reader.skipSubRecordData();
                 break;
             }
+            case ESM::fourCC("CNAM"):
+                reader.get(mDescriptorType);
+                break;
+            case ESM::fourCC("DNAM"):
+            {
+                ESM::FormId descriptor;
+                reader.getFormId(descriptor);
+                if (descriptor.mIndex != 0)
+                    mDescriptors.push_back(descriptor);
+                break;
+            }
+            case ESM::fourCC("FNAM"):
+            {
+                switch (mGameFormat)
+                {
+                    case ESM::GameFormat::TES5:
+                    {
+                        if (reader.formVersion() < 35 && subHdr.dataSize == 4)
+                        {
+                            std::uint32_t flags = 0;
+                            reader.get(flags);
+                            if (flags & 0x10) // legacy form of the loop flag, others unknown
+                                mLoopInfo.mLoopType = SNDR_LoopType_Loop;
+                        }
+                        else
+                            reader.skipSubRecordData();
+                        break;
+                    }
+                    case ESM::GameFormat::FO4:
+                    {
+                        std::string fireRateSoundFile;
+                        reader.getZString(fireRateSoundFile); // multiple per record
+                        break;
+                    }
+                    default:
+                        reader.skipSubRecordData();
+                        break;
+                }
+                break;
+            }
             case ESM::fourCC("CIS1"):
             case ESM::fourCC("CIS2"):
-            case ESM::fourCC("CNAM"): // CRC32 hash
-            case ESM::fourCC("DNAM"): // FO4
-            case ESM::fourCC("FNAM"): // unknown
             case ESM::fourCC("INTV"): // FO4
             case ESM::fourCC("ITMC"): // FO4
             case ESM::fourCC("ITME"): // FO4

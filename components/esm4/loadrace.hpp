@@ -30,11 +30,13 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "actor.hpp" // AttributeValues, BodyTemplate
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm/path.hpp>
 
 namespace ESM4
@@ -47,7 +49,7 @@ namespace ESM4
 #pragma pack(push, 1)
         struct Data
         {
-            std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
+            std::uint8_t mFlags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
         };
 #pragma pack(pop)
 
@@ -92,6 +94,77 @@ namespace ESM4
             NumHeadParts = 9
         };
 
+        enum RaceFlags // TES5, FO4
+        {
+            RaceFlag_Playable = 0x00000001,
+            RaceFlag_FaceGenHead = 0x00000002,
+        };
+
+        enum TintMaskType // only TES5
+        {
+            TintMask_None = 0,
+            TintMask_LipColor = 1,
+            TintMask_CheekColor = 2,
+            TintMask_Eyeliner = 3,
+            TintMask_EyeSocketUpper = 4,
+            TintMask_EyeSocketLower = 5,
+            TintMask_SkinTone = 6,
+            TintMask_Paint = 7,
+            TintMask_LaughLines = 8,
+            TintMask_CheekColorLower = 9,
+            TintMask_Nose = 10,
+            TintMask_Chin = 11,
+            TintMask_Neck = 12,
+            TintMask_Forehead = 13,
+            TintMask_Dirt = 14,
+        };
+
+        enum TintSlotType // only FO4
+        {
+            TintSlot_ForeheadMask = 0,
+            TintSlot_EyesMask = 1,
+            TintSlot_NoseMask = 2,
+            TintSlot_EarsMask = 3,
+            TintSlot_CheeksMask = 4,
+            TintSlot_MouthMask = 5,
+            TintSlot_NeckMask = 6,
+            TintSlot_LipColor = 7,
+            TintSlot_CheekColor = 8,
+            TintSlot_Eyeliner = 9,
+            TintSlot_EyeSocketUpper = 10,
+            TintSlot_EyeSocketLower = 11,
+            TintSlot_SkinTone = 12,
+            TintSlot_Paint = 13,
+            TintSlot_LaughLines = 14,
+            TintSlot_CheekColorLower = 15,
+            TintSlot_Nose = 16,
+            TintSlot_Chin = 17,
+            TintSlot_Neck = 18,
+            TintSlot_Forehead = 19,
+            TintSlot_Dirt = 20,
+            TintSlot_Scars = 21,
+            TintSlot_FaceDetail = 22,
+            TintSlot_Brows = 23,
+            TintSlot_Wrinkles = 24,
+            TintSlot_Beards = 25,
+        };
+
+        enum TintFlags // only FO4
+        {
+            TintFlag_OnOffOnly = 0x0001,
+            TintFlag_ChargenDetail = 0x0002,
+            TintFlag_TakesSkinTone = 0x0004,
+        };
+
+        enum BlendOperation // only FO4
+        {
+            Blend_Default = 0,
+            Blend_Multiply = 1,
+            Blend_Overlay = 2,
+            Blend_SoftLight = 3,
+            Blend_HardLight = 4,
+        };
+
         enum BodyPartIndex // TES4
         {
             UpperBody = 0,
@@ -104,14 +177,41 @@ namespace ESM4
 
         struct BodyPart
         {
-            std::string mesh; // can be empty for arms, hands, etc
-            std::string texture; // can be empty e.g. eye left, eye right
+            std::string mMesh; // can be empty for arms, hands, etc
+            std::string mTexture; // can be empty e.g. eye left, eye right
+        };
+
+        struct TintPreset // TES5 preset, FO4 template color
+        {
+            ESM::FormId mColor;
+            float mDefaultValue = 0.f; // 0-1, FO4 alpha
+            std::uint16_t mIndex = 0; // see Npc::TintLayer::mPreset
+            std::uint32_t mBlendOperation = Blend_Default; // FO4
+        };
+
+        struct TintLayer // TES5 tint layer, FO4 tint option
+        {
+            std::uint16_t mIndex = 0; // see Npc::TintLayer::mIndex
+            std::uint16_t mType = 0; // TES5 TintMaskType, FO4 TintSlotType
+            std::vector<std::string> mTextures; // TES5 one mask
+            std::vector<TintPreset> mPresets;
+            ESM::FormId mDefaultPreset; // TES5
+            float mDefaultValue = 0.f; // FO4
+            std::int32_t mGroup = -1; // FO4, index in mTintGroupsMale/Female
+            std::string mName; // FO4
+            std::uint16_t mFlags = 0; // FO4, see TintFlags
+            std::uint32_t mBlendOperation = Blend_Default; // FO4
+        };
+
+        struct TintGroup // only FO4
+        {
+            std::string mName;
+            std::uint32_t mCategoryIndex = 0;
         };
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
-
-        bool mIsTES5 = false;
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
         std::string mFullName;
@@ -128,7 +228,7 @@ namespace ESM4
         float mHeightFemale = 1.0f;
         float mWeightMale = 1.0f;
         float mWeightFemale = 1.0f;
-        std::uint32_t mRaceFlags; // 0x0001 = playable?
+        std::uint32_t mRaceFlags = 0;
 
         std::vector<BodyPart> mHeadParts; // see HeadPartIndex
         std::vector<BodyPart> mHeadPartsFemale; // see HeadPartIndex
@@ -153,7 +253,14 @@ namespace ESM4
         std::array<ESM::FormId, 2> mVNAM; // don't know what these are; 1 or 2 RACE FormIds
         std::array<ESM::FormId, 2> mDefaultHair; // male/female (HAIR FormId for TES4)
 
-        std::uint32_t mNumKeywords;
+        std::uint32_t mNumKeywords = 0;
+        std::vector<ESM::FormId> mKeywords;
+
+        ESM::FormId mMorphRace; // TES5, FO4
+        std::vector<TintLayer> mTintLayersMale; // TES5, FO4
+        std::vector<TintLayer> mTintLayersFemale; // TES5, FO4
+        std::vector<TintGroup> mTintGroupsMale; // FO4
+        std::vector<TintGroup> mTintGroupsFemale; // FO4
 
         ESM::FormId mSkin; // TES5
         BodyTemplate mBodyTemplate; // TES5
