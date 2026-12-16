@@ -260,6 +260,36 @@ int CSVWorld::Table::heightForWholeRows(int availableHeight) const
     return availableHeight - viewportHeight % verticalHeader()->defaultSectionSize();
 }
 
+void CSVWorld::Table::alignHorizontalScroll()
+{
+    if (horizontalScrollMode() != QAbstractItemView::ScrollPerItem)
+        return;
+
+    const int targetIndex = horizontalScrollBar()->value();
+    int visibleIndex = 0;
+    QHeaderView* header = horizontalHeader();
+
+    for (int visual = 0; visual < header->count(); ++visual)
+    {
+        const int column = header->logicalIndex(visual);
+        if (isColumnHidden(column))
+            continue;
+
+        if (visibleIndex == targetIndex)
+        {
+            // Keep the first column whole instead of aligning the last column to the right edge.
+            const int previousOffset = header->offset();
+            header->setOffset(header->sectionPosition(column));
+            if (header->offset() != previousOffset)
+                viewport()->update();
+
+            break;
+        }
+
+        ++visibleIndex;
+    }
+}
+
 CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
     CSMWorld::IdTableProxyModel* proxyModel)
     : DragRecordTable(document)
@@ -312,6 +342,9 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     constexpr int autoResizePrecision = 500;
     horizontalHeader()->setResizeContentsPrecision(autoResizePrecision);
     resizeColumnsToContents();
+    connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, &Table::alignHorizontalScroll);
+    connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this, &Table::alignHorizontalScroll);
+    connect(horizontalHeader(), &QHeaderView::sectionResized, this, &Table::alignHorizontalScroll);
     verticalHeader()->hide();
     setSelectionBehavior(QAbstractItemView::SelectRows);
     setSelectionMode(QAbstractItemView::ExtendedSelection);

@@ -94,6 +94,8 @@ namespace CSVWorld
 
         void updateActions();
 
+        void alignHorizontalScroll();
+
     protected:
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
