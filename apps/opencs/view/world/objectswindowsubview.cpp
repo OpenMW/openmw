@@ -351,6 +351,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
 
     // The page with all records uses the creator of the regular table
     Page& allPage = createPage(CSMWorld::UniversalId::Type_None, creatorFactory);
+    const int sectionSide = allPage.mTable->verticalHeader()->defaultSectionSize();
+    getFilterBox()->setFixedHeight(sectionSide);
 
     connect(mNavigation, &QTreeWidget::currentItemChanged, this, &ObjectsWindowSubView::navigationChanged);
     connect(mNavigation, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem* item) {
