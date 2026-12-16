@@ -16,10 +16,10 @@
 
 #include "esm4base.hpp"
 
-namespace MWClass
+namespace
 {
     template <class LevelledRecord, class TargetRecord>
-    static std::vector<const TargetRecord*> withBaseTemplates(
+    std::vector<const TargetRecord*> withBaseTemplates(
         const TargetRecord* rec, int level = MWClass::ESM4Impl::sDefaultLevel)
     {
         std::vector<const TargetRecord*> res{ rec };
@@ -33,14 +33,17 @@ namespace MWClass
         }
     }
 
-    static const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, uint16_t flag)
+    const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, uint16_t flag)
     {
         for (const auto* rec : recs)
             if (!(rec->getTemplateFlags() & flag))
                 return rec;
         return nullptr;
     }
+}
 
+namespace MWClass
+{
     class ESM4NpcCustomData : public MWWorld::TypedCustomData<ESM4NpcCustomData>
     {
     public:

@@ -25,47 +25,33 @@
 #include "../mwclass/esm4npc.hpp"
 #include "../mwworld/esmstore.hpp"
 
-namespace MWRender
+namespace
 {
-    std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
-        const MWWorld::ESMStore& store)
+    template <class Record>
+    std::string_view chooseModel(const Record& rec, bool isFemale)
     {
-        std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> modelPaths{};
-        const auto getMeshPath
-            = [](const auto& path) { return Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(path)); };
-
-        const auto addModel = [&](const ESM::Path& model) {
-            if (!model.empty())
-                modelPaths.insert(getMeshPath(model.getNormalized()));
-        };
-        const auto addParts = [&](const std::vector<ESM4::Race::BodyPart>& parts) {
-            for (const ESM4::Race::BodyPart& part : parts)
-                if (!part.mMesh.empty())
-                    modelPaths.insert(getMeshPath(part.mMesh));
-        };
-
-        for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
-            addModel(npc.mModel);
-        for (const ESM4::Creature& creature : store.get<ESM4::Creature>())
-            addModel(creature.mModel);
-        for (const ESM4::Race& race : store.get<ESM4::Race>())
-        {
-            addModel(race.mModelMale);
-            addModel(race.mModelFemale);
-            addParts(race.mHeadParts);
-            addParts(race.mHeadPartsFemale);
-            addParts(race.mBodyPartsMale);
-            addParts(race.mBodyPartsFemale);
-        }
-        for (const ESM4::Hair& hair : store.get<ESM4::Hair>())
-            addModel(hair.mModel);
-        for (const ESM4::HeadPart& headPart : store.get<ESM4::HeadPart>())
-            addModel(headPart.mModel);
-
-        return modelPaths;
+        if (isFemale && !rec.mModelFemale.empty())
+            return rec.mModelFemale.getOriginal();
+        return rec.mModelMale.getOriginal();
     }
 
-    static std::vector<const ESM4::HeadPart*> resolveHeadParts(const std::vector<ESM::FormId>& partIds)
+    osg::Group* makeUnrotatedHead(osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
+    {
+        const auto head = nodeMap.find(headNode);
+        if (head == nodeMap.end())
+            return nullptr;
+
+        const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
+        if (paths.empty())
+            return nullptr;
+
+        const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
+        osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
+        head->second->addChild(resHead);
+        return resHead.get();
+    }
+
+    std::vector<const ESM4::HeadPart*> resolveHeadParts(const std::vector<ESM::FormId>& partIds)
     {
         const MWWorld::Store<ESM4::HeadPart>& store = MWBase::Environment::get().getESMStore()->get<ESM4::HeadPart>();
         std::vector<ESM::FormId> searchList = partIds;
@@ -89,7 +75,7 @@ namespace MWRender
         return foundParts;
     }
 
-    static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
+    Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
     {
         Fg::FaceBlueprint blueprint;
         const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
@@ -148,22 +134,46 @@ namespace MWRender
         }
         return blueprint;
     }
+}
 
-    static osg::Group* makeUnrotatedHead(
-        osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
+namespace MWRender
+{
+    std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
+        const MWWorld::ESMStore& store)
     {
-        const auto head = nodeMap.find(headNode);
-        if (head == nodeMap.end())
-            return nullptr;
+        std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> modelPaths{};
+        const auto getMeshPath
+            = [](const auto& path) { return Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(path)); };
 
-        const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
-        if (paths.empty())
-            return nullptr;
+        const auto addModel = [&](const ESM::Path& model) {
+            if (!model.empty())
+                modelPaths.insert(getMeshPath(model.getNormalized()));
+        };
+        const auto addParts = [&](const std::vector<ESM4::Race::BodyPart>& parts) {
+            for (const ESM4::Race::BodyPart& part : parts)
+                if (!part.mMesh.empty())
+                    modelPaths.insert(getMeshPath(part.mMesh));
+        };
 
-        const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
-        osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
-        head->second->addChild(resHead);
-        return resHead.get();
+        for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
+            addModel(npc.mModel);
+        for (const ESM4::Creature& creature : store.get<ESM4::Creature>())
+            addModel(creature.mModel);
+        for (const ESM4::Race& race : store.get<ESM4::Race>())
+        {
+            addModel(race.mModelMale);
+            addModel(race.mModelFemale);
+            addParts(race.mHeadParts);
+            addParts(race.mHeadPartsFemale);
+            addParts(race.mBodyPartsMale);
+            addParts(race.mBodyPartsFemale);
+        }
+        for (const ESM4::Hair& hair : store.get<ESM4::Hair>())
+            addModel(hair.mModel);
+        for (const ESM4::HeadPart& headPart : store.get<ESM4::HeadPart>())
+            addModel(headPart.mModel);
+
+        return modelPaths;
     }
 
     ESM4NpcAnimation::ESM4NpcAnimation(
@@ -203,14 +213,6 @@ namespace MWRender
             return;
         mResourceSystem->getSceneManager()->getInstance(
             Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)), mObjectRoot.get());
-    }
-
-    template <class Record>
-    static std::string_view chooseModel(const Record& rec, bool isFemale)
-    {
-        if (isFemale && !rec.mModelFemale.empty())
-            return rec.mModelFemale.getOriginal();
-        return rec.mModelMale.getOriginal();
     }
 
     void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits)
