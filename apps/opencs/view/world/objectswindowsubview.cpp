@@ -310,13 +310,14 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     bottomLayout->setSpacing(0);
     mStatus = new ElidedLabel;
     mStatusBar = new QStatusBar;
+    mStatusBar->setFixedHeight(TableBottomBox::sCompactHeight);
     mStatusBar->addWidget(mStatus, 1);
     mStatusBar->setStyleSheet(sStatusBarStyle);
     bottomLayout->addWidget(mStatusBar, 1);
 
     getLayout()->addWidget(mSplitter, 1);
-    getLayout()->addWidget(getFilterBox());
     getLayout()->addWidget(mBottomRow);
+    getLayout()->addWidget(getFilterBox());
 
     // The page with all records uses the creator of the regular table
     Page& allPage = createPage(CSMWorld::UniversalId::Type_None, creatorFactory);
@@ -504,7 +505,15 @@ void CSVWorld::ObjectsWindowSubView::setEditLock(bool locked)
 
 void CSVWorld::ObjectsWindowSubView::setStatusBar(bool show)
 {
+    if (mShowStatusBar == show)
+        return;
+
     mShowStatusBar = show;
+
+    // Keep Record Filter below the temporary creator row when there is no status bar.
+    QVBoxLayout* layout = getLayout();
+    layout->removeWidget(getFilterBox());
+    layout->insertWidget(layout->indexOf(mBottomRow) + (show ? 0 : 1), getFilterBox());
     updateBottomRow();
 }
 
