@@ -444,6 +444,7 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     openHelpShortcut->associateAction(mHelpAction);
 
     connect(mProxyModel, &CSMWorld::IdTableProxyModel::rowsRemoved, this, &Table::tableSizeUpdate);
+    connect(mProxyModel, &CSMWorld::IdTableProxyModel::modelReset, this, &Table::tableSizeUpdate);
 
     connect(mProxyModel, &CSMWorld::IdTableProxyModel::rowAdded, this, &Table::rowAdded);
 
@@ -464,6 +465,76 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     CSMPrefs::get()["ID Tables"].update();
 
     new TableHeaderMouseEventHandler(this);
+    updateActions();
+}
+
+void CSVWorld::Table::updateActions()
+{
+    const QModelIndexList rows = selectionModel()->selectedRows();
+    const bool writable = !mEditLock && !(mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant);
+    const bool single = rows.size() == 1;
+    mDispatcher->setSelection(getSelectedIds());
+
+    if (mEditAction)
+        mEditAction->setEnabled(writable && single);
+
+    if (mCreateAction)
+        mCreateAction->setEnabled(writable);
+
+    if (mCloneAction)
+        mCloneAction->setEnabled(writable && single);
+
+    if (mDeleteAction)
+        mDeleteAction->setEnabled(writable && !rows.empty() && mDispatcher->canDelete());
+
+    if (mRevertAction)
+        mRevertAction->setEnabled(writable && !rows.empty() && mDispatcher->canRevert());
+
+    bool canView = false;
+    bool canPreview = false;
+    if (single)
+    {
+        const int row = mProxyModel->mapToSource(rows.front()).row();
+
+        if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_View)
+        {
+            const CSMWorld::UniversalId id = mModel->view(row).first;
+            if (id.getType() != CSMWorld::UniversalId::Type_None)
+            {
+                auto& cells = mDocument.getData().getCells();
+                const int index = cells.searchId(ESM::RefId::stringRefId(id.getId()));
+                canView = index == -1 || !cells.getRecord(index).isDeleted();
+            }
+        }
+
+        if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Preview)
+        {
+            const CSMWorld::UniversalId id = getUniversalId(rows.front().row());
+            const int stateColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
+            bool isLevelledList = id.getType() == CSMWorld::UniversalId::Type_ItemLevelledList;
+            auto recordState = static_cast<CSMWorld::RecordBase::State>(mModel->getData(row, stateColumn).toInt());
+            canPreview = !isLevelledList && recordState != CSMWorld::RecordBase::State_Deleted;
+        }
+    }
+
+    mViewAction->setEnabled(canView);
+    mPreviewAction->setEnabled(canPreview);
+}
+
+QList<QAction*> CSVWorld::Table::rowActions() const
+{
+    QList<QAction*> actions = { mCreateAction, mEditAction, mDeleteAction, mRevertAction, mCloneAction };
+
+    const int features = mModel->getFeatures();
+    actions.push_back(features & CSMWorld::IdTableBase::Feature_Preview ? mPreviewAction : nullptr);
+    actions.push_back(features & CSMWorld::IdTableBase::Feature_View ? mViewAction : nullptr);
+
+    return actions;
+}
+
+QAction* CSVWorld::Table::helpAction() const
+{
+    return mHelpAction;
 }
 
 void CSVWorld::Table::setEditLock(bool locked)
@@ -473,6 +544,7 @@ void CSVWorld::Table::setEditLock(bool locked)
 
     DragRecordTable::setEditLock(locked);
     mDispatcher->setEditLock(locked);
+    updateActions();
 }
 
 CSMWorld::UniversalId CSVWorld::Table::getUniversalId(int row) const
@@ -855,11 +927,13 @@ void CSVWorld::Table::tableSizeUpdate()
             size = rows;
     }
 
+    updateActions();
     emit tableSizeChanged(size, deleted, modified);
 }
 
 void CSVWorld::Table::selectionSizeUpdate()
 {
+    updateActions();
     emit selectionSizeChanged(selectionModel()->selectedRows().size());
 }
 
@@ -956,10 +1030,7 @@ void CSVWorld::Table::dataChangedEvent(const QModelIndex& topLeft, const QModelI
     }
 }
 
-void CSVWorld::Table::jumpAfterModChanged(int state)
+void CSVWorld::Table::jumpAfterModChanged(bool enabled)
 {
-    if (state == Qt::Checked)
-        mAutoJump = true;
-    else
-        mAutoJump = false;
+    mAutoJump = enabled;
 }

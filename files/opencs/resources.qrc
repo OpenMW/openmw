@@ -99,6 +99,7 @@
         <file alias="start-script">start-script.svg</file>
         <file alias="static">static.svg</file>
         <file alias="stop-openmw">stop-openmw.svg</file>
+        <file alias="table-settings">table-settings.svg</file>
         <file alias="weapon">weapon.svg</file>
     </qresource>
     <qresource prefix="/startup">

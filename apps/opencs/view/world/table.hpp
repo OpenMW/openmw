@@ -1,6 +1,8 @@
 #ifndef CSV_WORLD_TABLE_H
 #define CSV_WORLD_TABLE_H
 
+#include <QList>
+
 #include <map>
 #include <memory>
 #include <string>
@@ -90,6 +92,8 @@ namespace CSVWorld
 
         void mouseMoveEvent(QMouseEvent* event) override;
 
+        void updateActions();
+
     protected:
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
@@ -105,6 +109,10 @@ namespace CSVWorld
         virtual void setEditLock(bool locked);
 
         int heightForWholeRows(int availableHeight) const;
+
+        QList<QAction*> rowActions() const;
+
+        QAction* helpAction() const;
 
         CSMWorld::UniversalId getUniversalId(int row) const;
 
@@ -181,7 +189,7 @@ namespace CSVWorld
 
         void dataChangedEvent(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-        void jumpAfterModChanged(int state);
+        void jumpAfterModChanged(bool enabled);
 
         void queuedScrollTo(int state);
     };

@@ -53,7 +53,7 @@ namespace CSVWorld
         struct Page
         {
             RefIdTypeProxyModel* mProxy = nullptr;
-            WholeRowTableContainer* mContainer = nullptr;
+            QWidget* mWidget = nullptr;
             Table* mTable = nullptr;
             TableBottomBox* mBottom = nullptr;
             std::shared_ptr<CSMFilter::Node> mRecordFilter;

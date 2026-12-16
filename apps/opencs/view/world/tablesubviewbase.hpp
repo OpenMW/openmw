@@ -7,11 +7,12 @@
 #include <utility>
 #include <vector>
 
+#include <QList>
 #include <QVariant>
 
 #include <apps/opencs/model/world/universalid.hpp>
 
-class QCheckBox;
+class QAction;
 class QEvent;
 class QObject;
 class QVBoxLayout;
@@ -47,15 +48,13 @@ namespace CSVWorld
     };
     class TableBottomBox;
 
-    /// \brief Subview with a record filter and options above its tables
+    /// \brief Subview with a shared record filter and table options
     class TableSubViewBase : public CSVDoc::SubView
     {
         Q_OBJECT
 
         CSVFilter::FilterBox* mFilterBox;
-        bool mShowOptions;
-        QWidget* mOptions;
-        QCheckBox* mAutoJump;
+        QList<QAction*> mSettingsActions;
         CSVDoc::SizeHintWidget* mWidget;
         QVBoxLayout* mLayout;
 
@@ -64,8 +63,9 @@ namespace CSVWorld
 
         CSVFilter::FilterBox* getFilterBox();
 
+        const QList<QAction*>& getSettingsActions() const;
+
         QVBoxLayout* getLayout();
-        ///< Layout below the record filter for the content of the subview.
 
         void setPreferredWidth(int width);
         ///< Prefer the given width and the height of the screen.
@@ -86,7 +86,6 @@ namespace CSVWorld
         void editRequest(const CSMWorld::UniversalId& id, const std::string& hint);
         void createFilterRequest(std::vector<CSMWorld::UniversalId>& types,
             const std::pair<QVariant, std::string>& columnSearchData, Qt::DropAction action);
-        void toggleOptions();
 
     public slots:
 
