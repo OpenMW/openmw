@@ -1,5 +1,7 @@
 #include "vfsbindings.hpp"
 
+#include <cstdint>
+
 #include <sol/object.hpp>
 
 #include <components/files/istreamptr.hpp>
@@ -174,7 +176,7 @@ namespace MWLua
             return "FileHandle{'" + self.mFileName + "'" + (!self.mFilePtr ? ", closed" : "") + "}";
         };
         fileHandle["seek"] = sol::overload(
-            [](sol::this_state lua, FileHandle& self, std::string_view whence, sol::optional<long> offset) {
+            [](sol::this_state lua, FileHandle& self, std::string_view whence, sol::optional<std::int64_t> offset) {
                 validateFile(self);
 
                 auto off = static_cast<std::streamoff>(offset.value_or(0));
@@ -182,7 +184,7 @@ namespace MWLua
 
                 return seek(lua, self, dir, off);
             },
-            [](sol::this_state lua, FileHandle& self, sol::optional<long> offset) {
+            [](sol::this_state lua, FileHandle& self, sol::optional<std::int64_t> offset) {
                 validateFile(self);
 
                 auto off = static_cast<std::streamoff>(offset.value_or(0));
