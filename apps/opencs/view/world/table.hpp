@@ -104,6 +104,8 @@ namespace CSVWorld
 
         virtual void setEditLock(bool locked);
 
+        int heightForWholeRows(int availableHeight) const;
+
         CSMWorld::UniversalId getUniversalId(int row) const;
 
         std::vector<std::string> getColumnsWithDisplay(CSMWorld::ColumnBase::Display display) const;

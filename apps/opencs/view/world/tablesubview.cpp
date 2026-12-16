@@ -15,8 +15,8 @@ CSVWorld::TableSubView::TableSubView(
 
     layout->addWidget(mBottom = new TableBottomBox(creatorFactory, document, id, this), 0);
 
-    layout->insertWidget(
-        layout->indexOf(mBottom), mTable = new Table(id, mBottom->canCreateAndDelete(), sorting, document), 2);
+    mTable = new Table(id, mBottom->canCreateAndDelete(), sorting, document);
+    layout->insertWidget(layout->indexOf(mBottom), new WholeRowTableContainer(mTable, this), 2);
 
     setPreferredWidth(mTable->horizontalHeader()->length());
 

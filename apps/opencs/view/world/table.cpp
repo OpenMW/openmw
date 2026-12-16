@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QMenu>
 #include <QMetaObject>
+#include <QScrollBar>
 #include <QString>
 
 #include <algorithm>
@@ -251,6 +252,14 @@ void CSVWorld::Table::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
+int CSVWorld::Table::heightForWholeRows(int availableHeight) const
+{
+    const int headerHeight = horizontalHeader()->isHidden() ? 0 : horizontalHeader()->height();
+    const int occupiedHeight = 2 * frameWidth() + headerHeight + horizontalScrollBar()->sizeHint().height();
+    const int viewportHeight = std::max(0, availableHeight - occupiedHeight);
+    return availableHeight - viewportHeight % verticalHeader()->defaultSectionSize();
+}
+
 CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
     CSMWorld::IdTableProxyModel* proxyModel)
     : DragRecordTable(document)
@@ -264,6 +273,9 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
 {
     verticalHeader()->setDefaultSectionSize(sRowHeight);
     horizontalHeader()->setFixedHeight(sRowHeight);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
 
     mModel = &mDocument.getData().getTableModel<CSMWorld::IdTableBase>(id);
 

@@ -153,6 +153,38 @@ namespace
         }
     };
 
+    class WholeRowNavigationTree final : public QTreeWidget
+    {
+        QWidget* mRowRemainder;
+
+    protected:
+        void resizeEvent(QResizeEvent* event) override
+        {
+            QTreeWidget::resizeEvent(event);
+            QMargins margins = viewportMargins();
+            const int availableHeight = viewport()->height() + margins.bottom();
+            const int remainder = availableHeight % CSVWorld::Table::sRowHeight;
+            if (margins.bottom() != remainder)
+            {
+                margins.setBottom(remainder);
+                setViewportMargins(margins);
+            }
+
+            // Match the viewport background in the space below the last complete row.
+            mRowRemainder->setGeometry(
+                viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder);
+            mRowRemainder->setVisible(remainder > 0);
+        }
+
+    public:
+        WholeRowNavigationTree()
+            : mRowRemainder(new QWidget(this))
+        {
+            mRowRemainder->setBackgroundRole(QPalette::Base);
+            mRowRemainder->setAutoFillBackground(true);
+        }
+    };
+
     /// \brief Makes creators which only add records of a single referenceable type
     class FixedTypeCreatorFactory : public CSVWorld::CreatorFactoryBase
     {
@@ -239,11 +271,14 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     idFilterLayout->addWidget(mIdFilter);
     navigationLayout->addLayout(idFilterLayout);
 
-    mNavigation = new QTreeWidget;
+    mNavigation = new WholeRowNavigationTree;
     mNavigation->setItemDelegate(new NavigationItemDelegate(mNavigation));
     mNavigation->setUniformRowHeights(true);
     mNavigation->setHeaderHidden(true);
     mNavigation->setSelectionMode(QAbstractItemView::SingleSelection);
+    mNavigation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    mNavigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    mNavigation->setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
     navigationLayout->addWidget(mNavigation);
 
     mPageStack = new QStackedWidget;
@@ -349,6 +384,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     page.mBottom = new TableBottomBox(creatorFactory, mDocument, getUniversalId(), mBottomRow);
     page.mProxy = new RefIdTypeProxyModel(type);
     page.mTable = new Table(getUniversalId(), page.mBottom->canCreateAndDelete(), mSorting, mDocument, page.mProxy);
+    page.mContainer = new WholeRowTableContainer(page.mTable, mPageStack);
 
     mBottomRow->layout()->addWidget(page.mBottom);
 
@@ -359,7 +395,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
 
     connect(bottom, &TableBottomBox::statusChanged, this, [this, &page](const QString& status) {
         page.mStatus = status;
-        if (mPageStack->currentWidget() == page.mTable)
+        if (mPageStack->currentWidget() == page.mContainer)
             mStatus->setFullText(status);
     });
 
@@ -376,7 +412,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     table->tableSizeUpdate();
     table->selectionSizeUpdate();
 
-    mPageStack->addWidget(table);
+    mPageStack->addWidget(page.mContainer);
 
     return page;
 }
@@ -396,7 +432,7 @@ CSVWorld::ObjectsWindowSubView::Page* CSVWorld::ObjectsWindowSubView::getCurrent
     QWidget* current = mPageStack->currentWidget();
 
     for (auto& [type, page] : mPages)
-        if (page.mTable == current)
+        if (page.mContainer == current)
             return &page;
 
     return nullptr;
@@ -508,7 +544,7 @@ void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current,
 
     Page& page = getPage(type);
     syncFilters(page);
-    mPageStack->setCurrentWidget(page.mTable);
+    mPageStack->setCurrentWidget(page.mContainer);
 
     if (page.mBottomShown)
         page.mBottom->show();

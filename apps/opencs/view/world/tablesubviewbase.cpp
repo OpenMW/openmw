@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -23,6 +24,24 @@
 #include "../filter/recordfilterbox.hpp"
 #include "table.hpp"
 #include "tablebottombox.hpp"
+
+CSVWorld::WholeRowTableContainer::WholeRowTableContainer(Table* table, QWidget* parent)
+    : QWidget(parent)
+    , mTable(table)
+{
+    QVBoxLayout* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(table, 1);
+    layout->addStretch();
+}
+
+void CSVWorld::WholeRowTableContainer::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    mTable->setMaximumHeight(mTable->heightForWholeRows(height()));
+    layout()->activate();
+}
 
 CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)

@@ -34,6 +34,17 @@ namespace CSVFilter
 namespace CSVWorld
 {
     class Table;
+
+    class WholeRowTableContainer final : public QWidget
+    {
+        Table* mTable;
+
+    protected:
+        void resizeEvent(QResizeEvent* event) override;
+
+    public:
+        explicit WholeRowTableContainer(Table* table, QWidget* parent = nullptr);
+    };
     class TableBottomBox;
 
     /// \brief Subview with a record filter and options above its tables
