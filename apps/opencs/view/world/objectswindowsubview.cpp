@@ -337,6 +337,7 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     const int treeWidth = navigationView->sizeHintForColumn(0) + 2 * mNavigation->frameWidth()
         + mNavigation->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, mNavigation);
     const int navigationWidth = std::max(treeWidth, mNavigationPanel->minimumSizeHint().width());
+    mNavigationPanel->setMaximumWidth(navigationWidth);
     const int tableWidth = allPage.mTable->horizontalHeader()->length();
     mSplitter->setSizes({ navigationWidth, tableWidth });
 
