@@ -569,8 +569,8 @@ namespace ESM4
                 char* data = memoryStreamPtr->getRawData();
                 for (unsigned int i = 0; i < uncompressedSize; ++i)
                 {
-                    if (data[i] > 64 && data[i] < 91)
-                        ss << (char)(data[i]) << " ";
+                    if (data[i] >= 'A' && data[i] <= 'Z')
+                        ss << data[i] << " ";
                     else
                         ss << std::setfill('0') << std::setw(2) << std::hex
                            << static_cast<int>(static_cast<unsigned char>(data[i]));

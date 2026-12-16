@@ -332,7 +332,7 @@ void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
                       b3 = mTranslationArray[i * 6 + 3];
         if (b1 == ch && b2 == ch2 && (len != 3 || b3 == ch3))
         {
-            *(out++) = (char)i;
+            *(out++) = static_cast<char>(i);
             return;
         }
     }
