@@ -5,6 +5,7 @@
 #include <QString>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -364,7 +365,7 @@ CSVRender::InstanceMode::InstanceMode(
         connect(new CSMPrefs::Shortcut(std::string("scene-axis-") + axis, worldspaceWidget),
             qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, axis] {
                 this->setDragAxis(axis);
-                std::string axisStr(1, toupper(axis));
+                std::string axisStr(1, static_cast<char>(std::toupper(static_cast<unsigned char>(axis))));
                 switch (getSubMode())
                 {
                     case (Object::Mode_Move):

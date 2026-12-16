@@ -572,7 +572,8 @@ namespace ESM4
                     if (data[i] > 64 && data[i] < 91)
                         ss << (char)(data[i]) << " ";
                     else
-                        ss << std::setfill('0') << std::setw(2) << std::hex << (int)(data[i]);
+                        ss << std::setfill('0') << std::setw(2) << std::hex
+                           << static_cast<int>(static_cast<unsigned char>(data[i]));
                     if ((i & 0x000f) == 0xf)
                         ss << "\n";
                     else if (i < uncompressedSize - 1)

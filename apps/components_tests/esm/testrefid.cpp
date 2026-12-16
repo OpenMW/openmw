@@ -6,13 +6,14 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cctype>
 #include <functional>
 #include <map>
 #include <string>
 
 MATCHER(IsPrint, "")
 {
-    return std::isprint(arg) != 0;
+    return std::isprint(static_cast<unsigned char>(arg)) != 0;
 }
 
 namespace ESM

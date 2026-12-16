@@ -5,6 +5,7 @@
 #include <components/serialization/format.hpp>
 #include <components/serialization/sizeaccumulator.hpp>
 
+#include <cctype>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
@@ -19,7 +20,7 @@ namespace NavMeshTool
             std::ostringstream stream;
             for (const char v : value)
             {
-                if (std::isprint(v) && !std::isspace(v))
+                if (std::isprint(static_cast<unsigned char>(v)) && !std::isspace(static_cast<unsigned char>(v)))
                     stream << '\'' << v << '\'';
                 else
                     stream << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2)
