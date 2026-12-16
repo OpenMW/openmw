@@ -42,7 +42,7 @@ namespace MWSound
                 // get sample on a scale from -1 to 1
                 float value = 0;
                 if (mSampleType == SampleType_UInt8)
-                    value = static_cast<std::int8_t>(mQueue[sample * advance] ^ 0x80) / 128.f;
+                    value = (static_cast<unsigned char>(mQueue[sample * advance]) - 128) / 128.f;
                 else if (mSampleType == SampleType_Int16)
                 {
                     value = readSample<std::int16_t>(mQueue, sample * advance);

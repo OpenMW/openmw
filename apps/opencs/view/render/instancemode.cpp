@@ -361,7 +361,7 @@ CSVRender::InstanceMode::InstanceMode(
     connect(new CSMPrefs::Shortcut("scene-submode-rotate", worldspaceWidget),
         qOverload<>(&CSMPrefs::Shortcut::activated), this, [this] { mSubMode->setButton("rotate"); });
 
-    for (const char axis : "xyz")
+    for (const char axis : { 'x', 'y', 'z' })
         connect(new CSMPrefs::Shortcut(std::string("scene-axis-") + axis, worldspaceWidget),
             qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, axis] {
                 this->setDragAxis(axis);
