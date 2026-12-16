@@ -262,6 +262,9 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     , mUnselectAfterJump(false)
     , mAutoJump(false)
 {
+    verticalHeader()->setDefaultSectionSize(sRowHeight);
+    horizontalHeader()->setFixedHeight(sRowHeight);
+
     mModel = &mDocument.getData().getTableModel<CSMWorld::IdTableBase>(id);
 
     bool isInfoTable = id.getType() == CSMWorld::UniversalId::Type_TopicInfos

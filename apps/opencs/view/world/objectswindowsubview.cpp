@@ -17,6 +17,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionViewItem>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -139,6 +140,19 @@ namespace
         return QIcon(pixmap);
     }
 
+    class NavigationItemDelegate final : public QStyledItemDelegate
+    {
+    public:
+        using QStyledItemDelegate::QStyledItemDelegate;
+
+        QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+        {
+            QSize size = QStyledItemDelegate::sizeHint(option, index);
+            size.setHeight(CSVWorld::Table::sRowHeight);
+            return size;
+        }
+    };
+
     /// \brief Makes creators which only add records of a single referenceable type
     class FixedTypeCreatorFactory : public CSVWorld::CreatorFactoryBase
     {
@@ -226,6 +240,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     navigationLayout->addLayout(idFilterLayout);
 
     mNavigation = new QTreeWidget;
+    mNavigation->setItemDelegate(new NavigationItemDelegate(mNavigation));
+    mNavigation->setUniformRowHeights(true);
     mNavigation->setHeaderHidden(true);
     mNavigation->setSelectionMode(QAbstractItemView::SingleSelection);
     navigationLayout->addWidget(mNavigation);

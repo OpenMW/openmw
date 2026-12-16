@@ -94,6 +94,8 @@ namespace CSVWorld
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
     public:
+        static constexpr int sRowHeight = 24;
+
         Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
             CSMWorld::IdTableProxyModel* proxyModel = nullptr);
         ///< \param createAndDelete Allow creation and deletion of records.
