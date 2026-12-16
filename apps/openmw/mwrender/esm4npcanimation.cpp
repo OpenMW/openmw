@@ -27,12 +27,23 @@
 
 namespace
 {
+    static constexpr std::array<VFS::Path::NormalizedView, 2> sTES4BodyMeshes[] = {
+        { VFS::Path::NormalizedView("characters/_male/upperbody.nif"),
+            VFS::Path::NormalizedView("characters/_male/femaleupperbody.nif") },
+        { VFS::Path::NormalizedView("characters/_male/lowerbody.nif"),
+            VFS::Path::NormalizedView("characters/_male/femalelowerbody.nif") },
+        { VFS::Path::NormalizedView("characters/_male/hand.nif"),
+            VFS::Path::NormalizedView("characters/_male/femalehand.nif") },
+        { VFS::Path::NormalizedView("characters/_male/foot.nif"),
+            VFS::Path::NormalizedView("characters/_male/femalefoot.nif") },
+    };
+
     template <class Record>
-    std::string_view chooseModel(const Record& rec, bool isFemale)
+    VFS::Path::NormalizedView chooseModel(const Record& rec, bool isFemale)
     {
         if (isFemale && !rec.mModelFemale.empty())
-            return rec.mModelFemale.getOriginal();
-        return rec.mModelMale.getOriginal();
+            return rec.mModelFemale.getNormalized();
+        return rec.mModelMale.getNormalized();
     }
 
     osg::Group* makeUnrotatedHead(osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
@@ -155,6 +166,9 @@ namespace MWRender
                     modelPaths.insert(getMeshPath(part.mMesh));
         };
 
+        for (const auto& meshes : sTES4BodyMeshes)
+            for (const auto& mesh : meshes)
+                modelPaths.insert(Misc::ResourceHelpers::correctMeshPath(mesh));
         for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
             addModel(npc.mModel);
         for (const ESM4::Creature& creature : store.get<ESM4::Creature>())
@@ -207,23 +221,16 @@ namespace MWRender
         }
     }
 
-    void ESM4NpcAnimation::insertPart(std::string_view model)
+    void ESM4NpcAnimation::insertPart(VFS::Path::NormalizedView model)
     {
         if (model.empty())
             return;
         mResourceSystem->getSceneManager()->getInstance(
-            Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(model)), mObjectRoot.get());
+            Misc::ResourceHelpers::correctMeshPath(model), mObjectRoot.get());
     }
 
     void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits)
     {
-        constexpr std::array<std::string_view, 2> sTES4BodyMeshes[] = {
-            { "characters/_male/upperbody.nif", "characters/_male/femaleupperbody.nif" },
-            { "characters/_male/lowerbody.nif", "characters/_male/femalelowerbody.nif" },
-            { "characters/_male/hand.nif", "characters/_male/femalehand.nif" },
-            { "characters/_male/foot.nif", "characters/_male/femalefoot.nif" },
-        };
-
         const ESM4::Race* race = MWClass::ESM4Npc::getRace(mPtr);
         bool isFemale = MWClass::ESM4Npc::isFemale(mPtr);
 
@@ -236,7 +243,7 @@ namespace MWRender
             {
                 if (i == ESM4::Race::FO3_UpperBodyTexture)
                     continue;
-                insertPart(bodyParts[i].mMesh);
+                insertPart(VFS::Path::Normalized(bodyParts[i].mMesh));
             }
         }
         else
@@ -244,7 +251,7 @@ namespace MWRender
             for (std::size_t i = 0; i < bodyParts.size(); ++i)
             {
                 // TES4-specific fallback meshes
-                std::string_view mesh = bodyParts[i].mMesh;
+                VFS::Path::Normalized mesh(bodyParts[i].mMesh);
                 if (mesh.empty() && i < std::size(sTES4BodyMeshes))
                     mesh = sTES4BodyMeshes[i][isFemale];
                 insertPart(mesh);
@@ -295,7 +302,7 @@ namespace MWRender
                 chosenIds.push_back(partId);
         }
         for (const ESM4::HeadPart* part : resolveHeadParts(chosenIds))
-            insertPart(part->mModel.getOriginal());
+            insertPart(part->mModel.getNormalized());
     }
 
     void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits)
