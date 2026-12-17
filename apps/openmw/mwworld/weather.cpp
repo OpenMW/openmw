@@ -623,6 +623,8 @@ namespace MWWorld
         }
         else
         {
+            // We should use a regular Store implementation if we want new weathers at runtime
+            assert(mInitial.size() == mShared.size());
             // restore initial state without invalidating pointers
             for (const Weather& weather : mInitial)
                 mStatic[weather.mId] = weather;
@@ -661,6 +663,8 @@ namespace MWWorld
 
     void WeatherStore::eraseStatic(ESM::RefId id)
     {
+        if (!mInitial.empty())
+            throw std::runtime_error("Called WeatherStore::insertStatic post init");
         const auto found = mStatic.find(id);
         if (found == mStatic.end())
             return;
