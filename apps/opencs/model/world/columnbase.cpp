@@ -132,6 +132,11 @@ const CSMWorld::ColumnBase& CSMWorld::NestableColumn::nestedColumn(int subColumn
     return *mNestedColumns.at(subColumn);
 }
 
+int CSMWorld::NestableColumn::nestedColumnCount() const
+{
+    return static_cast<int>(mNestedColumns.size());
+}
+
 CSMWorld::NestableColumn::NestableColumn(int columnId, CSMWorld::ColumnBase::Display displayType, int flag)
     : CSMWorld::ColumnBase(columnId, displayType, flag)
 {

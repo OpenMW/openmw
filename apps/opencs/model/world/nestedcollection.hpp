@@ -3,6 +3,8 @@
 
 #include "columns.hpp"
 
+#include <optional>
+
 class QVariant;
 
 namespace CSMWorld
@@ -14,6 +16,15 @@ namespace CSMWorld
     {
 
     public:
+        struct NestedCell
+        {
+            int mParentColumn;
+            int mRow;
+            int mColumn;
+
+            bool operator==(const NestedCell&) const = default;
+        };
+
         NestedCollection() = default;
         virtual ~NestedCollection() = default;
 
@@ -34,6 +45,10 @@ namespace CSMWorld
         virtual int getNestedColumnsCount(int row, int column) const;
 
         virtual NestableColumn* getNestableColumn(int column) = 0;
+
+        virtual std::optional<NestedCell> getLinkedCell(int, int) const { return std::nullopt; }
+
+        virtual int findLinkedColumn(int, const NestedCell&) const { return -1; }
 
         virtual int searchNestedColumnIndex(int parentColumn, Columns::ColumnId id);
         ///< \return the column index or -1 if the requested column wasn't found.

@@ -12,6 +12,11 @@ int CSMWorld::CollectionBase::getInsertIndex(const ESM::RefId& id, UniversalId::
     return getAppendIndex(id, type);
 }
 
+const CSMWorld::ColumnBase* CSMWorld::CollectionBase::getCellColumn(int, int column) const
+{
+    return &getColumn(column);
+}
+
 int CSMWorld::CollectionBase::searchColumnIndex(Columns::ColumnId id) const
 {
     int columns = getColumns();

@@ -2294,7 +2294,7 @@ namespace CSMWorld
                     case 0:
                         return QVariant(); // disable the checkbox editor
                     case 1:
-                        return record.get().mFlags & ESM::CreatureLevList::AllLevels;
+                        return (record.get().mFlags & ESM::CreatureLevList::AllLevels) != 0;
                     case 2:
                         return static_cast<int>(record.get().mChanceNone);
                     default:
@@ -2306,9 +2306,9 @@ namespace CSMWorld
                 switch (subColIndex)
                 {
                     case 0:
-                        return record.get().mFlags & ESM::ItemLevList::Each;
+                        return (record.get().mFlags & ESM::ItemLevList::Each) != 0;
                     case 1:
-                        return record.get().mFlags & ESM::ItemLevList::AllLevels;
+                        return (record.get().mFlags & ESM::ItemLevList::AllLevels) != 0;
                     case 2:
                         return static_cast<int>(record.get().mChanceNone);
                     default:

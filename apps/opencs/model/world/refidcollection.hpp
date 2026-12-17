@@ -6,6 +6,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -57,9 +58,16 @@ namespace CSMWorld
     class RefIdCollection : public CollectionBase, public NestedCollection
     {
     private:
+        struct LinkedSource
+        {
+            UniversalId::Type mType;
+            NestedCell mCell;
+        };
+
         RefIdData mData;
         std::deque<RefIdColumn> mColumns;
         std::map<UniversalId::Type, RefIdAdapter*> mAdapters;
+        std::map<int, std::vector<LinkedSource>> mLinkedColumns;
 
         std::vector<std::pair<const ColumnBase*, std::map<UniversalId::Type, NestedRefIdAdapterBase*>>> mNestedAdapters;
 
@@ -68,6 +76,12 @@ namespace CSMWorld
         ///< Throws an exception if no adaptor for \a Type can be found.
 
         const NestedRefIdAdapterBase& getNestedAdapter(const ColumnBase& column, UniversalId::Type type) const;
+
+        int addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display);
+
+        void linkColumn(int column, UniversalId::Type type, int parentColumn, int row, Columns::ColumnId nestedId);
+
+        std::optional<NestedCell> findLinkedCell(int row, const std::vector<LinkedSource>& sources) const;
 
         template <typename... Args>
         RefIdColumn* addColumn(Args&&... args)
@@ -90,6 +104,8 @@ namespace CSMWorld
         int getColumns() const override;
 
         const ColumnBase& getColumn(int column) const override;
+
+        const ColumnBase* getCellColumn(int row, int column) const override;
 
         QVariant getData(int index, int column) const override;
 
@@ -150,6 +166,10 @@ namespace CSMWorld
         int getNestedColumnsCount(int row, int column) const override;
 
         NestableColumn* getNestableColumn(int column) override;
+
+        std::optional<NestedCell> getLinkedCell(int row, int column) const override;
+
+        int findLinkedColumn(int row, const NestedCell& cell) const override;
 
         void setNestedData(int row, int column, const QVariant& data, int subRow, int subColumn) override;
 
