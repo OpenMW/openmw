@@ -664,7 +664,7 @@ namespace MWWorld
     void WeatherStore::eraseStatic(ESM::RefId id)
     {
         if (!mInitial.empty())
-            throw std::runtime_error("Called WeatherStore::insertStatic post init");
+            throw std::runtime_error("Called WeatherStore::eraseStatic post init");
         const auto found = mStatic.find(id);
         if (found == mStatic.end())
             return;
