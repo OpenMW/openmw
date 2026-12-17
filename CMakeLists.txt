@@ -21,7 +21,7 @@ else ()
 endif ()
 
 option(DEPLOY_QT_TRANSLATIONS "Deploy standard Qt translations to resources folder. Needed when OpenMW applications are deployed with Qt libraries" ${DEPLOY_QT_TRANSLATIONS_DEFAULT})
-option(OPENMW_DEPLOY_RUNTIME_DEPENDENCIES "Deploy runtime dependency libraries. Needed when not relying on a system-wide insallation of these libraries existing" ${deploy_runtime_dependencies_default})
+option(OPENMW_DEPLOY_RUNTIME_DEPENDENCIES "Deploy runtime dependency libraries. Needed when not relying on a system-wide installation of these libraries existing" ${deploy_runtime_dependencies_default})
 
 # Apps and tools
 option(BUILD_OPENMW             "Build OpenMW" ON)
@@ -229,12 +229,6 @@ if (MSVC)
     endif()
 endif()
 
-include(GNUInstallDirs)
-set(SYSCONFDIR_SUFFIX "openmw" CACHE PATH "Suffix for CMAKE_INSTALL_SYSCONFDIR")
-set(DATADIR_SUFFIX "openmw" CACHE PATH "Suffix for CMAKE_INSTALL_DATADIR")
-set(CMAKE_INSTALL_SYSCONFDIR "${CMAKE_INSTALL_SYSCONFDIR}/${SYSCONFDIR_SUFFIX}")
-set(CMAKE_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/${DATADIR_SUFFIX}")
-
 # Set up common paths
 if (LINUX)
     set(OPENMW_LOCAL_INSTALL_DEFAULT OFF)
@@ -242,6 +236,25 @@ else()
     set(OPENMW_LOCAL_INSTALL_DEFAULT ON)
 endif()
 option(OPENMW_LOCAL_INSTALL "Local install of OpenMW instead of Global. Other files will be installed to the same location as the binaries, and accessed via relative paths." ${OPENMW_LOCAL_INSTALL_DEFAULT})
+
+message(STATUS "CMAKE_POLICY_DEFAULT_CMP0192 ${CMAKE_POLICY_DEFAULT_CMP0192}")
+
+if (NOT OPENMW_LOCAL_INSTALL)
+    if (POLICY CMP0192 AND NOT DEFINED CMAKE_POLICY_DEFAULT_CMP0192)
+        message(WARNING "CMAKE_POLICY_DEFAULT_CMP0192 is unset, so CMAKE_INSTALL_SYSCONFDIR would be defaulted to a relative path.")
+        message(WARNING "If you are a packager, you almost certainly don't want that, so we are enabling CMP0192 for you.")
+        message(WARNING "If you are explicitly setting CMAKE_INSTALL_SYSCONFDIR, this will have no effect.")
+        message(WARNING "To suppress that behaviour (and this message) define CMAKE_POLICY_DEFAULT_CMP0192 as OLD or NEW yourself.")
+        cmake_policy(SET CMP0192 NEW)
+    endif()
+endif()
+
+include(GNUInstallDirs)
+set(SYSCONFDIR_SUFFIX "openmw" CACHE PATH "Suffix for CMAKE_INSTALL_SYSCONFDIR")
+set(DATADIR_SUFFIX "openmw" CACHE PATH "Suffix for CMAKE_INSTALL_DATADIR")
+set(CMAKE_INSTALL_SYSCONFDIR "${CMAKE_INSTALL_SYSCONFDIR}/${SYSCONFDIR_SUFFIX}")
+set(CMAKE_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/${DATADIR_SUFFIX}")
+
 if (OPENMW_LOCAL_INSTALL)
     set(CMAKE_INSTALL_BINDIR ".")
     set(CMAKE_INSTALL_LIBDIR "lib")
