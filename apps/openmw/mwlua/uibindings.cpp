@@ -388,13 +388,21 @@ namespace MWLua
             return cursor;
         };
 
-        api["setCursor"]
-            = [luaManager = context.mLuaManager](sol::optional<std::shared_ptr<LuaUi::CursorResource>> cursor) {
-                  luaManager->addAction([cursor = std::move(cursor)] {
-                      MWBase::Environment::get().getWindowManager()->setLuaCursorOverride(
-                          cursor ? (*cursor)->resourceName() : "");
-                  });
-              };
+        api["setCursor"] = [luaManager = context.mLuaManager](const sol::object& value) {
+            std::shared_ptr<LuaUi::CursorResource> cursor;
+            if (value != sol::nil)
+            {
+                // The check of a by-value shared_ptr reads the destructor slot of a unique usertype before it
+                // compares the metatable, past the end of a smaller userdata. The check of a reference does not.
+                if (!value.is<const std::shared_ptr<LuaUi::CursorResource>&>())
+                    throw std::runtime_error("CursorResource or nil expected");
+                cursor = value.as<const std::shared_ptr<LuaUi::CursorResource>&>();
+            }
+            luaManager->addAction([cursor = std::move(cursor)] {
+                MWBase::Environment::get().getWindowManager()->setLuaCursorOverride(
+                    cursor ? cursor->resourceName() : "");
+            });
+        };
         api["getCursor"] = [luaManager = context.mLuaManager, windowManager, menu]() {
             auto cursor = luaManager->uiResourceManager()->findCursor(windowManager->getCurrentCursorName());
             return cursor && (!menu || cursor->mPersistent) ? std::move(cursor) : nullptr;
