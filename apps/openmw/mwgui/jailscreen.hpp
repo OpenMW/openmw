@@ -20,12 +20,17 @@ namespace MWGui
 
     private:
         int mDays;
+        int mDaysServed;
 
+        float mBarProgress;
         float mFadeTimeRemaining;
 
         MyGUI::ScrollBar* mProgressBar;
 
+        void updateFadeOut(float dt);
         void onJailProgressChanged(int cur, int total);
+        void updateProgressBar();
+        void serveDay();
         void onJailFinished();
 
         TimeAdvancer mTimeAdvancer;
