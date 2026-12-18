@@ -87,7 +87,10 @@
     Bug #9498: Crash when attempting to enchant
     Bug #9518: Crash on saving from Lua script when no game is running
     Bug #9522: Crash on opening the interface UI mod outside running game
+    Bug #9523: Crash on keeping a dynamic record across games by a menu script
     Bug #9537: First-person arms and weapons are not drawn with antialiasing 1 on Mesa
+    Bug #9538: Timed animation.addGlow leaks
+    Bug #9544: Heap buffer overflow on accessing weather record in the menu script
     Feature #3602: Implement NiBillboardNode flags
     Feature #5712: Editor: Ensure content file order matches launcher order
     Feature #5887: Ability to deselect a search field
@@ -140,6 +143,7 @@
     Task #9116: element.content["name"] causes an error if it doesn't exist
     Task #9222: Delay rendering settings Lua UI until the user actually views that settings page
     Task #9404: Use debuginfod server(s) in Linux crash catcher
+    Task #9468: Possible incompatibility with platforms with unsigned char, e.g. Arm Linux
 
 0.51.0
 ------
