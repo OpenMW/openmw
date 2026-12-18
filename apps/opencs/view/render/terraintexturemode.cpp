@@ -174,6 +174,35 @@ void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult
     }
 }
 
+void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResult& hit)
+{
+    if (!hit.hit || hit.tag != nullptr)
+        return;
+
+    const auto& worldData = getWorldspaceWidget().getDocument().getData();
+    const auto coords = CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos);
+    const auto cellId = ESM::RefId::stringRefId(CSMWorld::CellCoordinates::textureGlobalToCellId(coords));
+    const int landIndex = worldData.getLand().searchId(cellId);
+    if (landIndex == -1 || worldData.getLand().getRecord(landIndex).isDeleted())
+        return;
+
+    const auto& land = worldData.getLand().getRecord(landIndex).get();
+    const auto* landData = land.getLandData(ESM::Land::DATA_VTEX);
+    if (landData == nullptr)
+        return;
+
+    constexpr int size = ESM::Land::LAND_TEXTURE_SIZE;
+    const int x = (coords.first % size + size) % size;
+    const int y = (coords.second % size + size) % size;
+    const std::uint16_t textureIndex = landData->mTextures[y * size + x];
+    if (textureIndex == 0)
+        return;
+
+    const auto* texture = worldData.getLandTextures().searchRecord(textureIndex - 1, land.getPlugin());
+    if (texture != nullptr && !texture->isDeleted())
+        emit passBrushTexture(texture->get().mId);
+}
+
 void CSVRender::TerrainTextureMode::primarySelectPressed(const WorldspaceHitResult& hit)
 {
     if (hit.hit && hit.tag == nullptr)
