@@ -936,7 +936,7 @@ namespace MWWorld
 
         mRendering.getSkyManager()->setWeather(result);
 
-        // Skipping time can change the weather every frame, let the loops catch up once it's over
+        // Skipping time might change the weather every frame, let the loops catch up once it's over
         if (skippingTime)
             return;
 
