@@ -820,7 +820,9 @@ namespace MWWorld
     {
         MWWorld::ConstPtr player = MWMechanics::getPlayer();
 
-        if (!paused || mFastForward)
+        const bool skippingTime = paused && mFastForward;
+
+        if (!paused || skippingTime)
         {
             // Add new transitions when either the player's current external region changes.
             if (updateWeatherTime() || updateWeatherRegion(player.getCell()->getCell()->getRegion()))
@@ -933,6 +935,10 @@ namespace MWWorld
         mRendering.setSunColour(result.mSunColor, result.mSunColor, result.mGlareView * glareFade);
 
         mRendering.getSkyManager()->setWeather(result);
+
+        // Skipping time can change the weather every frame, let the loops catch up once it's over
+        if (skippingTime)
+            return;
 
         // Play sounds
         if (mPlayingAmbientSoundID != result.getAmbientLoopSoundID())
