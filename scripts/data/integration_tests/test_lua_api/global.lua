@@ -6,6 +6,7 @@ local types = require('openmw.types')
 local vfs = require('openmw.vfs')
 local world = require('openmw.world')
 local I = require('openmw.interfaces')
+local storage = require('openmw.storage')
 
 local function initPlayer(player)
     player = player or world.players[1]
@@ -346,6 +347,12 @@ testing.registerGlobalTest('camera.getFocusRay should report the object under th
     if not ok then
         error(err, 0)
     end
+end)
+
+testing.registerGlobalTestStep('dynamic record held by menu - create spell', function()
+    local draft = core.magic.spells.createRecordDraft({ name = 'Spell held by a menu script', cost = 1 })
+    local spell = world.createRecord(draft)
+    storage.globalSection('TestDynamicRecord'):set('spellId', spell.id)
 end)
 
 testing.registerGlobalTestStep('load while teleporting - init player', function()
