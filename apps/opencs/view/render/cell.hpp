@@ -3,6 +3,7 @@
 
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -149,9 +150,9 @@ namespace CSVRender
 
         void setSelection(int elementMask, Selection mode);
 
-        // Select everything that references the same ID as at least one of the elements
-        // already selected
-        void selectAllWithSameParentId(int elementMask);
+        void collectSelectedParentIds(std::set<std::string>& ids) const;
+
+        void selectAllWithParentIds(const std::set<std::string>& ids);
 
         void selectFromGroup(const std::vector<std::string>& group);
 

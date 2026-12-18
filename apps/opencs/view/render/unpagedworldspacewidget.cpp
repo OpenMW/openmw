@@ -1,5 +1,6 @@
 #include "unpagedworldspacewidget.hpp"
 
+#include <set>
 #include <sstream>
 
 #include <components/sceneutil/util.hpp>
@@ -157,7 +158,16 @@ void CSVRender::UnpagedWorldspaceWidget::selectAll(int elementMask)
 
 void CSVRender::UnpagedWorldspaceWidget::selectAllWithSameParentId(int elementMask)
 {
-    mCell->selectAllWithSameParentId(elementMask);
+    if (!(elementMask & Mask_Reference))
+        return;
+
+    std::set<std::string> ids;
+    mCell->collectSelectedParentIds(ids);
+    if (ids.empty())
+        return;
+
+    mCell->selectAllWithParentIds(ids);
+    mSelectionMarker->updateSelectionMarker();
     flagAsModified();
 }
 

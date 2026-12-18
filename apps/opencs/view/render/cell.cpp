@@ -488,16 +488,17 @@ void CSVRender::Cell::setSelection(int elementMask, Selection mode)
     }
 }
 
-void CSVRender::Cell::selectAllWithSameParentId(int elementMask)
+void CSVRender::Cell::collectSelectedParentIds(std::set<std::string>& ids) const
 {
-    std::set<std::string> ids;
-
     for (const auto& [_, object] : mObjects)
     {
         if (object->getSelected())
             ids.insert(object->getReferenceableId());
     }
+}
 
+void CSVRender::Cell::selectAllWithParentIds(const std::set<std::string>& ids)
+{
     for (const auto& [_, object] : mObjects)
     {
         if (!object->getSelected() && ids.find(object->getReferenceableId()) != ids.end())
@@ -506,7 +507,6 @@ void CSVRender::Cell::selectAllWithSameParentId(int elementMask)
             mSelectionMarker->addToSelectionHistory(object->getReferenceId(), false);
         }
     }
-    mSelectionMarker->updateSelectionMarker();
 }
 
 void CSVRender::Cell::handleSelectDrag(Object* object, DragMode dragMode)
