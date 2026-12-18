@@ -1,7 +1,9 @@
-﻿local testing = require('testing_util')
+local testing = require('testing_util')
+local core = require('openmw.core')
 local matchers = require('matchers')
 local core = require('openmw.core')
 local menu = require('openmw.menu')
+local storage = require('openmw.storage')
 local ui = require('openmw.ui')
 local util = require('openmw.util')
 
@@ -141,6 +143,23 @@ testing.registerMenuTest('load while teleporting', function()
     coroutine.yield()
 
     menu.deleteGame(' - 1', 'load_while_teleporting.omwsave')
+end)
+
+testing.registerMenuTest('dynamic record held by menu', function()
+    menu.newGame({bypass = true})
+    coroutine.yield()
+
+    testing.runGlobalTest('dynamic record held by menu - create spell')
+    local spellId = storage.globalSection('TestDynamicRecord'):get('spellId')
+    local spell = core.magic.spells.records[spellId]
+    testing.expectEqual(spell.name, 'Spell held by a menu script')
+
+    menu.newGame({bypass = true})
+    coroutine.yield()
+
+    testing.expectEqual(core.magic.spells.records[spellId], nil)
+    testing.expectEqual(tostring(spell), 'expired record')
+    testing.expectEqual(pcall(function() return spell.name end), false)
 end)
 
 return {
