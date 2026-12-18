@@ -20,6 +20,7 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/esm3/player.hpp>
 #include <components/esm3/quickkeys.hpp>
+#include <components/esm3/spellstate.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -403,6 +404,19 @@ namespace ESM
             saveAndLoadRecord(record, GetParam(), result);
             EXPECT_EQ(record.mLastHitAttemptObject, result.mLastHitAttemptObject);
             EXPECT_EQ(record.mLastHitObject, result.mLastHitObject);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, shouldNotChangeSpellState)
+        {
+            SpellState record;
+            record.mSpells = { generateRandomRefId(), generateRandomRefId() };
+            record.mRemovedBaseSpells = { generateRandomRefId(), generateRandomRefId() };
+            record.mSelectedSpell = record.mSpells.front();
+            SpellState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(record.mSpells, result.mSpells);
+            EXPECT_EQ(record.mRemovedBaseSpells, result.mRemovedBaseSpells);
+            EXPECT_EQ(record.mSelectedSpell, result.mSelectedSpell);
         }
 
         TEST_P(Esm3SaveLoadRecordTest, containerShouldNotChange)

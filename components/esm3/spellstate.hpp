@@ -38,6 +38,7 @@ namespace ESM
             std::set<int32_t> mPurgedEffects; // indices of purged effects
         };
         std::vector<ESM::RefId> mSpells;
+        std::vector<ESM::RefId> mRemovedBaseSpells; // base record spells the actor no longer has
 
         // FIXME: obsolete, used only for old saves
         std::map<ESM::RefId, SpellParams> mSpellParams;

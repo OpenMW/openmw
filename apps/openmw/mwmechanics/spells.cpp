@@ -70,10 +70,9 @@ namespace MWMechanics
 
     void Spells::add(const ESM::Spell* spell, bool modifyBase)
     {
+        addSpell(spell);
         if (modifyBase)
             mSpellList->add(spell);
-        else
-            addSpell(spell);
     }
 
     void Spells::add(const ESM::RefId& spellId, bool modifyBase)
@@ -232,9 +231,12 @@ namespace MWMechanics
                     mSelectedSpell = id;
             }
         }
-        // Add spells from the base record
+        // Add spells from the base record, except those removed from this actor
         for (const ESM::RefId& id : baseSpells)
         {
+            if (std::find(state.mRemovedBaseSpells.begin(), state.mRemovedBaseSpells.end(), id)
+                != state.mRemovedBaseSpells.end())
+                continue;
             const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
             if (spell)
                 addSpell(spell);
@@ -296,6 +298,13 @@ namespace MWMechanics
             {
                 state.mSpells.emplace_back(spell->mId);
             }
+        }
+
+        for (const ESM::RefId& id : baseSpells)
+        {
+            const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
+            if (spell && !hasSpell(spell))
+                state.mRemovedBaseSpells.emplace_back(id);
         }
 
         state.mSelectedSpell = mSelectedSpell;
