@@ -21,6 +21,7 @@
 namespace
 {
     constexpr std::string_view saveExtension = ".omwsave";
+    constexpr std::string_view legacySaveExtension = ".ess";
 }
 
 bool MWState::operator<(const Slot& left, const Slot& right)
@@ -122,7 +123,9 @@ MWState::Character::Character(const std::filesystem::path& saves, const std::str
         for (const auto& iter : std::filesystem::directory_iterator(mPath))
         {
             // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
-            if (!Misc::StringUtils::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension))
+            const std::string filename = Files::pathToUnicodeString(iter.path().filename());
+            if (!Misc::StringUtils::ciEndsWith(filename, saveExtension)
+                && !Misc::StringUtils::ciEndsWith(filename, legacySaveExtension))
                 continue;
 
             try
