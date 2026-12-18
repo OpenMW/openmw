@@ -104,7 +104,7 @@ void ESM4::MediaLocationController::load(ESM4::Reader& reader)
                     //if (mDataBuf[i] > 64 && mDataBuf[i] < 91) // looks like printable ascii char
                         //ss << (char)(mDataBuf[i]) << " ";
                     //else
-                        ss << std::setfill('0') << std::setw(2) << std::hex << (int)(mDataBuf[i]);
+                        ss << std::setfill('0') << std::setw(2) << std::hex << static_cast<int>(mDataBuf[i]);
                     if ((i & 0x000f) == 0xf) // wrap around
                         ss << "\n";
                     else if (i < subHdr.dataSize-1)

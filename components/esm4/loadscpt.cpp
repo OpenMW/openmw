@@ -59,7 +59,7 @@ void ESM4::Script::load(ESM4::Reader& reader)
                     //if (mDataBuf[i] > 64 && mDataBuf[i] < 91)
                         //ss << (char)(mDataBuf[i]) << " ";
                     //else
-                        ss << std::setfill('0') << std::setw(2) << std::hex << (int)(mDataBuf[i]);
+                        ss << std::setfill('0') << std::setw(2) << std::hex << static_cast<int>(mDataBuf[i]);
                     if ((i & 0x000f) == 0xf)
                         ss << "\n";
                     else if (i < 256/*bufSize*/-1)
@@ -98,7 +98,7 @@ void ESM4::Script::load(ESM4::Reader& reader)
                     //if (mDataBuf[i] > 64 && mDataBuf[i] < 91)
                         //ss << (char)(mDataBuf[i]) << " ";
                     //else
-                        ss << std::setfill('0') << std::setw(2) << std::hex << (int)(mDataBuf[i]);
+                        ss << std::setfill('0') << std::setw(2) << std::hex << static_cast<int>(mDataBuf[i]);
                     if ((i & 0x000f) == 0xf)
                         ss << "\n";
                     else if (i < 4096/*bufSize*/-1)

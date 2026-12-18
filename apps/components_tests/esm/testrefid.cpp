@@ -6,13 +6,14 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cctype>
 #include <functional>
 #include <map>
 #include <string>
 
 MATCHER(IsPrint, "")
 {
-    return std::isprint(arg) != 0;
+    return std::isprint(static_cast<unsigned char>(arg)) != 0;
 }
 
 namespace ESM
@@ -255,7 +256,7 @@ namespace ESM
         const std::vector<std::pair<RefId, std::string>> toStringParams = {
             { RefId(), std::string() },
             { RefId::stringRefId("foo"), "foo" },
-            { RefId::stringRefId(std::string({ 'a', 0, -1, '\n', '\t' })), { 'a', 0, -1, '\n', '\t' } },
+            { RefId::stringRefId(std::string({ 'a', 0, '\xff', '\n', '\t' })), { 'a', 0, '\xff', '\n', '\t' } },
             { RefId::formIdRefId({ .mIndex = 42, .mContentFile = 0 }), "0x2a" },
             { RefId::formIdRefId({ .mIndex = 0xffffff, .mContentFile = std::numeric_limits<std::int32_t>::max() }),
                 "0x7fffffffffffff" },
@@ -295,7 +296,7 @@ namespace ESM
             { RefId(), "Empty{}" },
             { RefId::stringRefId("foo"), "\"foo\"" },
             { RefId::stringRefId("BAR"), "\"BAR\"" },
-            { RefId::stringRefId(std::string({ 'a', 0, -1, '\n', '\t' })), "\"a\\x0\\xff\\xa\\x9\"" },
+            { RefId::stringRefId(std::string({ 'a', 0, '\xff', '\n', '\t' })), "\"a\\x0\\xff\\xa\\x9\"" },
             { RefId::stringRefId("Логово дракона"), "\"Логово дракона\"" },
             { RefId::stringRefId("\xd0\x9b"), "\"Л\"" },
             { RefId::stringRefId("\xff\x9b"), "\"\\xff\\x9b\"" },
@@ -334,7 +335,7 @@ namespace ESM
             { RefId(), "" },
             { RefId::stringRefId("foo"), "foo" },
             { RefId::stringRefId("BAR"), "bar" },
-            { RefId::stringRefId(std::string({ 'a', 0, -1, '\n', '\t' })), { 'a', 0, -1, '\n', '\t' } },
+            { RefId::stringRefId(std::string({ 'a', 0, '\xff', '\n', '\t' })), { 'a', 0, '\xff', '\n', '\t' } },
             { RefId::formIdRefId({ .mIndex = 1, .mContentFile = 0 }), "FormId:0x1" },
             { RefId::formIdRefId({ .mIndex = 0x1f, .mContentFile = 0 }), "FormId:0x1f" },
             { RefId::formIdRefId({ .mIndex = 0x1f, .mContentFile = 2 }), "FormId:0x200001f" },

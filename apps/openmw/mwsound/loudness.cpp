@@ -1,12 +1,28 @@
 #include "loudness.hpp"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 
 namespace MWSound
 {
+    namespace
+    {
+        template <class T>
+        T readSample(const std::deque<char>& queue, std::size_t offset)
+        {
+            std::array<char, sizeof(T)> bytes;
+            auto it = queue.cbegin();
+            std::advance(it, offset);
+            std::copy_n(it, bytes.size(), bytes.begin());
+            return std::bit_cast<T>(bytes);
+        }
+    }
 
     void Sound_Loudness::analyzeLoudness(const std::vector<char>& data)
     {
@@ -29,15 +45,15 @@ namespace MWSound
                 // get sample on a scale from -1 to 1
                 float value = 0;
                 if (mSampleType == SampleType_UInt8)
-                    value = ((char)(mQueue[sample * advance] ^ 0x80)) / 128.f;
+                    value = (static_cast<unsigned char>(mQueue[sample * advance]) - 128) / 128.f;
                 else if (mSampleType == SampleType_Int16)
                 {
-                    value = *reinterpret_cast<const int16_t*>(&mQueue[sample * advance]);
+                    value = readSample<std::int16_t>(mQueue, sample * advance);
                     value /= float(std::numeric_limits<int16_t>::max());
                 }
                 else if (mSampleType == SampleType_Float32)
                 {
-                    value = *reinterpret_cast<const float*>(&mQueue[sample * advance]);
+                    value = readSample<float>(mQueue, sample * advance);
                     value = std::clamp(value, -1.f, 1.f); // Float samples *should* be scaled to [-1,1] already.
                 }
 
