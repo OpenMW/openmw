@@ -2833,6 +2833,7 @@ namespace NifOsg
                             = static_cast<const Nif::NiVertexColorProperty*>(property);
 
                         using VertexMode = Nif::NiVertexColorProperty::VertexMode;
+                        lightmode = vertprop->mLightingMode;
                         switch (vertprop->mVertexMode)
                         {
                             case VertexMode::VertMode_SrcIgnore:
@@ -2847,7 +2848,6 @@ namespace NifOsg
                             }
                             case VertexMode::VertMode_SrcAmbDif:
                             {
-                                lightmode = vertprop->mLightingMode;
                                 using LightMode = Nif::NiVertexColorProperty::LightMode;
                                 switch (lightmode)
                                 {
