@@ -740,8 +740,8 @@ namespace Nif
             {
                 mInterpCount = nif->get<uint8_t>();
                 mSingleIndex = nif->get<uint8_t>();
-                mHighPriority = nif->get<int8_t>();
-                mNextHighPriority = nif->get<int8_t>();
+                mHighPriority = int32_t{ nif->get<int8_t>() };
+                mNextHighPriority = int32_t{ nif->get<int8_t>() };
                 nif->read(mSingleTime);
                 nif->read(mHighWeightsSum);
                 nif->read(mNextHighWeightsSum);
@@ -763,8 +763,8 @@ namespace Nif
             mSingleIndex = nif->get<uint8_t>();
             mSingleInterpolator.read(nif);
             nif->read(mSingleTime);
-            mHighPriority = nif->get<int8_t>();
-            mNextHighPriority = nif->get<int8_t>();
+            mHighPriority = int32_t{ nif->get<int8_t>() };
+            mNextHighPriority = int32_t{ nif->get<int8_t>() };
             return;
         }
 
@@ -800,7 +800,7 @@ namespace Nif
         nif->read(mWeight);
         nif->read(mNormalizedWeight);
         if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 110))
-            mPriority = nif->get<int8_t>();
+            mPriority = nif->get<uint8_t>();
         else
             nif->read(mPriority);
         nif->read(mEaseSpinner);

@@ -174,18 +174,18 @@ namespace MWLua
             return "FileHandle{'" + self.mFileName + "'" + (!self.mFilePtr ? ", closed" : "") + "}";
         };
         fileHandle["seek"] = sol::overload(
-            [](sol::this_state lua, FileHandle& self, std::string_view whence, sol::optional<long> offset) {
+            [](sol::this_state lua, FileHandle& self, std::string_view whence, sol::optional<std::streamoff> offset) {
                 validateFile(self);
 
-                auto off = static_cast<std::streamoff>(offset.value_or(0));
+                auto off = offset.value_or(0);
                 auto dir = getSeekDir(self, whence);
 
                 return seek(lua, self, dir, off);
             },
-            [](sol::this_state lua, FileHandle& self, sol::optional<long> offset) {
+            [](sol::this_state lua, FileHandle& self, sol::optional<std::streamoff> offset) {
                 validateFile(self);
 
-                auto off = static_cast<std::streamoff>(offset.value_or(0));
+                auto off = offset.value_or(0);
 
                 return seek(lua, self, std::ios_base::cur, off);
             });

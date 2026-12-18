@@ -382,7 +382,7 @@ namespace LuaUtil
             return sol::make_object(lua, sol::nil);
         if (binaryData[0] != FORMAT_VERSION)
             throw std::runtime_error("Incorrect version of Lua serialization format: "
-                + std::to_string(static_cast<unsigned>(binaryData[0])));
+                + std::to_string(static_cast<unsigned char>(binaryData[0])));
         binaryData = binaryData.substr(1);
         deserializeImpl(lua, binaryData, customSerializer, readOnly);
         if (!binaryData.empty())

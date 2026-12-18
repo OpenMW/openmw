@@ -225,7 +225,7 @@ void StatelessUtf8Encoder::copyFromArray(unsigned char ch, char*& out) const
     }
 
     const signed char* in = &mTranslationArray[ch * 6];
-    int len = *(in++);
+    const int len{ *(in++) };
     memcpy(out, in, len);
     out += len;
 }
@@ -332,7 +332,7 @@ void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
                       b3 = mTranslationArray[i * 6 + 3];
         if (b1 == ch && b2 == ch2 && (len != 3 || b3 == ch3))
         {
-            *(out++) = (char)i;
+            *(out++) = static_cast<char>(i);
             return;
         }
     }
