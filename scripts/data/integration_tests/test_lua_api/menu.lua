@@ -128,6 +128,19 @@ testing.registerMenuTest('save and load', function()
     testing.expectThat(menu.getAllSaves(), matchers.equalTo({}))
 end)
 
+testing.registerMenuTest('weather pointers remain valid in a new game', function()
+    menu.newGame({ bypass = true })
+    coroutine.yield()
+    local record = core.weather.records[1]
+    local name = record.name
+    local stringRep = tostring(record)
+    coroutine.yield()
+    menu.newGame({ bypass = true })
+    coroutine.yield()
+    testing.expectEqual(record.name, name)
+    testing.expectEqual(tostring(record), stringRep)
+end)
+
 testing.registerMenuTest('load while teleporting', function()
     menu.newGame()
     coroutine.yield()
