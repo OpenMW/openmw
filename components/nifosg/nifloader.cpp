@@ -716,6 +716,8 @@ namespace NifOsg
 
             std::string extraData;
             bool recursiveCollision = false;
+            bool animatedFlag = false;
+            bool behaviorGraph = false;
 
             for (const auto& e : nifNode->getExtraList())
             {
@@ -761,14 +763,21 @@ namespace NifOsg
                         continue;
 
                     auto bsxFlags = static_cast<const Nif::NiIntegerExtraData*>(e.getPtr());
-                    if (mBethVersion > 0 && (bsxFlags->mData & Nif::BSXFlag_Animated))
-                        args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
+                    if (bsxFlags->mData & Nif::BSXFlag_Animated)
+                        animatedFlag = true;
 
-                    // Marker objects
                     if (!Loader::getShowMarkers() && (bsxFlags->mData & Nif::BSXFlag_EditorMarker))
                         args.mHasMarkers = true;
                 }
+                else if (e->mRecordType == Nif::RC_BSBehaviorGraphExtraData)
+                {
+                    if (args.mRootNode == node)
+                        behaviorGraph = true;
+                }
             }
+
+            if (animatedFlag && !behaviorGraph) // TODO: Handle TES5/FO4 behavior graphs
+                args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
 
             const Nif::NiNode* ninode = dynamic_cast<const Nif::NiNode*>(nifNode);
             if (ninode && args.mRootNode == node)
