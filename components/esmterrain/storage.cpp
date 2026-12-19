@@ -1,7 +1,6 @@
 #include "storage.hpp"
 
 #include <algorithm>
-#include <optional>
 #include <stdexcept>
 
 #include <osg/Image>
@@ -411,8 +410,19 @@ namespace ESMTerrain
             auto found = textureIndicesMap.find(texId);
             if (found != textureIndicesMap.end())
                 return blendmaps[found->second]->data();
-            Terrain::LayerInfo info
-                = texId.isZeroOrUnset() ? land->getEsm4DefaultLayerInfo() : getLandTextureLayerInfo(texId);
+
+            Terrain::LayerInfo info;
+            if (texId.isZeroOrUnset())
+                info = land->getEsm4DefaultLayerInfo();
+            else
+            {
+                std::optional<Terrain::LayerInfo> foundInfo = getLandTextureLayerInfo(texId);
+                if (foundInfo.has_value())
+                    info = foundInfo.value();
+                else
+                    info = land->getEsm4DefaultLayerInfo();
+            }
+
             osg::ref_ptr<osg::Image> image(new osg::Image);
             image->allocateImage(blendmapSize, blendmapSize, 1, GL_ALPHA, GL_UNSIGNED_BYTE);
             std::memset(image->data(), 0, image->getTotalDataSize());
@@ -715,7 +725,7 @@ namespace ESMTerrain
         return info;
     }
 
-    Terrain::LayerInfo Storage::getLandTextureLayerInfo(ESM::FormId id)
+    std::optional<Terrain::LayerInfo> Storage::getLandTextureLayerInfo(ESM::FormId id)
     {
         if (const ESM4::LandTexture* ltex = getEsm4LandTexture(id))
         {
@@ -726,12 +736,12 @@ namespace ESMTerrain
             }
             if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture))
                 return getTextureSetLayerInfo(*txst); // FO3, FNV, TES5, FO4
-            else
-                Log(Debug::Warning) << "TextureSet not found: " << ltex->mTexture.toString();
+
+            Log(Debug::Warning) << "TextureSet not found: " << ltex->mTexture.toString();
+            return std::nullopt;
         }
-        else
-            Log(Debug::Warning) << "LandTexture not found: " << id.toString();
-        return getLayerInfo(VFS::Path::NormalizedView());
+        Log(Debug::Warning) << "LandTexture not found: " << id.toString();
+        return std::nullopt;
     }
 
     Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)

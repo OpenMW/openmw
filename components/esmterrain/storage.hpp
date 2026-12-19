@@ -4,6 +4,7 @@
 #include <cassert>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
@@ -182,7 +183,7 @@ namespace ESMTerrain
 
         Terrain::LayerInfo getLayerInfo(VFS::Path::NormalizedView texture);
         Terrain::LayerInfo getTextureSetLayerInfo(const ESM4::TextureSet& txst);
-        Terrain::LayerInfo getLandTextureLayerInfo(ESM::FormId id);
+        std::optional<Terrain::LayerInfo> getLandTextureLayerInfo(ESM::FormId id);
 
         void getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
             std::vector<Terrain::LayerInfo>& layerList, ESM::RefId worldspace);
