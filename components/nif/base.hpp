@@ -25,7 +25,12 @@ namespace Nif
     {
         enum Flags
         {
-            Flag_Active = 0x8
+            Flag_AnimType = 0x1,
+            Flag_Active = 0x8,
+            Flag_PlayBackwards = 0x10,
+            Flag_ManagerControlled = 0x20,
+            Flag_ComputeScaledTime = 0x40,
+            Flag_ForcedUpdate = 0x80,
         };
 
         enum ExtrapolationMode
@@ -46,6 +51,7 @@ namespace Nif
         void post(Reader& nif) override;
 
         bool isActive() const { return mFlags & Flag_Active; }
+        bool isManagerControlled() const { return mFlags & Flag_ManagerControlled; }
         ExtrapolationMode extrapolationMode() const { return static_cast<ExtrapolationMode>(mFlags & Mask); }
     };
 

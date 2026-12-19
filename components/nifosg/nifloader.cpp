@@ -532,7 +532,7 @@ namespace NifOsg
         static void setupController(const Nif::NiTimeController* ctrl, SceneUtil::Controller* toSetup, int animflags)
         {
             bool autoPlay = animflags & Nif::NiNode::AnimFlag_AutoPlay;
-            if (autoPlay)
+            if (autoPlay && !ctrl->isManagerControlled())
                 toSetup->setSource(std::make_shared<SceneUtil::FrameTimeSource>());
 
             toSetup->setFunction(std::make_shared<ControllerFunction>(ctrl));
@@ -761,7 +761,10 @@ namespace NifOsg
                         continue;
 
                     auto bsxFlags = static_cast<const Nif::NiIntegerExtraData*>(e.getPtr());
-                    // Marker objects.
+                    if (mBethVersion > 0 && (bsxFlags->mData & 1)) // Bit 0 = Animated
+                        args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
+
+                    // Marker objects
                     if (!Loader::getShowMarkers() && (bsxFlags->mData & 32))
                         args.mHasMarkers = true;
                 }
