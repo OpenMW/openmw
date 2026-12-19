@@ -74,7 +74,7 @@ namespace
 CSVRender::TerrainTextureMode::TerrainTextureMode(
     WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
     : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-texture"),
-        Mask_Terrain | Mask_Reference, "Terrain texture editing", parent)
+        Mask_Terrain | Mask_Reference, getTooltip(), parent)
     , mBrushSize(1)
     , mBrushShape(CSVWidget::BrushShape_Point)
     , mTextureBrushScenetool(nullptr)
@@ -82,6 +82,17 @@ CSVRender::TerrainTextureMode::TerrainTextureMode(
     , mParentNode(parentNode)
     , mIsEditing(false)
 {
+}
+
+QString CSVRender::TerrainTextureMode::getTooltip()
+{
+    return QString(
+        "Terrain texture editing"
+        "<ul><li>Press {scene-edit-primary} to paint terrain textures</li>"
+        "<li>Press {scene-edit-secondary} to apply the texture beneath the cursor to the brush</li>"
+        "<li>Press {scene-select-primary} and {scene-select-secondary} to select terrain tiles</li>"
+        "<li>Drag records from the Land Textures table to terrain tiles to apply textures to them</li>"
+        "<li>Drag records from the Land Textures table to the brush button to apply texture to the brush</li></ul>");
 }
 
 void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar)

@@ -113,6 +113,8 @@ namespace CSVRender
         void removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates);
 
     private:
+        QString getTooltip();
+
         /// \brief Handle brush mechanics, maths regarding worldspace hit etc.
         void editTerrainTextureGrid(const WorldspaceHitResult& hit);
 
