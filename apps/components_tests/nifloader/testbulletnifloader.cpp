@@ -1183,7 +1183,7 @@ namespace
     {
         mNiTriShape.mParents.push_back(&mNiNode);
         mNiTriShape.mName = "EditorMarker";
-        mNiIntegerExtraData.mData = 34; // BSXFlags "has collision" | "editor marker"
+        mNiIntegerExtraData.mData = Nif::BSXFlag_Havok | Nif::BSXFlag_EditorMarker;
         mNiIntegerExtraData.mRecordType = Nif::RC_BSXFlags;
         mNiNode.mExtraList.push_back(Nif::ExtraPtr(&mNiIntegerExtraData));
         mNiNode.mChildren = Nif::NiAVObjectList{ Nif::NiAVObjectPtr(&mNiTriShape) };

@@ -761,11 +761,11 @@ namespace NifOsg
                         continue;
 
                     auto bsxFlags = static_cast<const Nif::NiIntegerExtraData*>(e.getPtr());
-                    if (mBethVersion > 0 && (bsxFlags->mData & 1)) // Bit 0 = Animated
+                    if (mBethVersion > 0 && (bsxFlags->mData & Nif::BSXFlag_Animated))
                         args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
 
                     // Marker objects
-                    if (!Loader::getShowMarkers() && (bsxFlags->mData & 32))
+                    if (!Loader::getShowMarkers() && (bsxFlags->mData & Nif::BSXFlag_EditorMarker))
                         args.mHasMarkers = true;
                 }
             }
