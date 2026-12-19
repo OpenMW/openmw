@@ -1673,8 +1673,35 @@ namespace NifOsg
                 geometry->setNormalArray(new osg::Vec3Array(static_cast<unsigned>(normals.size()), normals.data()),
                     osg::Array::BIND_PER_VERTEX);
             if (!colors.empty())
-                geometry->setColorArray(new osg::Vec4Array(static_cast<unsigned>(colors.size()), colors.data()),
-                    osg::Array::BIND_PER_VERTEX);
+            {
+                osg::ref_ptr<osg::Vec4Array> colorArray
+                    = new osg::Vec4Array(static_cast<unsigned>(colors.size()), colors.data());
+
+                if (mBethVersion < Nif::NIFFile::BethVersion::BETHVER_SKY)
+                {
+                    // Seems to only apply to FO3/FNV lit shader properties
+                    bool ignoreVertexAlpha = false;
+                    for (const auto& property : nifNode->mProperties)
+                    {
+                        if (property.empty())
+                            continue;
+                        if (property->mRecordType == Nif::RC_BSShaderPPLightingProperty
+                            || property->mRecordType == Nif::RC_TallGrassShaderProperty)
+                        {
+                            ignoreVertexAlpha
+                                = !static_cast<const Nif::BSShaderProperty*>(property.getPtr())->vertexAlpha();
+                            break;
+                        }
+                    }
+
+                    if (ignoreVertexAlpha)
+                    {
+                        for (osg::Vec4f& color : *colorArray)
+                            color.a() = 1.f;
+                    }
+                }
+                geometry->setColorArray(colorArray, osg::Array::BIND_PER_VERTEX);
+            }
 
             const auto& uvlist = niGeometryData->mUVList;
             int textureStage = 0;
