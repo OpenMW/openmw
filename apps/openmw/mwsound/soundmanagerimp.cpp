@@ -1067,8 +1067,7 @@ namespace MWSound
         {
             for (const ESM4::Region::RegionSound& entry : region->mSounds)
             {
-                // TODO: Research how chances are applied here
-                if (entry.mChance > 0.f && isESM4SoundAllowed(entry.mSoundId) && isESM4SoundLooping(entry.mSoundId))
+                if (isESM4SoundAllowed(entry.mSoundId) && isESM4SoundLooping(entry.mSoundId))
                     nextIds.push_back(entry.mSoundId);
             }
         }

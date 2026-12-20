@@ -83,7 +83,7 @@ namespace ESM4
         {
             ESM::FormId mSoundId;
             std::uint32_t mFlags = 0;
-            float mChance = 0.f;
+            float mChance = 0.f; // seems unused for loops
         };
 
         ESM::FormId mId; // from the header
