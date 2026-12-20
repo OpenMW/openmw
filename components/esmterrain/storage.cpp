@@ -462,7 +462,7 @@ namespace ESMTerrain
             for (const auto& layer : ltex.layers)
             {
                 unsigned char* const layerBlendmap = getOrCreateBlendmap(ESM::FormId::fromUint32(layer.texture.formId));
-                if (layerBlendmap == nullptr)
+                if (layerBlendmap == nullptr || layerBlendmap == baseBlendmap)
                     continue;
                 for (const ESM4::Land::VTXT& v : layer.data)
                 {
