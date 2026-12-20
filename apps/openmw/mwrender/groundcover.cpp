@@ -46,6 +46,24 @@ namespace MWRender
                 * osg::Matrix::translate(entry.mPos.asVec3() - chunkPosition);
         }
 
+        osg::Polytope::PlaneList getPlanesCrossingDrawable(
+            osgUtil::CullVisitor& cullVisitor, const osg::Matrix& instanceMatrix)
+        {
+            const osg::Polytope& frustum = cullVisitor.getCurrentCullingSet().getFrustum();
+            osg::Polytope::PlaneList planes;
+            osg::Polytope::ClippingMask selectorMask = 0x1;
+            for (osg::Plane plane : frustum.getPlaneList())
+            {
+                if (frustum.getResultMask() & selectorMask)
+                {
+                    plane.transformProvidingInverse(instanceMatrix);
+                    planes.push_back(plane);
+                }
+                selectorMask <<= 1;
+            }
+            return planes;
+        }
+
         class InstancedComputeNearFarCullCallback : public osg::DrawableCullCallback
         {
         public:
@@ -91,7 +109,6 @@ namespace MWRender
 
                 if (dNear < computedZNear || dFar > computedZFar)
                 {
-                    osg::Polytope frustum;
                     osg::Polytope::ClippingMask resultMask
                         = cullVisitor.getCurrentCullingSet().getFrustum().getResultMask();
                     if (resultMask)
@@ -122,16 +139,8 @@ namespace MWRender
                                 if (instanceDFar < 0 || instanceDNear > dNear)
                                     continue;
 
-                                frustum.setAndTransformProvidingInverse(
-                                    cullVisitor.getProjectionCullingStack().back().getFrustum(), fullMatrix);
-                                osg::Polytope::PlaneList planes;
-                                osg::Polytope::ClippingMask selectorMask = 0x1;
-                                for (const auto& plane : frustum.getPlaneList())
-                                {
-                                    if (resultMask & selectorMask)
-                                        planes.push_back(plane);
-                                    selectorMask <<= 1;
-                                }
+                                const osg::Polytope::PlaneList planes
+                                    = getPlanesCrossingDrawable(cullVisitor, instanceMatrix);
 
                                 value_type newNear
                                     = cullVisitor.computeNearestPointInFrustum(fullMatrix, planes, *drawable);
@@ -162,16 +171,8 @@ namespace MWRender
                                 if (instanceDFar < 0 || instanceDFar < dFar)
                                     continue;
 
-                                frustum.setAndTransformProvidingInverse(
-                                    cullVisitor.getProjectionCullingStack().back().getFrustum(), fullMatrix);
-                                osg::Polytope::PlaneList planes;
-                                osg::Polytope::ClippingMask selectorMask = 0x1;
-                                for (const auto& plane : frustum.getPlaneList())
-                                {
-                                    if (resultMask & selectorMask)
-                                        planes.push_back(plane);
-                                    selectorMask <<= 1;
-                                }
+                                const osg::Polytope::PlaneList planes
+                                    = getPlanesCrossingDrawable(cullVisitor, instanceMatrix);
 
                                 value_type newFar = cullVisitor.computeFurthestPointInFrustum(
                                     instanceMatrix * matrix, planes, *drawable);
