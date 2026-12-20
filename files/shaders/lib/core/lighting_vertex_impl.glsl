@@ -20,7 +20,9 @@ void directionalLighting(vec3 viewDir, vec3 viewNormal, float shininess, out vec
     ambientLight = vec3(0.0);
     specularLight = vec3(0.0);
 
-    calcDirectionalLighting(sun, viewDir, viewNormal, shininess, diffuseLight, ambientLight, specularLight);
+    // Copied member by member: Intel's Gen8 Windows GL driver reads a uniform struct copied whole as zeros.
+    calcDirectionalLighting(DirectionalLight(sun.position, sun.diffuse, sun.ambient, sun.specular), viewDir, viewNormal,
+        shininess, diffuseLight, ambientLight, specularLight);
 }
 
 void pointLighting(vec2 screenCoord, vec3 viewDir, vec3 viewPos, vec3 viewNormal, float shininess, out vec3 diffuseLight, out vec3 ambientLight, out vec3 specularLight)
