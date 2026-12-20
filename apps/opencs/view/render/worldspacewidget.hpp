@@ -17,6 +17,7 @@
 #include "scenewidget.hpp"
 
 class QDragEnterEvent;
+class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
 class QModelIndex;
@@ -273,6 +274,8 @@ namespace CSVRender
         void dropEvent(QDropEvent* event) override;
 
         void dragMoveEvent(QDragMoveEvent* event) override;
+
+        void dragLeaveEvent(QDragLeaveEvent* event) override;
 
         virtual std::string getStartupInstruction() = 0;
 
