@@ -24,7 +24,7 @@ namespace MWSound
         if (mTimePassed < mTimeToNextEnvSound)
             return {};
 
-        const float a = Misc::Rng::rollClosedProbability();
+        const float a = Misc::Rng::rollProbability();
         mTimeToNextEnvSound = mMinTimeBetweenSounds + (mMaxTimeBetweenSounds - mMinTimeBetweenSounds) * a;
         mTimePassed = 0;
 
@@ -51,7 +51,7 @@ namespace MWSound
             if (!soundManager.isESM4SoundAllowed(entry.mSoundId))
                 continue;
             // TODO: Account for weather flags and script conditions
-            if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollClosedProbability() < entry.mChance)
+            if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollProbability() < entry.mChance)
                 return ESM::RefId(entry.mSoundId);
         }
         return {};
