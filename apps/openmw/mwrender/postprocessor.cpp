@@ -293,6 +293,21 @@ namespace MWRender
         mRendering.getSkyManager()->setSunglare(true);
     }
 
+    void PostProcessor::releaseGLObjects(osg::State* state) const
+    {
+        osg::Group::releaseGLObjects(state);
+
+        for (const FBOArray& fbos : mFbos)
+            for (const osg::ref_ptr<osg::FrameBufferObject>& fbo : fbos)
+                osg::releaseGLObjects(fbo, state);
+        for (const TextureArray& textures : mTextures)
+            for (const osg::ref_ptr<osg::Texture>& texture : textures)
+                osg::releaseGLObjects(texture, state);
+
+        osg::releaseGLObjects(mTransparentDepthPostPass, state);
+        osg::releaseGLObjects(mOpaqueColorResolve, state);
+    }
+
     void PostProcessor::traverse(osg::NodeVisitor& nv)
     {
         unsigned frameId = nv.getTraversalNumber() % 2;

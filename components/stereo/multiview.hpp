@@ -128,6 +128,8 @@ namespace Stereo
         void setResolveFbo(osg::FrameBufferObject* resolveFbo);
         void setMsaaFbo(osg::FrameBufferObject* msaaFbo);
 
+        void releaseGLObjects(osg::State* state) const;
+
     private:
         void setupLayers();
 

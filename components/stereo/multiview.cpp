@@ -762,6 +762,16 @@ namespace Stereo
         mMsaaFbo = msaaFbo;
     }
 
+    void MultiviewFramebufferResolve::releaseGLObjects(osg::State* state) const
+    {
+        osg::releaseGLObjects(mResolveFbo, state);
+        osg::releaseGLObjects(mMsaaFbo, state);
+        for (const auto& layer : mResolveLayers)
+            osg::releaseGLObjects(layer, state);
+        for (const auto& layer : mMsaaLayers)
+            osg::releaseGLObjects(layer, state);
+    }
+
     void MultiviewFramebufferResolve::resolveImplementation(osg::State& state)
     {
         if (mDirtyLayers)
