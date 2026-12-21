@@ -253,8 +253,9 @@ namespace MWRender
                 // TES4-specific fallback meshes
                 VFS::Path::Normalized mesh(bodyParts[i].mMesh);
                 if (mesh.empty() && i < std::size(sTES4BodyMeshes))
-                    mesh = sTES4BodyMeshes[i][isFemale];
-                insertPart(mesh);
+                    insertPart(sTES4BodyMeshes[i][isFemale]);
+                else
+                    insertPart(mesh);
             }
         }
 
