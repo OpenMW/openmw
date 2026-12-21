@@ -213,7 +213,7 @@ namespace OMW
         virtual ~Engine();
 
         /// Set data dirs
-        void setDataDirs(const Files::PathContainer& dataDirs);
+        void setDataDirs(Files::PathContainer dataDirs);
 
         /// Add BSA archive
         void addArchive(const std::string& archive);

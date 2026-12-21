@@ -685,9 +685,9 @@ OMW::Engine::~Engine()
 
 // Set data dir
 
-void OMW::Engine::setDataDirs(const Files::PathContainer& dataDirs)
+void OMW::Engine::setDataDirs(Files::PathContainer dataDirs)
 {
-    mDataDirs = dataDirs;
+    mDataDirs = std::move(dataDirs);
 }
 
 // Add BSA archive
