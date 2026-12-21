@@ -1772,6 +1772,10 @@ namespace MWMechanics
 
             mInvisibilityDelayedBreak = (isAttacking || isCasting);
         }
+        else
+        {
+            mInvisibilityDelayedBreak = false;
+        }
 
         if (mUpperBodyState == UpperBodyState::AttackRelease)
         {
