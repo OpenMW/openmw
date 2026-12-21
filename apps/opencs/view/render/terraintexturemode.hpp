@@ -76,6 +76,7 @@ namespace CSVRender
 
         /// \brief Create single command for one-click texture editing
         void primaryEditPressed(const WorldspaceHitResult& hit) override;
+        void secondaryEditPressed(const WorldspaceHitResult& hit) override;
 
         /// \brief Open brush settings window
         void primarySelectPressed(const WorldspaceHitResult&) override;
@@ -112,6 +113,8 @@ namespace CSVRender
         void removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates);
 
     private:
+        QString getTooltip();
+
         /// \brief Handle brush mechanics, maths regarding worldspace hit etc.
         void editTerrainTextureGrid(const WorldspaceHitResult& hit);
 
