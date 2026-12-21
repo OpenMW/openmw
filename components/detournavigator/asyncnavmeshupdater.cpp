@@ -411,6 +411,8 @@ namespace DetourNavigator
             listener->increaseProgress(prevTilesLeft - tilesLeft);
             prevTilesLeft = tilesLeft;
         }
+        if (listener != nullptr)
+            listener->increaseProgress(prevTilesLeft);
     }
 
     void AsyncNavMeshUpdater::waitUntilAllJobsDone()
