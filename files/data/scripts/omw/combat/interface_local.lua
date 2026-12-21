@@ -57,7 +57,7 @@ return {
     interface = {
         --- Interface version
         -- @field [parent=#Combat] #number version
-        version = 5,
+        version = 6,
 
         --- (Local) Add new onHit handler for this actor
         -- If `handler(attack)` returns false, other handlers for
