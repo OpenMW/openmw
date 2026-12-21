@@ -1559,8 +1559,12 @@ namespace MWRender
         mNodeMap.clear();
         mNodeMapCreated = false;
         mActiveControllers.clear();
+        mAnimBlendControllers.clear();
+        mBoneAnimBlendControllers.clear();
         mAccumRoot = nullptr;
         mAccumCtrl = nullptr;
+        // Still holds the callbacks nested after it on the old accumulation root, which it would bring to the new one
+        mResetAccumRootCallback = nullptr;
 
         std::string defaultSkeleton;
         bool inject = false;
