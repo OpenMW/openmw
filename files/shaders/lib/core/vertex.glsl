@@ -28,5 +28,7 @@ vec2 clipToScreen(vec4 pos)
 
 Material getMaterial()
 {
-    return material;
+    // Copied member by member: Intel's Gen8 Windows GL driver reads a uniform struct copied whole as zeros.
+    return Material(material.diffuse, material.ambient, material.specular, material.emission, material.shininess,
+        material.emissiveMult, material.specStrength, material.vertexColorMode);
 }
