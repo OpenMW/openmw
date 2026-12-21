@@ -358,6 +358,13 @@ namespace CSMWorld
             ColumnId_GoldValue = 320,
 
             // Allocated to a separate value range, so we don't get a collision should we ever need
+            // to extend the number of ingredient effects.
+            ColumnId_IngredientEffect1 = 0x60000,
+            ColumnId_IngredientEffect2 = 0x60001,
+            ColumnId_IngredientEffect3 = 0x60002,
+            ColumnId_IngredientEffect4 = 0x60003,
+
+            // Allocated to a separate value range, so we don't get a collision should we ever need
             // to extend the number of use values.
             ColumnId_UseValue1 = 0x10000,
             ColumnId_UseValue2 = 0x10001,

@@ -1,6 +1,7 @@
 #include "refidcollection.hpp"
 
 #include <algorithm>
+#include <array>
 #include <initializer_list>
 #include <map>
 #include <memory>
@@ -105,6 +106,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     inventoryColumns.mValue = addColumn(ColumnId_GoldValue, Display_Integer);
 
     IngredientColumns ingredientColumns(inventoryColumns);
+    const int ingredientEffects = getColumns();
     ingredientColumns.mEffects = addColumn(ColumnId_EffectList, Display_NestedHeader, Flag_Dialogue);
     std::map<UniversalId::Type, NestedRefIdAdapterBase*> ingredientEffectsMap;
     ingredientEffectsMap.insert(
@@ -314,11 +316,13 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_MaxAttack, Display_Integer);
 
     // Nested list
+    const int creatureMisc = getColumns();
     creatureColumns.mMisc = addColumn(ColumnId_CreatureMisc, Display_NestedHeader, Flag_Dialogue | Flag_Dialogue_List);
     std::map<UniversalId::Type, NestedRefIdAdapterBase*> creaMiscMap;
     creaMiscMap.insert(std::make_pair(UniversalId::Type_Creature, new CreatureMiscRefIdAdapter()));
     mNestedAdapters.emplace_back(&mColumns.back(), creaMiscMap);
-    mColumns.back().addColumn<RefIdColumn>(ColumnId_Level, Display_Integer, Flag_Dialogue | Flag_Dialogue_Refresh);
+    mColumns.back().addColumn<RefIdColumn>(
+        ColumnId_Level, Display_Integer, Flag_Table | Flag_Dialogue | Flag_Dialogue_Refresh);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_Health, Display_Integer);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_Mana, Display_Integer);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_Fatigue, Display_Integer);
@@ -368,6 +372,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
 
     // NAME32 enforced in IdCompletionDelegate::createEditor()
     npcColumns.mFaction = addColumn(ColumnId_Faction, Display_Faction);
+    const int npcRank = addLinkedColumn(ColumnId_NpcRank, Display_UnsignedInteger8);
 
     npcColumns.mHair = addColumn(Columns::Columnid_Hair, Display_BodyPart);
 
@@ -405,6 +410,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_UChar, Display_UnsignedInteger8);
 
     // Nested list
+    const int npcMisc = getColumns();
     npcColumns.mMisc = addColumn(ColumnId_NpcMisc, Display_NestedHeader, Flag_Dialogue | Flag_Dialogue_List);
     std::map<UniversalId::Type, NestedRefIdAdapterBase*> miscMap;
     miscMap.insert(std::make_pair(UniversalId::Type_Npc, new NpcMiscRefIdAdapter()));
@@ -485,6 +491,7 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemLevel, Display_Integer);
 
     // Shared levelled list nested list
+    const int levelledListSettings = getColumns();
     creatureLevListColumns.mNestedListLevList
         = addColumn(ColumnId_LevelledList, Display_NestedHeader, Flag_Dialogue | Flag_Dialogue_List);
     itemLevListColumns.mNestedListLevList = &mColumns.back();
@@ -497,6 +504,34 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemTypeEach, Display_Boolean);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemType, Display_Boolean);
     mColumns.back().addColumn<RefIdColumn>(ColumnId_LevelledItemChanceNone, Display_UnsignedInteger8);
+
+    linkColumn(npcRank, UniversalId::Type_Npc, npcMisc, 0, ColumnId_NpcRank);
+
+    const int effect1 = addLinkedColumn(ColumnId_IngredientEffect1, Display_IngredEffectId);
+    linkColumn(effect1, UniversalId::Type_Ingredient, ingredientEffects, 0, ColumnId_EffectId);
+
+    const int effect2 = addLinkedColumn(ColumnId_IngredientEffect2, Display_IngredEffectId);
+    linkColumn(effect2, UniversalId::Type_Ingredient, ingredientEffects, 1, ColumnId_EffectId);
+
+    const int effect3 = addLinkedColumn(ColumnId_IngredientEffect3, Display_IngredEffectId);
+    linkColumn(effect3, UniversalId::Type_Ingredient, ingredientEffects, 2, ColumnId_EffectId);
+
+    const int effect4 = addLinkedColumn(ColumnId_IngredientEffect4, Display_IngredEffectId);
+    linkColumn(effect4, UniversalId::Type_Ingredient, ingredientEffects, 3, ColumnId_EffectId);
+
+    const int level = addLinkedColumn(ColumnId_Level, Display_Integer);
+    linkColumn(level, UniversalId::Type_Creature, creatureMisc, 0, ColumnId_Level);
+    linkColumn(level, UniversalId::Type_Npc, npcMisc, 0, ColumnId_Level);
+
+    const int soul = addLinkedColumn(ColumnId_SoulPoints, Display_Integer);
+    linkColumn(soul, UniversalId::Type_Creature, creatureMisc, 0, ColumnId_SoulPoints);
+
+    const int calculateAllLevels = addLinkedColumn(ColumnId_LevelledItemType, Display_Boolean);
+    linkColumn(
+        calculateAllLevels, UniversalId::Type_CreatureLevelledList, levelledListSettings, 0, ColumnId_LevelledItemType);
+
+    linkColumn(
+        calculateAllLevels, UniversalId::Type_ItemLevelledList, levelledListSettings, 0, ColumnId_LevelledItemType);
 
     // Each adapter also marks the columns it uses with its record type
     std::map<const RefIdColumn*, std::vector<UniversalId::Type>> columnTypes;
@@ -561,6 +596,22 @@ CSMWorld::RefIdCollection::RefIdCollection(const IdCollection<ESM::MagicEffect>&
             column.addRecordType(type);
 }
 
+int CSMWorld::RefIdCollection::addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display)
+{
+    const int index = getColumns();
+    addColumn(id, display, ColumnBase::Flag_Table);
+    return index;
+}
+
+void CSMWorld::RefIdCollection::linkColumn(
+    int column, UniversalId::Type type, int parentColumn, int row, Columns::ColumnId nestedId)
+{
+    const int nestedColumn = findNestedColumnIndex(parentColumn, nestedId);
+    const NestedCell cell{ parentColumn, row, nestedColumn };
+    mLinkedColumns[column].push_back({ type, cell });
+    mColumns.at(column).addRecordType(type);
+}
+
 CSMWorld::RefIdCollection::~RefIdCollection()
 {
     for (auto iter(mAdapters.begin()); iter != mAdapters.end(); ++iter)
@@ -603,8 +654,62 @@ const CSMWorld::ColumnBase& CSMWorld::RefIdCollection::getColumn(int column) con
     return mColumns.at(column);
 }
 
+const CSMWorld::ColumnBase* CSMWorld::RefIdCollection::getCellColumn(int row, int column) const
+{
+    const auto it = mLinkedColumns.find(column);
+    if (it == mLinkedColumns.end())
+        return &getColumn(column);
+
+    const auto cell = findLinkedCell(row, it->second);
+    return cell ? &mColumns.at(cell->mParentColumn).nestedColumn(cell->mColumn) : nullptr;
+}
+
+std::optional<CSMWorld::NestedCollection::NestedCell> CSMWorld::RefIdCollection::findLinkedCell(
+    int row, const std::vector<LinkedSource>& sources) const
+{
+    const auto [localRow, type] = mData.globalToLocalIndex(row);
+    for (const auto& source : sources)
+    {
+        if (source.mType != type)
+            continue;
+
+        const NestedCell& cell = source.mCell;
+        const RefIdColumn& parent = mColumns.at(cell.mParentColumn);
+        if (cell.mRow < getNestedAdapter(parent, type).getNestedRowsCount(&parent, mData, localRow))
+            return cell;
+    }
+    return std::nullopt;
+}
+
+std::optional<CSMWorld::NestedCollection::NestedCell> CSMWorld::RefIdCollection::getLinkedCell(
+    int row, int column) const
+{
+    const auto it = mLinkedColumns.find(column);
+    return it == mLinkedColumns.end() ? std::nullopt : findLinkedCell(row, it->second);
+}
+
+int CSMWorld::RefIdCollection::findLinkedColumn(int row, const NestedCell& cell) const
+{
+    for (const auto& [column, sources] : mLinkedColumns)
+    {
+        for (const auto& source : sources)
+        {
+            if (source.mCell == cell && source.mType == mData.globalToLocalIndex(row).second)
+                return column;
+        }
+    }
+
+    return -1;
+}
+
 QVariant CSMWorld::RefIdCollection::getData(int index, int column) const
 {
+    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end())
+    {
+        const auto cell = findLinkedCell(index, it->second);
+        return cell ? getNestedData(index, cell->mParentColumn, cell->mRow, cell->mColumn) : QVariant();
+    }
+
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(index);
 
     const RefIdAdapter& adaptor = findAdapter(localIndex.second);
@@ -622,6 +727,14 @@ QVariant CSMWorld::RefIdCollection::getNestedData(int row, int column, int subRo
 
 void CSMWorld::RefIdCollection::setData(int index, int column, const QVariant& data)
 {
+    if (const auto it = mLinkedColumns.find(column); it != mLinkedColumns.end())
+    {
+        if (const auto cell = findLinkedCell(index, it->second))
+            setNestedData(index, cell->mParentColumn, data, cell->mRow, cell->mColumn);
+
+        return;
+    }
+
     RefIdData::LocalIndex localIndex = mData.globalToLocalIndex(index);
 
     const RefIdAdapter& adaptor = findAdapter(localIndex.second);

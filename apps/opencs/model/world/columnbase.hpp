@@ -200,6 +200,8 @@ namespace CSMWorld
 
         const ColumnBase& nestedColumn(int subColumn) const;
 
+        int nestedColumnCount() const;
+
         bool hasChildren() const;
     };
 

@@ -52,7 +52,10 @@ QVariant CSMWorld::IdTable::data(const QModelIndex& index, int role) const
         return QVariant();
 
     if (role == ColumnBase::Role_Display)
-        return QVariant(mIdCollection->getColumn(index.column()).mDisplayType);
+    {
+        const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
+        return column ? QVariant(column->mDisplayType) : QVariant();
+    }
 
     if (role == ColumnBase::Role_ColumnId)
         return QVariant(getColumnId(index.column()));
@@ -60,8 +63,12 @@ QVariant CSMWorld::IdTable::data(const QModelIndex& index, int role) const
     if ((role != Qt::DisplayRole && role != Qt::EditRole))
         return QVariant();
 
-    if (role == Qt::EditRole && !mIdCollection->getColumn(index.column()).isEditable())
-        return QVariant();
+    if (role == Qt::EditRole)
+    {
+        const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
+        if (!column || !column->isEditable())
+            return QVariant();
+    }
 
     return mIdCollection->getData(index.row(), index.column());
 }
@@ -99,7 +106,11 @@ QVariant CSMWorld::IdTable::headerData(int section, Qt::Orientation orientation,
 
 bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value, int role)
 {
-    if (mIdCollection->getColumn(index.column()).isEditable() && role == Qt::EditRole)
+    if (!index.isValid() || role != Qt::EditRole)
+        return false;
+
+    const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
+    if (column && column->isEditable())
     {
         mIdCollection->setData(index.row(), index.column(), value);
 
@@ -137,18 +148,22 @@ Qt::ItemFlags CSMWorld::IdTable::flags(const QModelIndex& index) const
     if (!index.isValid())
         return Qt::ItemFlags();
 
-    Qt::ItemFlags flags = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
-
-    if (mIdCollection->getColumn(index.column()).isUserEditable())
-        flags |= Qt::ItemIsEditable;
-
     int blockedColumn = searchColumnIndex(Columns::ColumnId_Blocked);
     if (blockedColumn != -1 && blockedColumn != index.column())
     {
         bool isBlocked = mIdCollection->getData(index.row(), blockedColumn).toInt();
         if (isBlocked)
-            flags = Qt::ItemIsSelectable; // not enabled (to grey out)
+            return Qt::ItemIsSelectable; // not enabled (to grey out)
     }
+
+    Qt::ItemFlags flags = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
+
+    const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
+    if (!column)
+        return flags;
+
+    if (column->isUserEditable())
+        flags |= Qt::ItemIsEditable;
 
     return flags;
 }

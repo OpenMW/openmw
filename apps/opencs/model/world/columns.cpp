@@ -252,6 +252,10 @@ namespace CSMWorld
 
             { ColumnId_EffectList, "Effects" },
             { ColumnId_EffectId, "Effect" },
+            { ColumnId_IngredientEffect1, "Effect 1" },
+            { ColumnId_IngredientEffect2, "Effect 2" },
+            { ColumnId_IngredientEffect3, "Effect 3" },
+            { ColumnId_IngredientEffect4, "Effect 4" },
             { ColumnId_EffectRange, "Range" },
             { ColumnId_EffectArea, "Area" },
 
@@ -545,6 +549,10 @@ namespace
             case CSMWorld::Columns::ColumnId_EffectRange:
                 return sEffectRange;
             case CSMWorld::Columns::ColumnId_EffectId:
+            case CSMWorld::Columns::ColumnId_IngredientEffect1:
+            case CSMWorld::Columns::ColumnId_IngredientEffect2:
+            case CSMWorld::Columns::ColumnId_IngredientEffect3:
+            case CSMWorld::Columns::ColumnId_IngredientEffect4:
                 return sEffectId;
             case CSMWorld::Columns::ColumnId_PartRefType:
                 return sPartRefType;

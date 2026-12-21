@@ -20,7 +20,7 @@ int CSMWorld::NestedCollection::searchNestedColumnIndex(int parentColumn, Column
 {
     // Assumed that the parentColumn is always a valid index
     const NestableColumn* parent = getNestableColumn(parentColumn);
-    int nestedColumnCount = getNestedColumnsCount(0, parentColumn);
+    int nestedColumnCount = parent->nestedColumnCount();
     for (int i = 0; i < nestedColumnCount; ++i)
     {
         if (parent->nestedColumn(i).mColumnId == id)
