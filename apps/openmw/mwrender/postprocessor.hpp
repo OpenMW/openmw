@@ -110,6 +110,8 @@ namespace MWRender
 
         void traverse(osg::NodeVisitor& nv) override;
 
+        void releaseGLObjects(osg::State* state) const override;
+
         osg::ref_ptr<osg::FrameBufferObject> getFbo(FBOIndex index, unsigned int frameId)
         {
             return mFbos[frameId][index];

@@ -32,6 +32,8 @@ namespace MWRender
         void drawImplementation(
             osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
 
+        void releaseGLObjects(osg::State* state) const;
+
         std::array<osg::ref_ptr<osg::FrameBufferObject>, 2> mFbo;
         std::array<osg::ref_ptr<osg::FrameBufferObject>, 2> mMsaaFbo;
         std::array<osg::ref_ptr<osg::FrameBufferObject>, 2> mOpaqueFbo;
