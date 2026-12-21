@@ -46,19 +46,14 @@ namespace MWRender
                 * osg::Matrix::translate(entry.mPos.asVec3() - chunkPosition);
         }
 
-        osg::Polytope::PlaneList getPlanesCrossingDrawable(
-            osgUtil::CullVisitor& cullVisitor, const osg::Matrix& instanceMatrix)
+        osg::Polytope::PlaneList getPlanesCrossingDrawable(const osg::Polytope& drawableFrustum)
         {
-            const osg::Polytope& frustum = cullVisitor.getCurrentCullingSet().getFrustum();
             osg::Polytope::PlaneList planes;
             osg::Polytope::ClippingMask selectorMask = 0x1;
-            for (osg::Plane plane : frustum.getPlaneList())
+            for (const osg::Plane& plane : drawableFrustum.getPlaneList())
             {
-                if (frustum.getResultMask() & selectorMask)
-                {
-                    plane.transformProvidingInverse(instanceMatrix);
+                if (drawableFrustum.getResultMask() & selectorMask)
                     planes.push_back(plane);
-                }
                 selectorMask <<= 1;
             }
             return planes;
@@ -113,6 +108,17 @@ namespace MWRender
                         = cullVisitor.getCurrentCullingSet().getFrustum().getResultMask();
                     if (resultMask)
                     {
+                        const osg::Polytope::PlaneList drawablePlanes
+                            = getPlanesCrossingDrawable(cullVisitor.getCurrentCullingSet().getFrustum());
+                        osg::Polytope::PlaneList instancePlanes;
+                        auto getPlanesCrossingInstance
+                            = [&](const osg::Matrix& instanceMatrix) -> const osg::Polytope::PlaneList& {
+                            instancePlanes = drawablePlanes;
+                            for (osg::Plane& plane : instancePlanes)
+                                plane.transformProvidingInverse(instanceMatrix);
+                            return instancePlanes;
+                        };
+
                         // Other objects are likely cheaper and should let us skip all but a few groundcover instances
                         cullVisitor.computeNearPlane();
                         computedZNear = cullVisitor.getCalculatedNearPlane();
@@ -139,8 +145,7 @@ namespace MWRender
                                 if (instanceDFar < 0 || instanceDNear > dNear)
                                     continue;
 
-                                const osg::Polytope::PlaneList planes
-                                    = getPlanesCrossingDrawable(cullVisitor, instanceMatrix);
+                                const osg::Polytope::PlaneList& planes = getPlanesCrossingInstance(instanceMatrix);
 
                                 value_type newNear
                                     = cullVisitor.computeNearestPointInFrustum(fullMatrix, planes, *drawable);
@@ -171,8 +176,7 @@ namespace MWRender
                                 if (instanceDFar < 0 || instanceDFar < dFar)
                                     continue;
 
-                                const osg::Polytope::PlaneList planes
-                                    = getPlanesCrossingDrawable(cullVisitor, instanceMatrix);
+                                const osg::Polytope::PlaneList& planes = getPlanesCrossingInstance(instanceMatrix);
 
                                 value_type newFar = cullVisitor.computeFurthestPointInFrustum(
                                     instanceMatrix * matrix, planes, *drawable);
