@@ -66,10 +66,10 @@ namespace MWRender
         mStraddlingLeaves.clear();
 
         const osg::Matrixd inverseView = osg::Matrixd::inverse(*getStage()->getInitialViewMatrix());
-        const double waterHeight = mWater->getHeight();
+        mWaterHeight = mWater->getHeight();
         const osg::Vec3d cameraPosition = osg::Vec3d() * inverseView;
 
-        mCameraUnderwater = cameraPosition.z() < waterHeight;
+        mCameraUnderwater = cameraPosition.z() < mWaterHeight;
 
         for (osgUtil::RenderLeaf* leaf : _renderLeafList)
         {
@@ -82,9 +82,9 @@ namespace MWRender
             {
                 const osg::BoundingBox bound = worldBound(leaf, inverseView);
 
-                if (bound.zMax() < waterHeight)
+                if (bound.zMax() < mWaterHeight)
                     mUnderwaterLeaves.push_back(leaf);
-                else if (bound.zMin() > waterHeight)
+                else if (bound.zMin() > mWaterHeight)
                     mAboveWaterLeaves.push_back(leaf);
                 else
                     mStraddlingLeaves.push_back(leaf);
@@ -113,11 +113,10 @@ namespace MWRender
         const RenderLeafList& nearSideLeaves = mCameraUnderwater ? mUnderwaterLeaves : mAboveWaterLeaves;
 
         const osg::Matrixd inverseView = osg::Matrixd::inverse(*getStage()->getInitialViewMatrix());
-        const double waterHeight = mWater->getHeight();
 
         // Does a good job at hiding blending artifacts at the water plane intersection, though it's not perfect
         constexpr double clipOffset = 4.0;
-        const double clipHeight = waterHeight + (mCameraUnderwater ? clipOffset : -clipOffset);
+        const double clipHeight = mWaterHeight + (mCameraUnderwater ? clipOffset : -clipOffset);
 
         const double direction = mCameraUnderwater ? -1.0 : 1.0;
 
