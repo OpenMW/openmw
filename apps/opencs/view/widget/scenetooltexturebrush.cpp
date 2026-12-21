@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <limits>
 #include <memory>
+#include <string>
 
 #include "scenetool.hpp"
 #include "scenetoollistpanel.hpp"
@@ -31,6 +32,7 @@
 #include <apps/opencs/view/widget/brushshapes.hpp>
 #include <apps/opencs/view/widget/pushbutton.hpp>
 
+#include <components/esm3/loadland.hpp>
 #include <components/misc/scalableicon.hpp>
 
 #include "../../model/doc/document.hpp"
@@ -86,7 +88,7 @@ CSVWidget::TextureBrushWindow::TextureBrushWindow(CSMDoc::Document& document, QW
     }
     else if (mBrushTexture.empty())
     {
-        mBrushTextureLabel = "Selected texture: No texture [_land_default.dds]";
+        mBrushTextureLabel = "Selected texture: No texture [" + std::string(ESM::Land::sDefaultTexture) + "]";
         mSelectedBrush = new QLabel(QString::fromStdString(mBrushTextureLabel));
     }
     else
@@ -187,7 +189,7 @@ void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
     }
     else if (brushTexture.empty())
     {
-        mBrushTextureLabel = "Selected texture: No texture [_land_default.dds]";
+        mBrushTextureLabel = "Selected texture: No texture [" + std::string(ESM::Land::sDefaultTexture) + "]";
         mSelectedBrush->setText(QString::fromStdString(mBrushTextureLabel));
     }
     else
@@ -286,7 +288,7 @@ void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brush
     }
     else if (mTextureBrushWindow->mBrushTexture.empty())
     {
-        tooltip += "<p>Selected texture: No texture [_land_default.dds]";
+        tooltip += "<p>Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture) + "]";
     }
     else
     {
@@ -310,7 +312,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
 
     QList<QStringList> rows;
     rows.reserve(mBrushHistory.size() + 1);
-    rows.push_back(QStringList{ "No texture", "_land_default.dds" });
+    rows.push_back(QStringList{ "No texture", QString::fromLatin1(ESM::Land::sDefaultTexture) });
 
     for (const ESM::RefId& brushTexture : mBrushHistory)
     {

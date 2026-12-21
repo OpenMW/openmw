@@ -73,6 +73,9 @@ namespace ESM
             Flag_Textures = 0x4
         };
 
+        // default texture for tiles without an assigned texture
+        static constexpr char sDefaultTexture[] = "_land_default.dds";
+
         // default height to use in case there is no Land record
         static constexpr int DEFAULT_HEIGHT = -2048;
 

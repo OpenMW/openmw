@@ -368,7 +368,7 @@ namespace ESMTerrain
 
     VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id)
     {
-        constexpr VFS::Path::NormalizedView defaultTexture("_land_default.dds");
+        constexpr VFS::Path::NormalizedView defaultTexture(ESM::Land::sDefaultTexture);
         VFS::Path::NormalizedView texture = defaultTexture;
         if (id.first != 0)
         {
