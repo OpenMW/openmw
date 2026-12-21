@@ -1758,18 +1758,20 @@ namespace MWMechanics
         // casting a spell.
         // The invisibility break is delayed to allow the invisibility sound and VFX to play before the actor becomes
         // visible. This is consistent with Morrowind.exe's behavior.
-        const bool hasHitKey = mAnimation->getTextKeyTime(mCurrentWeapon + ": hit") >= 0.f;
-        const bool projectileAttack
-            = mAttackType == "shoot" && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
-        const bool attackEndCanBreakInvisibility
-            = projectileAttack || (hasHitKey && isRandomAttackAnimation(mCurrentWeapon));
-        const bool isAttacking = mReadyToHit
-            && (mUpperBodyState == UpperBodyState::AttackRelease
-                || (mUpperBodyState == UpperBodyState::AttackEnd && (attackEndCanBreakInvisibility)));
-        const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
+        if (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f)
+        {
+            const bool hasHitKey = mAnimation->getTextKeyTime(mCurrentWeapon + ": hit") >= 0.f;
+            const bool projectileAttack = mAttackType == "shoot"
+                && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
+            const bool attackEndCanBreakInvisibility
+                = projectileAttack || (hasHitKey && isRandomAttackAnimation(mCurrentWeapon));
+            const bool isAttacking = mReadyToHit
+                && (mUpperBodyState == UpperBodyState::AttackRelease
+                    || (mUpperBodyState == UpperBodyState::AttackEnd && (attackEndCanBreakInvisibility)));
+            const bool isCasting = mUpperBodyState == UpperBodyState::Casting && mCanCast;
 
-        mInvisibilityDelayedBreak = (isAttacking || isCasting)
-            && (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f);
+            mInvisibilityDelayedBreak = (isAttacking || isCasting);
+        }
 
         if (mUpperBodyState == UpperBodyState::AttackRelease)
         {
