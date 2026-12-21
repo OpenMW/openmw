@@ -197,9 +197,13 @@ void ESM4::Cell::load(ESM4::Reader& reader)
                 }
                 break;
             }
-            case ESM::fourCC("XCMT"):
-                reader.get(mMusicType);
-                break; // Oblivion only?
+            case ESM::fourCC("XCMT"): // TES4
+            {
+                std::uint8_t type;
+                reader.get(type);
+                mMusicType = static_cast<MusicType>(type);
+                break;
+            }
             case ESM::fourCC("LTMP"):
                 reader.getFormId(mLightingTemplate);
                 break;

@@ -90,6 +90,19 @@ void ESM4::Sound::load(ESM4::Reader& reader)
 //{
 // }
 
+bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const
+{
+    const int start = mData.mStartTime;
+    const int stop = mData.mStopTime;
+    const int timeSlot = static_cast<int>(hour * 256.f / 24.f);
+
+    if (start == stop)
+        return true;
+    if (start < stop)
+        return timeSlot >= start && timeSlot <= stop;
+    return timeSlot >= start || timeSlot <= stop;
+}
+
 // void ESM4::Sound::blank()
 //{
 // }

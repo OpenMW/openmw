@@ -41,6 +41,7 @@
 #include <components/esm4/reader.hpp>
 #include <components/misc/constants.hpp>
 
+#include "cellcommon.hpp"
 #include "lighting.hpp"
 
 namespace ESM4
@@ -94,11 +95,9 @@ namespace ESM4
         ESM::FormId mLightingTemplate; // FO3/FNV
         std::uint32_t mLightingTemplateFlags = 0; // FO3/FNV
 
-        ESM::FormId mMusic; // FO3/FNV
         ESM::FormId mAcousticSpace; // FO3/FNV/TES5
-        // TES4: 0 = default, 1 = public, 2 = dungeon
-        // FO3/FNV have more types (not sure how they are used, however)
-        std::uint8_t mMusicType = 0;
+        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
+        MusicType mMusicType = MusicType::MusicType_Default; // TES4/FO3/FNV
 
         CellGroup* mCellGroup = nullptr;
 

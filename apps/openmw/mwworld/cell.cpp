@@ -7,6 +7,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm4/loadaspc.hpp>
 #include <components/esm4/loadcell.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/misc/algorithm.hpp>
 
@@ -52,7 +53,6 @@ namespace MWWorld
         , mGridPos(cell.mX, cell.mY)
         , mDisplayname(cell.mFullName)
         , mNameID(cell.mEditorId)
-        , mRegion(ESM::RefId()) // Unimplemented for now
         , mId(cell.mId)
         , mParent(cell.mParent)
         , mWaterHeight(cell.mWaterHeight)
@@ -75,6 +75,9 @@ namespace MWWorld
         }
         if (!cell.mAcousticSpace.isZeroOrUnset())
             mAcousticSpace = store.get<ESM4::AcousticSpace>().search(cell.mAcousticSpace);
+        for (const ESM::FormId& regionId : cell.mRegions)
+            if (store.get<ESM4::Region>().search(regionId) != nullptr)
+                mRegions.push_back(regionId);
         mDescription = getCellDescription(cell, world);
     }
 
@@ -87,7 +90,6 @@ namespace MWWorld
         , mGridPos(cell.getGridX(), cell.getGridY())
         , mDisplayname(cell.mName)
         , mNameID(cell.mName)
-        , mRegion(cell.mRegion)
         , mId(cell.mId)
         , mParent(ESM::Cell::sDefaultWorldspaceId)
         , mWaterHeight(cell.mWater)
@@ -99,6 +101,8 @@ namespace MWWorld
             .mFogDensity = cell.mAmbi.mFogDensity,
         }
     {
+        if (!cell.mRegion.empty())
+            mRegions.push_back(cell.mRegion);
         if (isExterior())
         {
             mWaterHeight = -1.f;
@@ -106,5 +110,34 @@ namespace MWWorld
         }
         else
             mGridPos = {};
+    }
+
+    ESM::RefId Cell::getRegion(ESM::RegionDataType type) const
+    {
+        if (!isEsm4())
+            return mRegions.empty() ? ESM::RefId() : mRegions.front();
+        if (type == ESM::RegionDataType::None)
+            return ESM::RefId();
+
+        // Search for the active ESM4 region of the given type
+        const Store<ESM4::Region>& store = MWBase::Environment::get().getESMStore()->get<ESM4::Region>();
+        ESM::RefId result;
+        int maxPriority = -1;
+        for (const ESM::RefId& id : mRegions)
+        {
+            const ESM4::Region* region = store.search(id);
+            if (region == nullptr)
+                continue;
+            const ESM4::Region::RegionData* data = region->getData(type);
+            if (data == nullptr)
+                continue;
+            const int priority = (data->mFlag == ESM4::Region::RDAT_Override ? 256 : 0) + data->mPriority;
+            if (priority > maxPriority)
+            {
+                result = id;
+                maxPriority = priority;
+            }
+        }
+        return result;
     }
 }

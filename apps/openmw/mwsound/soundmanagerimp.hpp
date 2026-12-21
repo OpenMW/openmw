@@ -124,8 +124,7 @@ namespace MWSound
         Sound* mCurrentRegionSound;
 
         const ESM4::AcousticSpace* mCurrentAcousticSpace;
-        Sound* mCurrentAmbientSound;
-        ESM::FormId mCurrentAmbientSoundId;
+        std::vector<std::pair<ESM::FormId, Sound*>> mAmbientLoops;
 
         SoundBuffer* insertSound(const std::string& soundId, const ESM::Sound* sound);
 
@@ -153,7 +152,8 @@ namespace MWSound
         void updateRegionSound(float duration);
         void warmCellSounds();
         void enqueueWarmSound(const ESM::RefId& soundId);
-        void updateAmbientSound();
+        ESM::RefId getSoundRegion(const MWWorld::Cell& cell) const;
+        void updateAmbientSounds();
         void updateWaterSound();
         void updateMusic(float duration);
 
@@ -288,6 +288,7 @@ namespace MWSound
         ///< @param duration Time until volume reaches 0.
 
         bool isESM4SoundLooping(const ESM::RefId& soundId) const override;
+        bool isESM4SoundAllowed(const ESM::RefId& soundId) const override;
 
         bool getSoundPlaying(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId) const override;
         ///< Is the given sound currently playing on the given object?

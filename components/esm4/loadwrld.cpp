@@ -69,9 +69,9 @@ void ESM4::World::load(ESM4::Reader& reader)
             case ESM::fourCC("WNAM"):
                 reader.getFormId(mParent);
                 break;
-            case ESM::fourCC("SNAM"):
-                reader.get(mSound);
-                break; // sound, Oblivion only?
+            case ESM::fourCC("SNAM"): // TES4
+                reader.get(mMusicType);
+                break;
             case ESM::fourCC("ICON"):
                 reader.getZString(mMapFile);
                 break;

@@ -34,10 +34,15 @@
 #include "reader.hpp"
 //#include "writer.hpp"
 
+#include <components/debug/debuglog.hpp>
+
 void ESM4::Region::load(ESM4::Reader& reader)
 {
     mId = reader.getFormIdFromHeader();
     mFlags = reader.hdr().record.flags;
+    mGameFormat = reader.gameFormat();
+
+    constexpr std::size_t soundSize = sizeof(ESM::FormId32) + sizeof(std::uint32_t) * 2;
 
     while (reader.getSubRecordHeader())
     {
@@ -57,90 +62,153 @@ void ESM4::Region::load(ESM4::Reader& reader)
                 reader.getZString(mShader);
                 break;
             case ESM::fourCC("RPLI"):
-                reader.get(mEdgeFalloff);
+                reader.get(mAreas.emplace_back().mEdgeFalloff);
                 break;
             case ESM::fourCC("RPLD"):
             {
-                mRPLD.resize(subHdr.dataSize / sizeof(std::uint32_t));
-                for (std::vector<std::uint32_t>::iterator it = mRPLD.begin(); it != mRPLD.end(); ++it)
+                if (subHdr.dataSize % sizeof(RegionPoint) != 0)
                 {
-                    reader.get(*it);
-#if 0
-                    std::string padding;
-                    padding.insert(0, reader.stackSize()*2, ' ');
-                    std::cout << padding  << "RPLD: 0x" << std::hex << *it << std::endl;
-#endif
+                    reader.skipSubRecordData();
+                    break;
                 }
-
+                if (mAreas.empty())
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - area without falloff " << ESM::printName(subHdr.typeId);
+                    mAreas.emplace_back();
+                }
+                std::vector<RegionPoint>& points = mAreas.back().mPoints;
+                points.resize(subHdr.dataSize / sizeof(RegionPoint));
+                for (RegionPoint& point : points)
+                {
+                    reader.get(point.mX);
+                    reader.get(point.mY);
+                }
                 break;
             }
             case ESM::fourCC("RDAT"):
-                reader.get(mData);
+            {
+                RegionData data;
+                reader.get(data);
+                switch (data.mType)
+                {
+                    case ESM::RegionDataType::Objects:
+                        mObjectData = data;
+                        break;
+                    case ESM::RegionDataType::Weather:
+                        mWeatherData = data;
+                        break;
+                    case ESM::RegionDataType::Map:
+                        mMapData = data;
+                        break;
+                    case ESM::RegionDataType::Landscape:
+                        mLandscapeData = data;
+                        break;
+                    case ESM::RegionDataType::Grass:
+                        mGrassData = data;
+                        break;
+                    case ESM::RegionDataType::Sound:
+                        mSoundData = data;
+                        break;
+                    case ESM::RegionDataType::Imposter:
+                        mImposterData = data;
+                        break;
+                    default:
+                        Log(Debug::Warning) << "ESM4::REGN::load - unexpected data type "
+                                            << ESM::printName(static_cast<std::uint32_t>(data.mType));
+                        break;
+                }
                 break;
+            }
             case ESM::fourCC("RDMP"):
             {
-                if (mData.type != RDAT_Map)
-                    throw std::runtime_error("REGN unexpected data type");
+                if (mMapData.mType == ESM::RegionDataType::None)
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - missing map data " << ESM::printName(subHdr.typeId);
+                    reader.skipSubRecordData();
+                    break;
+                }
                 reader.getLocalizedString(mMapName);
                 break;
             }
-            // FO3 only 2: DemoMegatonSound and DC01 (both 0 RDMD)
-            // FNV none
-            case ESM::fourCC("RDMD"): // music type; 0 default, 1 public, 2 dungeon
-            {
-#if 0
-                int dummy;
-                reader.get(dummy);
-                std::cout << "REGN " << mEditorId << " " << dummy << std::endl;
-#else
-                reader.skipSubRecordData();
-#endif
+            case ESM::fourCC("RDMD"):
+                if (mSoundData.mType == ESM::RegionDataType::None)
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
+                    reader.skipSubRecordData();
+                    break;
+                }
+                reader.get(mMusicType);
                 break;
-            }
-            case ESM::fourCC("RDMO"): // not seen in FO3/FNV?
-            {
-                // std::cout << "REGN " << ESM::printName(subHdr.typeId) << " skipping..."
-                // << subHdr.dataSize << std::endl;
-                reader.skipSubRecordData();
+            case ESM::fourCC("RDMO"):
+                if (mSoundData.mType == ESM::RegionDataType::None)
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
+                    reader.skipSubRecordData();
+                    break;
+                }
+                reader.getFormId(mMusic);
                 break;
-            }
-            case ESM::fourCC("RDSD"): // Possibly the same as RDSA
+            case ESM::fourCC("RDSD"): // TES4, FO3, FNV
             {
-                if (mData.type != RDAT_Sound)
-                    throw std::runtime_error(
-                        "ESM4::REGN::load - unexpected data type " + ESM::printName(subHdr.typeId));
+                if (mSoundData.mType == ESM::RegionDataType::None)
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
+                    reader.skipSubRecordData();
+                    break;
+                }
+                if (subHdr.dataSize % soundSize != 0)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
 
-                std::size_t numSounds = subHdr.dataSize / sizeof(RegionSound);
-                mSounds.resize(numSounds);
+                std::size_t numSounds = subHdr.dataSize / soundSize;
+                mSounds.reserve(numSounds);
                 for (std::size_t i = 0; i < numSounds; ++i)
-                    reader.get(mSounds.at(i));
-
+                {
+                    RegionSound& sound = mSounds.emplace_back();
+                    reader.getFormId(sound.mSoundId);
+                    reader.get(sound.mFlags);
+                    std::uint32_t chance = 0;
+                    reader.get(chance);
+                    sound.mChance = chance / 10000000.f; // seems to be treated as 100%
+                }
                 break;
             }
-            case ESM::fourCC("RDGS"): // Only in Oblivion? (ToddTestRegion1) // formId
-            case ESM::fourCC("RDSA"):
-            case ESM::fourCC("RDWT"): // formId
-            case ESM::fourCC("RDOT"): // formId
-            case ESM::fourCC("RDID"): // FNV
-            case ESM::fourCC("RDSB"): // FNV
-            case ESM::fourCC("RDSI"): // FNV
-            case ESM::fourCC("NVMI"): // TES5
-            case ESM::fourCC("ANAM"): // FO4
-            case ESM::fourCC("RLDM"): // FO4
-                // RDAT skipping... following is a map
-                // RDMP skipping... map name
-                //
-                // RDAT skipping... following is weather
-                // RDWT skipping... weather data
-                //
-                // RDAT skipping... following is sound
-                // RDMD skipping... unknown, maybe music data
-                //
-                // RDSD skipping... unknown, maybe sound data
-                //
-                // RDAT skipping... following is grass
-                // RDGS skipping... unknown, maybe grass
+            case ESM::fourCC("RDSA"): // TES5, FO4
+            {
+                if (mSoundData.mType == ESM::RegionDataType::None)
+                {
+                    Log(Debug::Warning) << "ESM4::REGN::load - missing sound data " << ESM::printName(subHdr.typeId);
+                    reader.skipSubRecordData();
+                    break;
+                }
+                if (subHdr.dataSize % soundSize != 0)
+                {
+                    reader.skipSubRecordData();
+                    break;
+                }
 
+                std::size_t numSounds = subHdr.dataSize / soundSize;
+                mSounds.reserve(numSounds);
+                for (std::size_t i = 0; i < numSounds; ++i)
+                {
+                    RegionSound& sound = mSounds.emplace_back();
+                    reader.getFormId(sound.mSoundId);
+                    reader.get(sound.mFlags);
+                    reader.get(sound.mChance);
+                }
+                break;
+            }
+            case ESM::fourCC("RDGS"): // grass data
+            case ESM::fourCC("RDWT"): // weather data
+            case ESM::fourCC("RDOT"): // object data
+            case ESM::fourCC("RDID"): // FNV: imposter formids
+            case ESM::fourCC("RDSB"): // FNV: battle media formid
+            case ESM::fourCC("RDSI"): // FNV: incidental media formid
+            case ESM::fourCC("NVMI"): // TES5 but not in xEdit?
+            case ESM::fourCC("ANAM"): // FO4 occlusion accuracy distance?
+            case ESM::fourCC("RLDM"): // FO4 LOD display distance multiplier
                 reader.skipSubRecordData();
                 break;
             default:
@@ -152,5 +220,37 @@ void ESM4::Region::load(ESM4::Reader& reader)
 // void ESM4::Region::save(ESM4::Writer& writer) const
 //{
 // }
+
+const ESM4::Region::RegionData* ESM4::Region::getData(ESM::RegionDataType type) const
+{
+    const RegionData* data = nullptr;
+    switch (type)
+    {
+        case ESM::RegionDataType::Objects:
+            data = &mObjectData;
+            break;
+        case ESM::RegionDataType::Weather:
+            data = &mWeatherData;
+            break;
+        case ESM::RegionDataType::Map:
+            data = &mMapData;
+            break;
+        case ESM::RegionDataType::Landscape:
+            data = &mLandscapeData;
+            break;
+        case ESM::RegionDataType::Grass:
+            data = &mGrassData;
+            break;
+        case ESM::RegionDataType::Sound:
+            data = &mSoundData;
+            break;
+        case ESM::RegionDataType::Imposter:
+            data = &mImposterData;
+            break;
+        default:
+            return nullptr;
+    }
+    return data->mType == type ? data : nullptr;
+}
 
 void ESM4::Region::blank() {}

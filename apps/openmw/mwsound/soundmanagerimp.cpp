@@ -15,6 +15,7 @@
 #include <components/esm3/loadsndg.hpp>
 #include <components/esm3/loadsoun.hpp>
 #include <components/esm4/loadaspc.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsoun.hpp>
 #include <components/misc/convert.hpp>
@@ -170,8 +171,6 @@ namespace MWSound
         , mLastCell(nullptr)
         , mCurrentRegionSound(nullptr)
         , mCurrentAcousticSpace(nullptr)
-        , mCurrentAmbientSound(nullptr)
-        , mCurrentAmbientSoundId()
     {
         if (!useSound)
         {
@@ -831,6 +830,16 @@ namespace MWSound
         return refDescriptor != nullptr && refDescriptor->mLoopInfo.mLoopType != ESM4::SNDR_LoopType_None;
     }
 
+    bool SoundManager::isESM4SoundAllowed(const ESM::RefId& soundId) const
+    {
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const ESM4::Sound* sound = store.get<ESM4::Sound>().search(soundId);
+        const float hour = MWBase::Environment::get().getWorld()->getTimeStamp().getHour();
+        if (sound != nullptr && !sound->checkAllowedTimeOfDay(hour))
+            return false;
+        return true; // TODO: Handle ESM4 sound reference conditions
+    }
+
     bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId) const
     {
         SoundMap::const_iterator snditer = mActiveSounds.find(ptr.mRef);
@@ -939,6 +948,7 @@ namespace MWSound
             if (const ESM::Region* region = store.get<ESM::Region>().search(cellStore->getCell()->getRegion()))
                 for (const ESM::Region::SoundRef& sound : region->mSoundList)
                     enqueueWarmSound(sound.mSound);
+            // TODO: Handle ESM4 region sounds, variations, and descriptors
 
             cellStore->forEachConst([&](const MWWorld::ConstPtr& ptr) {
                 const ESM::RefId sound = ptr.getClass().getSound(ptr);
@@ -1003,17 +1013,25 @@ namespace MWSound
         const MWWorld::ConstPtr player = world->getPlayerPtr();
         auto cell = player.getCell()->getCell();
 
-        if (!cell->isExterior() && !cell->isQuasiExterior())
+        if (!cell->isEsm4() && !cell->isExterior() && !cell->isQuasiExterior())
             return;
         if (mCurrentRegionSound && mOutput->isSoundPlaying(mCurrentRegionSound))
             return;
 
-        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, cell->getRegion());
+        ESM::RefId next = mRegionSoundSelector.getNextRandom(duration, getSoundRegion(*cell));
         if (!next.empty())
             mCurrentRegionSound = playSound(next, 1.0f, 1.0f);
     }
 
-    void SoundManager::updateAmbientSound()
+    ESM::RefId SoundManager::getSoundRegion(const MWWorld::Cell& cell) const
+    {
+        ESM::RefId regionId = cell.getRegion(ESM::RegionDataType::Sound);
+        if (regionId.empty() && mCurrentAcousticSpace != nullptr && !mCurrentAcousticSpace->mRegion.isZeroOrUnset())
+            regionId = ESM::RefId(mCurrentAcousticSpace->mRegion);
+        return regionId;
+    }
+
+    void SoundManager::updateAmbientSounds()
     {
         MWBase::World* world = MWBase::Environment::get().getWorld();
         const MWWorld::ConstPtr player = world->getPlayerPtr();
@@ -1025,13 +1043,13 @@ namespace MWSound
             space = mCurrentAcousticSpace;
         mCurrentAcousticSpace = space;
 
-        ESM::FormId nextId;
+        std::vector<ESM::FormId> nextIds;
+        const float hour = world->getTimeStamp().getHour();
         if (space != nullptr && !space->mAmbientLoopSounds.empty())
         {
-            nextId = space->mAmbientLoopSounds[0];
+            ESM::FormId nextId = space->mAmbientLoopSounds[0];
             if (!space->mIsInterior && space->mAmbientLoopSounds.size() >= 4)
             {
-                const float hour = world->getTimeStamp().getHour();
                 const std::size_t slot = hour < 5 ? 3
                     : hour < 8                    ? 0
                     : hour < 18                   ? 1
@@ -1040,24 +1058,48 @@ namespace MWSound
                 if (!space->mAmbientLoopSounds[slot].isZeroOrUnset())
                     nextId = space->mAmbientLoopSounds[slot];
             }
+            if (!nextId.isZeroOrUnset())
+                nextIds.push_back(nextId);
         }
 
-        if (nextId == mCurrentAmbientSoundId)
-            return;
-        mCurrentAmbientSoundId = nextId;
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        if (const ESM4::Region* region = store.get<ESM4::Region>().search(getSoundRegion(*cell)))
+        {
+            for (const ESM4::Region::RegionSound& entry : region->mSounds)
+            {
+                if (isESM4SoundAllowed(entry.mSoundId) && isESM4SoundLooping(entry.mSoundId))
+                    nextIds.push_back(entry.mSoundId);
+            }
+        }
 
-        if (mCurrentAmbientSound != nullptr)
-            mCurrentAmbientSound->setFade(sAmbientFadeOutDuration, 0.0f, Play_FadeExponential | Play_StopAtFadeEnd);
+        // Fade out old ambient loops
+        for (auto it = mAmbientLoops.begin(); it != mAmbientLoops.end();)
+        {
+            if (std::find(nextIds.begin(), nextIds.end(), it->first) != nextIds.end())
+            {
+                ++it;
+                continue;
+            }
+            if (it->second != nullptr)
+                it->second->setFade(sAmbientFadeOutDuration, 0.0f, Play_FadeExponential | Play_StopAtFadeEnd);
+            it = mAmbientLoops.erase(it);
+        }
 
-        if (nextId.isZeroOrUnset())
-            mCurrentAmbientSound = nullptr;
-        else
-            mCurrentAmbientSound = playSound(ESM::RefId(nextId), 1.0f, 1.0f, Type::Sfx, PlayMode::Loop, 0.0f);
+        // Fade in new ambient loops
+        for (const ESM::FormId& id : nextIds)
+        {
+            const auto it = std::ranges::find(mAmbientLoops, id, &std::pair<ESM::FormId, Sound*>::first);
+            if (it != mAmbientLoops.end())
+                continue;
 
-        if (mCurrentAmbientSound == nullptr)
-            return;
-        mCurrentAmbientSound->setFade(0.0f, 0.0f);
-        mCurrentAmbientSound->setFade(sAmbientFadeInDuration, 1.0f, Play_FadeExponential);
+            Sound* sound = playSound(ESM::RefId(id), 1.0f, 1.0f, Type::Sfx, PlayMode::Loop, 0.0f);
+            if (sound != nullptr)
+            {
+                sound->setFade(0.0f, 0.0f);
+                sound->setFade(sAmbientFadeInDuration, 1.0f, Play_FadeExponential);
+            }
+            mAmbientLoops.emplace_back(id, sound);
+        }
     }
 
     void SoundManager::updateWaterSound()
@@ -1186,6 +1228,10 @@ namespace MWSound
 
         updateMusic(duration);
 
+        MWBase::StateManager::State state = MWBase::Environment::get().getStateManager()->getState();
+        if (state != MWBase::StateManager::State_NoGame)
+            updateAmbientSounds();
+
         // Check if any sounds are finished playing, and trash them
         SoundMap::iterator snditer = mActiveSounds.begin();
         while (snditer != mActiveSounds.end())
@@ -1215,11 +1261,8 @@ namespace MWSound
                         mUnderwaterSound = nullptr;
                     if (sound == mNearWaterSound)
                         mNearWaterSound = nullptr;
-                    if (sound == mCurrentAmbientSound)
-                    {
-                        mCurrentAmbientSound = nullptr;
-                        mCurrentAmbientSoundId = ESM::FormId();
-                    }
+                    std::erase_if(mAmbientLoops,
+                        [&](const std::pair<ESM::FormId, Sound*>& loop) { return loop.second == sound; });
                     mSoundBuffers.release(*sndidx->second);
                     sndidx = snditer->second.mList.erase(sndidx);
                 }
@@ -1325,8 +1368,6 @@ namespace MWSound
                 streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
         }
 
-        if (state != MWBase::StateManager::State_NoGame)
-            updateAmbientSound();
         updateSounds(duration);
         if (state != MWBase::StateManager::State_NoGame)
         {
@@ -1510,8 +1551,7 @@ namespace MWSound
         mUnderwaterSound = nullptr;
         mNearWaterSound = nullptr;
         mCurrentAcousticSpace = nullptr;
-        mCurrentAmbientSound = nullptr;
-        mCurrentAmbientSoundId = ESM::FormId();
+        mAmbientLoops.clear();
 
         for (SaySoundMap::value_type& snd : mSaySoundsQueue)
             mOutput->finishStream(snd.second.mStream.get());

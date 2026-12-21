@@ -75,6 +75,7 @@
 #include <components/esm4/loadotft.hpp>
 #include <components/esm4/loadrace.hpp>
 #include <components/esm4/loadrefr.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadscol.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsopm.hpp>

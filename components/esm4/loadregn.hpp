@@ -36,6 +36,9 @@
 
 #include <components/esm/defs.hpp>
 #include <components/esm/formid.hpp>
+#include <components/esm/gameformat.hpp>
+
+#include "cellcommon.hpp"
 
 namespace ESM4
 {
@@ -44,53 +47,78 @@ namespace ESM4
 
     struct Region
     {
-        enum RegionDataType
+        enum RegionDataOverride : std::uint8_t
         {
-            RDAT_None = 0x00,
-            RDAT_Objects = 0x02,
-            RDAT_Weather = 0x03,
-            RDAT_Map = 0x04,
-            RDAT_Landscape = 0x05,
-            RDAT_Grass = 0x06,
-            RDAT_Sound = 0x07,
-            RDAT_Imposter = 0x08
+            RDAT_NoOverride = 0x00,
+            RDAT_Override = 0x01
         };
 
-#pragma pack(push, 1)
+        enum RegionSoundFlags
+        {
+            RDSD_Pleasant = 0x01,
+            RDSD_Cloudy = 0x02,
+            RDSD_Rainy = 0x04,
+            RDSD_Snowy = 0x08
+        };
+
         struct RegionData
         {
-            std::uint32_t type;
-            std::uint8_t flag;
-            std::uint8_t priority;
-            std::uint16_t unknown;
+            ESM::RegionDataType mType = ESM::RegionDataType::None;
+            RegionDataOverride mFlag = RDAT_NoOverride;
+            std::uint8_t mPriority = 0;
+            std::uint16_t mUnknown = 0;
+        };
+
+        struct RegionPoint
+        {
+            float mX;
+            float mY;
+        };
+
+        // FIXME: Purpose still unclear. Map names use the areas, but not sounds?
+        struct RegionArea
+        {
+            std::uint32_t mEdgeFalloff = 0;
+            std::vector<RegionPoint> mPoints;
         };
 
         struct RegionSound
         {
-            ESM::FormId32 sound;
-            std::uint32_t flags; // 0 pleasant, 1 cloudy, 2 rainy, 3 snowy
-            std::uint32_t chance;
+            ESM::FormId mSoundId;
+            std::uint32_t mFlags = 0;
+            float mChance = 0.f; // seems unused for loops
         };
-#pragma pack(pop)
 
         ESM::FormId mId; // from the header
         std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        ESM::GameFormat mGameFormat = ESM::GameFormat::Unknown; // assumed per-file from context clues
 
         std::string mEditorId;
-        std::uint32_t mColour; // RGBA
+        std::uint32_t mColour = 0; // RGBA
         ESM::FormId mWorldId; // worldspace formid
 
         std::string mShader; //?? ICON
         std::string mMapName;
 
-        std::uint32_t mEdgeFalloff;
-        std::vector<std::uint32_t> mRPLD; // unknown, point data?
+        std::vector<RegionArea> mAreas;
 
-        RegionData mData;
+        RegionData mObjectData;
+        RegionData mWeatherData;
+        RegionData mMapData;
+        RegionData mLandscapeData;
+        RegionData mGrassData;
+        RegionData mImposterData;
+
+        RegionData mSoundData;
         std::vector<RegionSound> mSounds;
+
+        ESM::FormId mMusic; // FO3/FNV/TES5/FO4
+        MusicType mMusicType = MusicType::MusicType_Default; // TES4/FO3/FNV
 
         void load(ESM4::Reader& reader);
         // void save(ESM4::Writer& writer) const;
+
+        const RegionData* getData(ESM::RegionDataType type) const;
 
         void blank();
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_REGN4;
