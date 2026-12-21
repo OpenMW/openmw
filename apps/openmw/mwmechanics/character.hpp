@@ -178,6 +178,7 @@ namespace MWMechanics
         MWWorld::Ptr mAttackVictim;
         osg::Vec3f mAttackHitPos;
         bool mAttackSuccess{ false };
+        bool mAttackHitOnStartKey{ false };
         bool mInvisibilityDelayedBreak{ false };
 
         bool mSkipAnim{ false };

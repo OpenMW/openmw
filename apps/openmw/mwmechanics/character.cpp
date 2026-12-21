@@ -1130,6 +1130,8 @@ namespace MWMechanics
             }
             if (!hasHitKey)
             {
+                mAttackHitOnStartKey = true;
+
                 // State update doesn't expect the start key to be the hit key,
                 // so we have to do this early.
                 prepareHit();
@@ -1510,6 +1512,7 @@ namespace MWMechanics
             {
                 mAttackStrength = -1.f;
                 mReadyToHit = false;
+                mAttackHitOnStartKey = false;
 
                 // Randomize attacks for non-bipedal creatures
                 if (!cls.isBipedal(mPtr)
@@ -1760,11 +1763,10 @@ namespace MWMechanics
         // visible. This is consistent with Morrowind.exe's behavior.
         if (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude() > 0.f)
         {
-            const bool hasHitKey = mAnimation->getTextKeyTime(mCurrentWeapon + ": hit") >= 0.f;
             const bool projectileAttack = mAttackType == "shoot"
                 && (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown);
             const bool attackEndCanBreakInvisibility
-                = projectileAttack || (hasHitKey && isRandomAttackAnimation(mCurrentWeapon));
+                = projectileAttack || (!mAttackHitOnStartKey && isRandomAttackAnimation(mCurrentWeapon));
             const bool isAttacking = mReadyToHit
                 && (mUpperBodyState == UpperBodyState::AttackRelease
                     || (mUpperBodyState == UpperBodyState::AttackEnd && (attackEndCanBreakInvisibility)));
