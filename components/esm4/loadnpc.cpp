@@ -29,12 +29,25 @@
 */
 #include "loadnpc.hpp"
 
+#include <cmath>
 #include <cstring>
 #include <stdexcept>
 #include <string> // getline
 
 #include "reader.hpp"
 //#include "writer.hpp"
+
+namespace
+{
+    float getFloatOrDefault(ESM4::Reader& reader, float defaultValue)
+    {
+        float value;
+        reader.get(value);
+        if (!std::isfinite(value))
+            value = defaultValue;
+        return value;
+    }
+}
 
 void ESM4::Npc::load(ESM4::Reader& reader)
 {
@@ -249,15 +262,15 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 break; // AI package list
             case ESM::fourCC("NAM4"):
                 if (mGameFormat == ESM::GameFormat::FO4)
-                    reader.get(mHeightMax);
+                    mHeightMax = getFloatOrDefault(reader, 0.f);
                 else
                     reader.skipSubRecordData(); // FIXME: FO3, FONV impact material
                 break;
             case ESM::fourCC("NAM6"):
-                reader.get(mHeight);
+                mHeight = getFloatOrDefault(reader, 0.f);
                 break;
             case ESM::fourCC("NAM7"):
-                reader.get(mWeight);
+                mWeight = getFloatOrDefault(reader, 0.f);
                 break;
             case ESM::fourCC("NAM9"): // TES5 face morphs
             {
@@ -453,6 +466,52 @@ void ESM4::Npc::load(ESM4::Reader& reader)
 // void ESM4::Npc::save(ESM4::Writer& writer) const
 //{
 // }
+
+std::uint16_t ESM4::Npc::getTemplateFlags() const
+{
+    switch (mGameFormat)
+    {
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            return mBaseConfig.fo3.templateFlags;
+        case ESM::GameFormat::TES5:
+            return mBaseConfig.tes5.templateFlags;
+        case ESM::GameFormat::FO4:
+            return mBaseConfig.fo4.templateFlags;
+        default:
+            return 0;
+    }
+}
+
+std::uint16_t ESM4::Npc::getFaceTemplateFlag() const
+{
+    switch (mGameFormat)
+    {
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            return Template_UseModel;
+        default:
+            return Template_UseTraits;
+    }
+}
+
+bool ESM4::Npc::isFemale() const
+{
+    switch (mGameFormat)
+    {
+        case ESM::GameFormat::TES4:
+            return mBaseConfig.tes4.flags & TES4_Female;
+        case ESM::GameFormat::FO3:
+        case ESM::GameFormat::FNV:
+            return mBaseConfig.fo3.flags & FO3_Female;
+        case ESM::GameFormat::TES5:
+            return mBaseConfig.tes5.flags & TES5_Female;
+        case ESM::GameFormat::FO4:
+            return mBaseConfig.fo4.flags & TES5_Female; // FO4 flags are the same as TES5
+        default:
+            return false;
+    }
+}
 
 // void ESM4::Npc::blank()
 //{
