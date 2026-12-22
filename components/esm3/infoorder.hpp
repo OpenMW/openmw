@@ -86,7 +86,8 @@ namespace ESM
 
         void extractOrderedInfo(std::list<T>& info)
         {
-            info = mOrderedInfo;
+            info = std::move(mOrderedInfo);
+            mOrderedInfo.clear();
             mInfoPositions.clear();
         }
 

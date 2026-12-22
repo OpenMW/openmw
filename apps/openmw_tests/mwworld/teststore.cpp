@@ -885,6 +885,20 @@ namespace
         EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info2")));
     }
 
+    TEST(MWWorldStoreTest, setUpShouldNotKeepSecondCopyOfDialogueInfos)
+    {
+        const DialogueData data = generateDialogueWithInfos(3);
+
+        MWWorld::ESMStore esmStore;
+        loadEsmStore(0, saveDialogueWithInfos(data.mDialogue, data.mInfos), esmStore);
+        esmStore.setUp();
+
+        const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
+        ASSERT_NE(dialogue, nullptr);
+        EXPECT_THAT(dialogue->mInfo, ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2")));
+        EXPECT_THAT(dialogue->mInfoOrder.getOrderedInfo(), IsEmpty());
+    }
+
     void saveCell(ESM::ESMWriter& writer, const ESM::Cell& cell, std::span<const ESM::CellRef> refs)
     {
         writer.startRecord(ESM::REC_CELL);
