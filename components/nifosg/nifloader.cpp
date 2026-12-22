@@ -302,6 +302,11 @@ namespace NifOsg
             , mBethVersion(bethver)
         {
         }
+
+        // Oblivion doesn't use a material's ambient and diffuse colors, some of its own weapons have them black.
+        // Fallout 3 dropped them from the format.
+        bool ignoresAmbientAndDiffuse() const { return mUserVersion != 0 || mBethVersion != 0; }
+
         VFS::Path::Normalized mFilename;
         unsigned int mVersion, mUserVersion, mBethVersion;
         Resource::BgsmFileManager* mMaterialManager{ nullptr };
@@ -1107,7 +1112,8 @@ namespace NifOsg
                     if (mVersion <= Nif::NIFFile::VER_MW
                         && matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Specular)
                         continue;
-                    if (lightmode == Nif::NiVertexColorProperty::LightMode::LightMode_Emissive
+                    if ((lightmode == Nif::NiVertexColorProperty::LightMode::LightMode_Emissive
+                            || ignoresAmbientAndDiffuse())
                         && (matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Ambient
                             || matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Diffuse))
                         continue;
@@ -2817,8 +2823,10 @@ namespace NifOsg
                     {
                         matprop = static_cast<const Nif::NiMaterialProperty*>(property);
 
-                        mat->setDiffuse(osg::Vec4f(matprop->mDiffuse, matprop->mAlpha));
-                        mat->setAmbient(osg::Vec4f(matprop->mAmbient, 1.f));
+                        const osg::Vec3f white(1.f, 1.f, 1.f);
+                        const bool ignoreColors = ignoresAmbientAndDiffuse();
+                        mat->setDiffuse(osg::Vec4f(ignoreColors ? white : matprop->mDiffuse, matprop->mAlpha));
+                        mat->setAmbient(osg::Vec4f(ignoreColors ? white : matprop->mAmbient, 1.f));
                         mat->setEmission(osg::Vec4f(matprop->mEmissive, 1.f));
                         mat->setEmissiveMultiplier(matprop->mEmissiveMult);
 

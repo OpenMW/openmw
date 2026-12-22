@@ -8,6 +8,7 @@
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/imagemanager.hpp>
+#include <components/sceneutil/material.hpp>
 #include <components/sceneutil/serialize.hpp>
 #include <components/sceneutil/visitor.hpp>
 #include <components/vfs/manager.hpp>
@@ -380,5 +381,59 @@ osg::Group {
             EXPECT_FLOAT_EQ(old.getCurrentAlpha(), 0.25f);
             EXPECT_FLOAT_EQ(old.getCurrentSize(), 4.f);
         }
+    }
+
+    struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
+    {
+        osg::ref_ptr<const SceneUtil::Material> loadMaterial(std::uint32_t userVersion, std::uint32_t bethVersion)
+        {
+            Nif::NiMaterialProperty material;
+            material.mRecordType = Nif::RC_NiMaterialProperty;
+            material.mController = nullptr;
+            material.mAmbient = osg::Vec3f(0.f, 0.f, 0.f);
+            material.mDiffuse = osg::Vec3f(0.f, 0.f, 0.f);
+            material.mAlpha = 0.5f;
+
+            Nif::NiTriShapeData data;
+            data.mRecordType = Nif::RC_NiTriShapeData;
+            data.mVertices = { osg::Vec3f(0, 0, 0), osg::Vec3f(1, 0, 0), osg::Vec3f(0, 1, 0) };
+            data.mNumTriangles = 1;
+            data.mTriangles = { 0, 1, 2 };
+
+            Nif::NiTriShape shape;
+            init(shape);
+            shape.mShaderProperty = Nif::BSShaderPropertyPtr(nullptr);
+            shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
+            shape.mData = Nif::NiGeometryDataPtr(&data);
+            shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&material));
+
+            Nif::NIFFile file(testNif);
+            file.mVersion = Nif::NIFFile::VER_OB;
+            file.mUserVersion = userVersion;
+            file.mBethVersion = bethVersion;
+            file.mRoots.push_back(&shape);
+            auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+
+            const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
+            if (stateSet == nullptr)
+                return nullptr;
+            return static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
+        }
+    };
+
+    TEST_F(NifOsgLoaderMaterialTest, shouldIgnoreAmbientAndDiffuseOfOblivionFile)
+    {
+        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial(11, 11);
+        ASSERT_NE(material, nullptr);
+        EXPECT_EQ(material->getAmbient(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(1.f, 1.f, 1.f, 0.5f));
+    }
+
+    TEST_F(NifOsgLoaderMaterialTest, shouldUseAmbientAndDiffuseOfPlainGamebryoFile)
+    {
+        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial(0, 0);
+        ASSERT_NE(material, nullptr);
+        EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
     }
 }
