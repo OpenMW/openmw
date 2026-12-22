@@ -224,6 +224,8 @@ Coverity:
   image: ubuntu:24.04
   stage: build
   interruptible: false
+  allow_failure:
+    exit_codes: 113
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
   cache:
@@ -239,8 +241,18 @@ Coverity:
     CMAKE_CXX_FLAGS_DEBUG: -O0
   before_script:
     - CI/install_debian_deps.sh coverity openmw-deps openmw-deps-dynamic
+    - |
+      UPLOAD_CHECK="$(curl -sS --retry 3 --max-time 30 https://scan.coverity.com/api/upload_permitted \
+        --form-string token="$COVERITY_SCAN_TOKEN" --form-string project="$COVERITY_SCAN_PROJECT_NAME" \
+        -w ' (HTTP status %{http_code})' || true)"
+      echo "Upload check: $UPLOAD_CHECK"
+      case "$UPLOAD_CHECK" in
+        *upload_permitted*true*) ;;
+        *next_upload_permitted_at*|*upload_permitted*false*) echo "Upload not permitted, skipping"; exit 0 ;;
+        *) echo "Upload check failed"; exit 113 ;; # warning
+      esac
     - curl -o /tmp/cov-analysis-linux64.tgz https://scan.coverity.com/download/linux64
-      --form project=$COVERITY_SCAN_PROJECT_NAME --form token=$COVERITY_SCAN_TOKEN
+      --form-string project="$COVERITY_SCAN_PROJECT_NAME" --form-string token="$COVERITY_SCAN_TOKEN"
     - tar xfz /tmp/cov-analysis-linux64.tgz
   script:
     - export CCACHE_BASEDIR="$(pwd)"
@@ -255,7 +267,7 @@ Coverity:
     - tar cfz cov-int.tar.gz cov-int
     - echo "OPENMW_JOB_ID=$CI_JOB_ID" >> build.env
   artifacts:
-    expire_in: 1 day
+    expire_in: 1 week
     paths:
       - /builds/OpenMW/openmw/cov-int/build-log.txt
       - /builds/OpenMW/openmw/cov-int.tar.gz
@@ -266,17 +278,26 @@ Coverity_Upload:
   image: ubuntu:24.04
   stage: build
   interruptible: false
+  allow_failure:
+    exit_codes: 113
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
   before_script:
+    - if [ -z "$OPENMW_JOB_ID" ]; then echo "No build to upload"; exit 0; fi
     - CI/install_debian_deps.sh coverity_upload
   script:
     - echo "$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$OPENMW_JOB_ID/artifacts/cov-int.tar.gz"
-    - curl https://scan.coverity.com/builds?project=$COVERITY_SCAN_PROJECT_NAME
-      --form token=$COVERITY_SCAN_TOKEN --form email=$GITLAB_USER_EMAIL
-      --form version="$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA"
-      --form description="$CI_COMMIT_SHORT_SHA / $CI_COMMIT_TITLE / $CI_COMMIT_REF_NAME:$CI_PIPELINE_ID"
-      --form url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$OPENMW_JOB_ID/artifacts/cov-int.tar.gz"
+    - |
+      UPLOAD_RESPONSE="$(curl https://scan.coverity.com/builds?project=$COVERITY_SCAN_PROJECT_NAME \
+        --form-string token="$COVERITY_SCAN_TOKEN" --form-string email="$GITLAB_USER_EMAIL" \
+        --form-string version="$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA" \
+        --form-string description="$CI_COMMIT_SHORT_SHA / $CI_COMMIT_TITLE / $CI_COMMIT_REF_NAME:$CI_PIPELINE_ID" \
+        --form-string url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$OPENMW_JOB_ID/artifacts/cov-int.tar.gz")"
+      echo "Upload response: $UPLOAD_RESPONSE"
+      case "$UPLOAD_RESPONSE" in
+        *"Build successfully submitted"*) ;;
+        *) echo "Build not accepted"; exit 113 ;; # warning
+      esac
   needs:
     - Coverity
 
