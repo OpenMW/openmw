@@ -1,6 +1,35 @@
 0.53.0
 ------
 
+    Bug #1919: OpenMW-CS: Table features can bleed to adjacent tables
+    Bug #2570: OpenMW-CS: subview width can not be extended when horizontal scrollbar is active
+    Bug #4120: Editor: Search function does not consider scripts in info records
+    Bug #4238: Search function does not consider GMSTs
+    Bug #4534: OpenCS : Text Cursor moves to the bottom of the script when using undo (ctrl-z).
+    Bug #4973: Hitting NPCs with Soul Trap doesn't display a message
+    Bug #7024: Copyright data in CS shows current year
+    Bug #8143: Potion-crafting dropdown mouse scroll jumping to first item instead of next item
+    Bug #8254: Bad save files when disk space low - fsync needed
+    Bug #8634: Editor: Selection markers are affected by lighting preview mode
+    Bug #8708: Lua spells:remove(...) and spells:clear() don't persist on npcs
+    Bug #8784: OpenMW-CS: Meshes with the Distortion effect are not rendered correctly
+    Bug #9224: Lua: world.getObjectByFormId cannot find loaded ESM4 references that were disabled at load time
+    Bug #9435: Soul Trap stays on targets it can't trap
+    Bug #9439: Disabled NPCs can play voicelines
+    Bug #9449: Days in jail don't count for quests that make you wait
+    Bug #9488: Menu flickers when saving
+    Bug #9489: Screen judders during loading bar at high framerates
+    Bug #9510: Missing terrain textures in FO4
+    Bug #9551: Ignore and Emissive vertex modes aren't getting correct lighting modes
+    Feature #1915: OpenMW-CS: Add default debug profiles
+    Feature #2936: OpenMW-CS: support nested columns in the Objects table view
+    Feature #2975: OpenMW-CS: Allow assignment of multiple subrecords
+    Feature #3869: OpenMW-CS: Scene as drop target for textures
+    Feature #4439: Editor: Pick Terrain Texture
+    Feature #7991: 24 hour clock
+    Feature #9482: Only list .omwsave files in the saves list
+    Task #4440: Editor: Merge & Unify right-click lists on toolbar buttons
+    Task #9505: Extend the lifetime of the pre-VFS loadscreen to cover maximum pre-UI initialization
 
 0.52.0
 ------
