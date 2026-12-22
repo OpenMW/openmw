@@ -1,5 +1,6 @@
 #include "scenetooltexturebrush.hpp"
 
+#include <QAbstractItemModel>
 #include <QButtonGroup>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -19,7 +20,6 @@
 #include <algorithm>
 #include <limits>
 #include <memory>
-#include <string>
 
 #include "scenetool.hpp"
 #include "scenetoollistpanel.hpp"
@@ -75,27 +75,7 @@ CSVWidget::TextureBrushWindow::TextureBrushWindow(CSMDoc::Document& document, QW
     : QFrame(parent, Qt::Popup)
     , mDocument(document)
 {
-    CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
-
-    int landTextureFilename = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
-    const int index = landtexturesCollection.searchId(mBrushTexture);
-
-    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
-    {
-        const auto textureName = landtexturesCollection.getData(index, landTextureFilename).value<QString>();
-        mBrushTextureLabel = "Selected texture: " + mBrushTexture.getRefIdString() + " ";
-        mSelectedBrush = new QLabel(QString::fromStdString(mBrushTextureLabel) + "[" + textureName + "]");
-    }
-    else if (mBrushTexture.empty())
-    {
-        mBrushTextureLabel = "Selected texture: No texture [" + std::string(ESM::Land::sDefaultTexture) + "]";
-        mSelectedBrush = new QLabel(QString::fromStdString(mBrushTextureLabel));
-    }
-    else
-    {
-        mBrushTextureLabel = "Invalid texture";
-        mSelectedBrush = new QLabel(QString::fromStdString(mBrushTextureLabel));
-    }
+    mSelectedBrush = new QLabel(getBrushTextureLabel());
 
     mSelectedBrush->setTextFormat(Qt::PlainText);
 
@@ -168,7 +148,6 @@ void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
     QUndoStack& undoStack = mDocument.getUndoStack();
 
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
-    int landTextureFilename = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
 
     const int row = landtexturesCollection.searchId(brushTexture);
 
@@ -182,23 +161,10 @@ void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture)
             CSMWorld::CommandMacro macro(undoStack);
             macro.push(new CSMWorld::TouchCommand(ltexTable, brushTexture.getRefIdString()));
         }
-
-        const auto textureName = landtexturesCollection.getData(row, landTextureFilename).value<QString>();
-        mBrushTextureLabel = "Selected texture: " + brushTexture.getRefIdString() + " ";
-        mSelectedBrush->setText(QString::fromStdString(mBrushTextureLabel) + "[" + textureName + "]");
-    }
-    else if (brushTexture.empty())
-    {
-        mBrushTextureLabel = "Selected texture: No texture [" + std::string(ESM::Land::sDefaultTexture) + "]";
-        mSelectedBrush->setText(QString::fromStdString(mBrushTextureLabel));
-    }
-    else
-    {
-        mBrushTextureLabel = "Invalid texture";
-        mSelectedBrush->setText(QString::fromStdString(mBrushTextureLabel));
     }
 
     mBrushTexture = brushTexture;
+    mSelectedBrush->setText(getBrushTextureLabel());
 
     emit passTextureId(mBrushTexture);
     emit passBrushShape(mBrushShape); // updates the icon tooltip
@@ -223,7 +189,29 @@ void CSVWidget::TextureBrushWindow::setBrushShape()
     emit passBrushShape(mBrushShape);
 }
 
-void CSVWidget::SceneToolTextureBrush::adjustToolTips() {}
+QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const
+{
+    CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
+    const int landTextureFilename = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
+    const int index = landtexturesCollection.searchId(mBrushTexture);
+
+    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
+    {
+        const auto textureName = landtexturesCollection.getData(index, landTextureFilename).value<QString>();
+        return "Selected texture: " + QString::fromStdString(mBrushTexture.getRefIdString()) + " [" + textureName + "]";
+    }
+
+    if (mBrushTexture.empty())
+        return "Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture) + "]";
+
+    return "Invalid texture";
+}
+
+void CSVWidget::SceneToolTextureBrush::adjustToolTips()
+{
+    mTextureBrushWindow->mSelectedBrush->setText(mTextureBrushWindow->getBrushTextureLabel());
+    setButtonIcon(mTextureBrushWindow->mBrushShape);
+}
 
 CSVWidget::SceneToolTextureBrush::SceneToolTextureBrush(
     SceneToolbar* parent, const QString& toolTip, CSMDoc::Document& document)
@@ -239,6 +227,11 @@ CSVWidget::SceneToolTextureBrush::SceneToolTextureBrush(
 
     connect(mPanel, &SceneToolListPanel::selectRequest, this, &SceneToolTextureBrush::selectRow);
     connect(mPanel, &SceneToolListPanel::removeRequest, this, &SceneToolTextureBrush::removeRow);
+
+    QAbstractItemModel* landTextures = mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures);
+    connect(landTextures, &QAbstractItemModel::dataChanged, this, &SceneToolTextureBrush::adjustToolTips);
+    connect(landTextures, &QAbstractItemModel::rowsRemoved, this, &SceneToolTextureBrush::adjustToolTips);
+    connect(landTextures, &QAbstractItemModel::rowsInserted, this, &SceneToolTextureBrush::adjustToolTips);
 }
 
 void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brushShape)
@@ -274,26 +267,7 @@ void CSVWidget::SceneToolTextureBrush::setButtonIcon(CSVWidget::BrushShape brush
 
     tooltip += "<p>(right click to access of previously used brush settings)";
 
-    CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
-
-    int landTextureFilename = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
-    const int index = landtexturesCollection.searchId(mTextureBrushWindow->mBrushTexture);
-
-    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
-    {
-        tooltip += "<p>Selected texture: " + QString::fromStdString(mTextureBrushWindow->mBrushTexture.getRefIdString())
-            + " ";
-
-        tooltip += "[" + landtexturesCollection.getData(index, landTextureFilename).value<QString>() + "]";
-    }
-    else if (mTextureBrushWindow->mBrushTexture.empty())
-    {
-        tooltip += "<p>Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture) + "]";
-    }
-    else
-    {
-        tooltip += "<p>Invalid texture";
-    }
+    tooltip += "<p>" + mTextureBrushWindow->getBrushTextureLabel();
 
     tooltip += "<br>(drop texture here to change)";
     setToolTip(tooltip);
