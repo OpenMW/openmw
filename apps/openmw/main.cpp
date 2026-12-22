@@ -92,23 +92,22 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
                               .as<Files::MaybeQuotedPath>()
                               .u8string()); // This call to u8string is redundant, but required to build on MSVC 14.26
                                             // due to implementation bugs.
-    engine.setDataDirs(dataDirs);
+    engine.setDataDirs(std::move(dataDirs));
 
     // fallback archives
-    StringsVector archives = variables["fallback-archive"].as<StringsVector>();
-    for (StringsVector::const_iterator it = archives.begin(); it != archives.end(); ++it)
+    for (const std::string& archive : variables["fallback-archive"].as<StringsVector>())
     {
-        engine.addArchive(*it);
+        engine.addArchive(archive);
     }
 
-    StringsVector content = variables["content"].as<StringsVector>();
+    const StringsVector& content = variables["content"].as<StringsVector>();
     if (content.empty())
     {
         Log(Debug::Error) << "No content file given (esm/esp, nor omwgame/omwaddon). Aborting...";
         return false;
     }
     engine.addContentFile("builtin.omwscripts");
-    std::set<std::string> contentDedupe{ "builtin.omwscripts" };
+    std::set<std::string_view> contentDedupe{ "builtin.omwscripts" };
     for (const auto& contentFile : content)
     {
         if (!contentDedupe.insert(contentFile).second)
@@ -118,13 +117,12 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
         }
     }
 
-    for (auto& file : content)
+    for (const std::string& file : content)
     {
         engine.addContentFile(file);
     }
 
-    StringsVector groundcover = variables["groundcover"].as<StringsVector>();
-    for (auto& file : groundcover)
+    for (const std::string& file : variables["groundcover"].as<StringsVector>())
     {
         engine.addGroundcoverFile(file);
     }
