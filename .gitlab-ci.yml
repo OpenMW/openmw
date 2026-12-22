@@ -224,8 +224,6 @@ Coverity:
   image: ubuntu:24.04
   stage: build
   interruptible: false
-  allow_failure:
-    exit_codes: 113
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
   cache:
@@ -249,7 +247,7 @@ Coverity:
       case "$UPLOAD_CHECK" in
         *upload_permitted*true*) ;;
         *next_upload_permitted_at*|*upload_permitted*false*) echo "Upload not permitted, skipping"; exit 0 ;;
-        *) echo "Upload check failed"; exit 113 ;; # warning
+        *) echo "Upload check failed"; exit 1 ;;
       esac
     - curl -o /tmp/cov-analysis-linux64.tgz https://scan.coverity.com/download/linux64
       --form-string project="$COVERITY_SCAN_PROJECT_NAME" --form-string token="$COVERITY_SCAN_TOKEN"
