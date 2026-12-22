@@ -202,7 +202,7 @@ QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const
     }
 
     if (mBrushTexture.empty())
-        return "Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture) + "]";
+        return "Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture.value()) + "]";
 
     return "Invalid texture";
 }
@@ -286,7 +286,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
 
     QList<QStringList> rows;
     rows.reserve(mBrushHistory.size() + 1);
-    rows.push_back(QStringList{ "No texture", QString::fromLatin1(ESM::Land::sDefaultTexture) });
+    rows.push_back(QStringList{ "No texture", QString::fromLatin1(ESM::Land::sDefaultTexture.value()) });
 
     for (const ESM::RefId& brushTexture : mBrushHistory)
     {

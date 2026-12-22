@@ -49,6 +49,7 @@
 #include <components/sceneutil/writescene.hpp>
 
 #include <components/misc/constants.hpp>
+#include <components/misc/resourcehelpers.hpp>
 
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/terrain/terraingrid.hpp>
@@ -508,7 +509,9 @@ namespace MWRender
         workItem->mKeyframes.push_back(Settings::models().mXbaseanimfemalekf);
         workItem->mKeyframes.push_back(Settings::models().mXargonianswimknakf);
 
-        workItem->mTextures.emplace_back("textures/" + std::string(ESM::Land::sDefaultTexture));
+        const VFS::Manager* vfs = mResourceSystem->getVFS();
+        const auto defaultLandTexture = Misc::ResourceHelpers::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
+        workItem->mTextures.emplace_back(defaultLandTexture);
 
         mWorkQueue->addWorkItem(std::move(workItem));
     }
