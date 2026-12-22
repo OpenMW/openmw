@@ -69,7 +69,7 @@ void ESM4::SoundReference::load(ESM4::Reader& reader)
             {
                 std::string soundFile;
                 if (reader.getZString(soundFile))
-                    mAlternateSoundFiles.push_back(soundFile);
+                    mAlternateSoundFiles.push_back(std::move(soundFile));
                 break;
             }
             case ESM::fourCC("LNAM"):
