@@ -589,7 +589,7 @@ Ubuntu_Clang:
     - mkdir -pv "${CCACHE_DIR}"
     - mkdir -pv "${CTCACHE_DIR}"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C
+    - CI/before_script.linux.sh -C --build-mygui
     - mkdir -p build/extern build/apps/launcher build/apps/opencs build/apps/wizard
     - cp extern/.clang-tidy build/extern/
     - cp extern/.clang-tidy build/apps/launcher/
