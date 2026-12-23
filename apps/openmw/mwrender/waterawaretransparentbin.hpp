@@ -43,6 +43,7 @@ namespace MWRender
         osgUtil::RenderBin::RenderLeafList mStraddlingLeaves;
         osg::ref_ptr<osg::StateSet> mClipStateSet;
         bool mCameraUnderwater = false;
+        double mWaterHeight = 0;
         const Water* mWater;
     };
 }
