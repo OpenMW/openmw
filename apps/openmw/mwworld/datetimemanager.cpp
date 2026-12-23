@@ -280,23 +280,20 @@ namespace MWWorld
     void DateTimeManager::write(ESM::ESMWriter& writer) const
     {
         writer.startRecord(ESM::REC_TIME);
-        writer.writeHNT("GTIM", mGameHours);
-        writer.writeHNT("DCSH", mDayCounterShift);
-        writer.startSubRecord("DATE");
+        writer.startSubRecord("DATA");
+        writer.writeT(mGameHours);
+        writer.writeT(mDayCounterShift);
         writer.writeT(mDay);
         writer.writeT(mMonth);
         writer.writeT(mYear);
-        writer.endRecord("DATE");
-        writer.writeHNT("TSCL", mGameTimeScale);
+        writer.writeT(mGameTimeScale);
+        writer.endRecord("DATA");
         writer.endRecord(ESM::REC_TIME);
     }
 
     void DateTimeManager::readRecord(ESM::ESMReader& reader)
     {
-        reader.getHNT(mGameHours, "GTIM");
-        reader.getHNT(mDayCounterShift, "DCSH");
-        reader.getHNT("DATE", mDay, mMonth, mYear);
-        reader.getHNT(mGameTimeScale, "TSCL");
+        reader.getHNT("DATA", mGameHours, mDayCounterShift, mDay, mMonth, mYear, mGameTimeScale);
         mRecordLoaded = true;
     }
 
