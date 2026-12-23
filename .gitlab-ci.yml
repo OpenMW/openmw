@@ -70,7 +70,7 @@ Ubuntu_GCC_preprocess:
     - export CCACHE_BASEDIR="`pwd`"
     - export CCACHE_DIR="`pwd`/ccache" && mkdir -pv "$CCACHE_DIR"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C
+    - CI/before_script.linux.sh -C --build-mygui
     - cd build
     - cmake --build . -- -j $(nproc)
     - df -h
@@ -258,7 +258,7 @@ Coverity:
     - export COVERITY_NO_LOG_ENVIRONMENT_VARIABLES=1
     - mkdir -pv "${CCACHE_DIR}"
     - ccache -z -M "${CCACHE_SIZE}"
-    - CI/before_script.linux.sh -C
+    - CI/before_script.linux.sh -C --build-mygui
     - cov-analysis-linux64-*/bin/cov-configure --template --comptype prefix --compiler ccache
     - cov-analysis-linux64-*/bin/cov-build --dir cov-int cmake --build build -- -j $(nproc)
     - ccache -svv
