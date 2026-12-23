@@ -398,6 +398,17 @@ namespace Misc
             EXPECT_EQ(result, glm::vec3(0));
             EXPECT_EQ(getVectorToLine(osg::Vec3f(1, 2, 3), osg::Vec3f(4, 4, 4), osg::Vec3f(4, 4, 4)), osg::Vec3f());
         }
+
+        TEST(MiscMakeRotationTest, zeroVectorShouldGiveNoRotation)
+        {
+            const glm::vec3 zero(0);
+            const glm::vec3 forward(0, 1, 0);
+            const glm::quat identity = glm::identity<glm::quat>();
+            EXPECT_EQ(makeRotation(forward, zero), identity);
+            EXPECT_EQ(makeRotation(zero, forward), identity);
+            EXPECT_EQ(makeRotation(zero, zero), identity);
+        }
+
         TEST(MiscLength2Test, shouldMatchOsgLength2)
         {
             EXPECT_EQ(length2(glm::vec3(1, -2, 3)), osg::Vec3f(1, -2, 3).length2());

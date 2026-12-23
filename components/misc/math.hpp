@@ -61,13 +61,18 @@ namespace Misc
 
     /// The shortest rotation taking direction \a from to direction \a to, like osg::Quat::makeRotate(from, to).
     /// Neither argument needs to be normalized. For opposite directions it turns by pi about an axis
-    /// perpendicular to \a from, chosen as osg does.
+    /// perpendicular to \a from, chosen as osg does. A zero vector has no direction and gives no rotation, where
+    /// osg gives NaN.
     inline glm::quat makeRotation(const glm::vec3& from, const glm::vec3& to)
     {
         glm::dvec3 source(from);
         glm::dvec3 target(to);
 
         const double fromLength2 = length2(source);
+        const double toLength2 = length2(target);
+        if (fromLength2 == 0.0 || toLength2 == 0.0)
+            return glm::identity<glm::quat>();
+
         double fromLength = 1.0;
         if (fromLength2 < 1.0 - 1e-7 || fromLength2 > 1.0 + 1e-7)
         {
@@ -75,7 +80,6 @@ namespace Misc
             source /= fromLength;
         }
 
-        const double toLength2 = length2(target);
         if (toLength2 < 1.0 - 1e-7 || toLength2 > 1.0 + 1e-7)
         {
             const double toLength
