@@ -5,12 +5,14 @@
 #include <components/nif/node.hpp>
 #include <components/nif/particle.hpp>
 #include <components/nif/property.hpp>
+#include <components/nif/texture.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/serialize.hpp>
 #include <components/sceneutil/visitor.hpp>
+#include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 
 #include <gmock/gmock.h>
@@ -385,14 +387,40 @@ osg::Group {
 
     struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
     {
-        osg::ref_ptr<const SceneUtil::Material> loadMaterial(std::uint32_t userVersion, std::uint32_t bethVersion)
+        TestingOpenMW::VFSTestFile mTexture{ "" };
+        std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS({
+            { VFS::Path::NormalizedView("textures/plain.dds"), &mTexture },
+            { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
+            { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
+        });
+        Resource::ImageManager mTextureManager{ mTextures.get(), 0 };
+
+        osg::ref_ptr<const SceneUtil::Material> loadMaterial(
+            const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11)
         {
             Nif::NiMaterialProperty material;
             material.mRecordType = Nif::RC_NiMaterialProperty;
             material.mController = nullptr;
             material.mAmbient = osg::Vec3f(0.f, 0.f, 0.f);
             material.mDiffuse = osg::Vec3f(0.f, 0.f, 0.f);
+            material.mSpecular = osg::Vec3f(1.f, 0.f, 0.f);
+            material.mEmissive = osg::Vec3f(0.f, 1.f, 0.f);
+            material.mGlossiness = 30.f;
             material.mAlpha = 0.5f;
+
+            Nif::NiSourceTexture source;
+            source.mRecordType = Nif::RC_NiSourceTexture;
+            source.mExternal = true;
+            source.mFile = texture;
+
+            Nif::NiTexturingProperty texturing;
+            texturing.mRecordType = Nif::RC_NiTexturingProperty;
+            texturing.mController = nullptr;
+            texturing.mTextures.resize(1);
+            texturing.mTextures[0].mEnabled = true;
+            texturing.mTextures[0].mSourceTexture = Nif::NiSourceTexturePtr(&source);
+            texturing.mTextures[0].mClamp = 3;
+            texturing.mTextures[0].mUVSet = 0;
 
             Nif::NiTriShapeData data;
             data.mRecordType = Nif::RC_NiTriShapeData;
@@ -406,13 +434,14 @@ osg::Group {
             shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
             shape.mData = Nif::NiGeometryDataPtr(&data);
             shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&material));
+            shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&texturing));
 
             Nif::NIFFile file(testNif);
             file.mVersion = Nif::NIFFile::VER_OB;
             file.mUserVersion = userVersion;
             file.mBethVersion = bethVersion;
             file.mRoots.push_back(&shape);
-            auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+            auto result = Loader::load(file, &mTextureManager, &mMaterialManager);
 
             const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
             if (stateSet == nullptr)
@@ -421,19 +450,33 @@ osg::Group {
         }
     };
 
-    TEST_F(NifOsgLoaderMaterialTest, shouldIgnoreAmbientAndDiffuseOfOblivionFile)
+    TEST_F(NifOsgLoaderMaterialTest, oblivionShouldOnlyUseEmissiveGlossinessAndAlphaWithNormalMap)
     {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial(11, 11);
+        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\Bumpy.dds");
         ASSERT_NE(material, nullptr);
         EXPECT_EQ(material->getAmbient(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
         EXPECT_EQ(material->getDiffuse(), osg::Vec4f(1.f, 1.f, 1.f, 0.5f));
+        EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+        EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
+        EXPECT_EQ(material->getShininess(), 30.f);
     }
 
-    TEST_F(NifOsgLoaderMaterialTest, shouldUseAmbientAndDiffuseOfPlainGamebryoFile)
+    TEST_F(NifOsgLoaderMaterialTest, oblivionShouldUseAmbientAndDiffuseButNoSpecularWithoutNormalMap)
     {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial(0, 0);
+        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\plain.dds");
         ASSERT_NE(material, nullptr);
         EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
         EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
+        EXPECT_EQ(material->getSpecular(), osg::Vec4f(0.f, 0.f, 0.f, 0.f));
+        EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
+    }
+
+    TEST_F(NifOsgLoaderMaterialTest, plainGamebryoFileShouldUseItsMaterialWithNormalMap)
+    {
+        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\bumpy.dds", 0, 0);
+        ASSERT_NE(material, nullptr);
+        EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
+        EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
+        EXPECT_EQ(material->getSpecular(), osg::Vec4f(1.f, 0.f, 0.f, 1.f));
     }
 }
