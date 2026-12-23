@@ -255,8 +255,6 @@ namespace DetourNavigator
 
         void unlockTile(std::size_t jobId, const AgentBounds& agentBounds, const TilePosition& changedTile);
 
-        inline std::size_t getTotalJobs() const;
-
         inline void cleanupLastUpdates() noexcept;
 
         inline void waitUntilJobsDoneForNotPresentTiles(Loading::Listener* listener);
