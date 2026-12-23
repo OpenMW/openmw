@@ -94,6 +94,10 @@ namespace CSVWorld
 
         void updateActions();
 
+        void updateActions(const QModelIndexList& rows);
+
+        std::vector<std::string> getSelectedIds(const QModelIndexList& selectedRows) const;
+
         void alignHorizontalScroll();
 
     protected:

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <QAbstractItemModel>
 #include <QModelIndex>
@@ -31,7 +32,7 @@
 #include "record.hpp"
 #include "variantconversion.hpp"
 
-std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords() const
+std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords(bool firstOnly) const
 {
     std::vector<std::string> result;
 
@@ -61,12 +62,15 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getDeletableRecords() cons
         }
 
         result.push_back(recordId);
+
+        if (firstOnly)
+            break;
     }
 
     return result;
 }
 
-std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords() const
+std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords(bool firstOnly) const
 {
     std::vector<std::string> result;
 
@@ -90,6 +94,9 @@ std::vector<std::string> CSMWorld::CommandDispatcher::getRevertableRecords() con
             continue;
 
         result.push_back(recordId);
+
+        if (firstOnly)
+            break;
     }
 
     return result;
@@ -109,9 +116,9 @@ void CSMWorld::CommandDispatcher::setEditLock(bool locked)
     mLocked = locked;
 }
 
-void CSMWorld::CommandDispatcher::setSelection(const std::vector<std::string>& selection)
+void CSMWorld::CommandDispatcher::setSelection(std::vector<std::string> selection)
 {
-    mSelection = selection;
+    mSelection = std::move(selection);
     std::sort(mSelection.begin(), mSelection.end(), Misc::StringUtils::CiComp{});
 }
 
@@ -125,7 +132,7 @@ bool CSMWorld::CommandDispatcher::canDelete() const
     if (mLocked)
         return false;
 
-    return getDeletableRecords().size() != 0;
+    return !getDeletableRecords(true).empty();
 }
 
 bool CSMWorld::CommandDispatcher::canRevert() const
@@ -133,7 +140,7 @@ bool CSMWorld::CommandDispatcher::canRevert() const
     if (mLocked)
         return false;
 
-    return getRevertableRecords().size() != 0;
+    return !getRevertableRecords(true).empty();
 }
 
 std::vector<CSMWorld::UniversalId> CSMWorld::CommandDispatcher::getExtendedTypes() const

@@ -31,9 +31,9 @@ namespace CSMWorld
         std::vector<std::string> mSelection;
         std::vector<UniversalId> mExtendedTypes;
 
-        std::vector<std::string> getDeletableRecords() const;
+        std::vector<std::string> getDeletableRecords(bool firstOnly = false) const;
 
-        std::vector<std::string> getRevertableRecords() const;
+        std::vector<std::string> getRevertableRecords(bool firstOnly = false) const;
 
     public:
         CommandDispatcher(CSMDoc::Document& document, const CSMWorld::UniversalId& id, QObject* parent = nullptr);
@@ -41,7 +41,7 @@ namespace CSMWorld
 
         void setEditLock(bool locked);
 
-        void setSelection(const std::vector<std::string>& selection);
+        void setSelection(std::vector<std::string> selection);
 
         void setExtendedTypes(const std::vector<UniversalId>& types);
         ///< Set record lists selected by the user for extended operations.

@@ -53,15 +53,16 @@ namespace CSMFilter
 
 void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event)
 {
+    QModelIndexList selectedRows = selectionModel()->selectedRows();
+
     // configure dispatcher
-    mDispatcher->setSelection(getSelectedIds());
+    mDispatcher->setSelection(getSelectedIds(selectedRows));
 
     std::vector<CSMWorld::UniversalId> extendedTypes = mDispatcher->getExtendedTypes();
 
     mDispatcher->setExtendedTypes(extendedTypes);
 
     // create context menu
-    QModelIndexList selectedRows = selectionModel()->selectedRows();
     QMenu menu(this);
 
     ///  \todo add menu items for select all and clear selection
@@ -503,10 +504,14 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
 
 void CSVWorld::Table::updateActions()
 {
-    const QModelIndexList rows = selectionModel()->selectedRows();
+    updateActions(selectionModel()->selectedRows());
+}
+
+void CSVWorld::Table::updateActions(const QModelIndexList& rows)
+{
     const bool writable = !mEditLock && !(mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant);
     const bool single = rows.size() == 1;
-    mDispatcher->setSelection(getSelectedIds());
+    mDispatcher->setSelection(getSelectedIds(rows));
 
     if (mEditAction)
         mEditAction->setEnabled(writable && single);
@@ -589,8 +594,13 @@ CSMWorld::UniversalId CSVWorld::Table::getUniversalId(int row) const
 
 std::vector<std::string> CSVWorld::Table::getSelectedIds() const
 {
+    return getSelectedIds(selectionModel()->selectedRows());
+}
+
+std::vector<std::string> CSVWorld::Table::getSelectedIds(const QModelIndexList& selectedRows) const
+{
     std::vector<std::string> ids;
-    QModelIndexList selectedRows = selectionModel()->selectedRows();
+    ids.reserve(selectedRows.size());
     int columnIndex = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Id);
 
     for (const auto& modelIndex : selectedRows)
@@ -966,8 +976,9 @@ void CSVWorld::Table::tableSizeUpdate()
 
 void CSVWorld::Table::selectionSizeUpdate()
 {
-    updateActions();
-    emit selectionSizeChanged(selectionModel()->selectedRows().size());
+    const QModelIndexList rows = selectionModel()->selectedRows();
+    updateActions(rows);
+    emit selectionSizeChanged(rows.size());
 }
 
 void CSVWorld::Table::requestFocus(const std::string& id)
