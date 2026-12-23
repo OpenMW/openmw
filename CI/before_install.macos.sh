@@ -18,7 +18,7 @@ fi
 pip install aqtinstall
 aqt install-qt -O /tmp/Qt mac desktop $QT_VER && rm aqtinstall.log
 
-curl "https://gitlab.com/ssunday/openmw-deps/-/raw/vcpkg-mygui-3.5.4/macos/${VCPKG_FILE}-${VCPKG_TAG}-manifest.txt" -o $DEPS_DIR/openmw-manifest.txt
+curl "https://gitlab.com/OpenMW/openmw-deps/-/raw/main/macos/${VCPKG_FILE}-${VCPKG_TAG}-manifest.txt" -o $DEPS_DIR/openmw-manifest.txt
 
 { read -r URL && read -r HASH FILE; } < $DEPS_DIR/openmw-manifest.txt
 
