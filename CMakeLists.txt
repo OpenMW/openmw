@@ -145,7 +145,7 @@ if(OPENMW_USE_SYSTEM_MYGUI)
 else()
     set(_mygui_static_default ON)
 endif()
-option(MYGUI_STATIC "Link static build of Mygui into the binaries" ${_mygui_static_default})
+option(OPENMW_MYGUI_STATIC "Link static build of Mygui into the binaries" ${_mygui_static_default})
 
 option(OPENMW_USE_SYSTEM_RECASTNAVIGATION "Use system provided recastnavigation library" OFF)
 if(OPENMW_USE_SYSTEM_RECASTNAVIGATION)

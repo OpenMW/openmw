@@ -93,10 +93,8 @@ namespace MWGui
 
     void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget)
     {
-        MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
-        while (widgets.next())
+        for (const auto& current : widget->getChildWidgets())
         {
-            MyGUI::Widget* current = widgets.current();
             findTextBoxParts(current);
 
             MyGUI::TextBox* textBox = current->castType<MyGUI::TextBox>(false);
