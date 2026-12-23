@@ -49,6 +49,37 @@ config:
         });
     }
 
+    TEST_F(ShaderSettingsTest, shouldSaveLastAssignedValuesAndKeepTheRest)
+    {
+        const std::string content =
+            R"YAML(
+config:
+    shader:
+        assigned: 1.0
+        untouched: 2.0
+    another_shader:
+        untouched: [1.0, 2.0]
+)YAML";
+
+        withSettingsFile(content, [](const auto& path) {
+            const std::vector<osg::Vec2f> array{ osg::Vec2f(1, 2), osg::Vec2f(3, 4) };
+
+            ASSERT_TRUE(ShaderManager::get().load(path));
+            EXPECT_TRUE(ShaderManager::get().setValue("shader", "assigned", 3.0f));
+            EXPECT_TRUE(ShaderManager::get().setValue("shader", "assigned", 4.0f));
+            EXPECT_TRUE(ShaderManager::get().setValue("new_shader", "array", array));
+            EXPECT_EQ(ShaderManager::get().getValue<float>("shader", "assigned"), 4.0f);
+            EXPECT_EQ(ShaderManager::get().getValue<std::vector<osg::Vec2f>>("new_shader", "array"), array);
+            ASSERT_TRUE(ShaderManager::get().save());
+
+            ASSERT_TRUE(ShaderManager::get().load(path));
+            EXPECT_EQ(ShaderManager::get().getValue<float>("shader", "assigned"), 4.0f);
+            EXPECT_EQ(ShaderManager::get().getValue<float>("shader", "untouched"), 2.0f);
+            EXPECT_EQ(ShaderManager::get().getValue<osg::Vec2f>("another_shader", "untouched"), osg::Vec2f(1, 2));
+            EXPECT_EQ(ShaderManager::get().getValue<std::vector<osg::Vec2f>>("new_shader", "array"), array);
+        });
+    }
+
     TEST_F(ShaderSettingsTest, fail_to_load_file_then_fail_to_set_and_get)
     {
         const std::string content =
@@ -61,7 +92,7 @@ config:
 
         withSettingsFile(content, [](const auto& path) {
             EXPECT_FALSE(ShaderManager::get().load(path));
-            EXPECT_FALSE(ShaderManager::get().setValue("shader", "uniform", 12.0));
+            EXPECT_FALSE(ShaderManager::get().setValue("shader", "uniform", 12.0f));
             EXPECT_FALSE(ShaderManager::get().getValue<float>("shader", "uniform").has_value());
             EXPECT_FALSE(ShaderManager::get().save());
         });
