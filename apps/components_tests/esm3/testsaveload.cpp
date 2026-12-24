@@ -352,7 +352,7 @@ namespace ESM
             record.mRefID = generateRandomRefId();
             record.mScale = 2;
             record.mOwner = generateRandomRefId();
-            record.mGlobalVariable = generateRandomString(100);
+            record.mGlobalVariable = generateRandomRefId(100);
             record.mSoul = generateRandomRefId();
             record.mFaction = generateRandomRefId();
             record.mFactionRank = std::numeric_limits<int>::max();

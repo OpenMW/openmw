@@ -298,11 +298,11 @@ namespace MWLua
             objectT["recordId"] = sol::readonly_property(
                 [](const ObjectT& o) -> std::string { return o.ptr().getCellRef().getRefId().serializeText(); });
             objectT["globalVariable"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<std::string> {
-                std::string_view globalVariable = o.ptr().getCellRef().getGlobalVariable();
+                ESM::RefId globalVariable = o.ptr().getCellRef().getGlobalVariable();
                 if (globalVariable.empty())
                     return sol::nullopt;
                 else
-                    return ESM::RefId::stringRefId(globalVariable).serializeText();
+                    return globalVariable.serializeText();
             });
             objectT["cell"] = sol::readonly_property([](const ObjectT& o) -> sol::optional<Cell<ObjectT>> {
                 const MWWorld::Ptr& ptr = o.ptr();
