@@ -93,11 +93,16 @@ namespace
         }
 
         const ESM::RefId& globalVariable = cellref.getGlobalVariable();
-        if (!globalVariable.empty()
-            && MWBase::Environment::get().getWorld()->getGlobalInt(globalVariable.getRefIdString()))
+        if (!globalVariable.empty())
         {
-            isOwned = false;
-            isFactionOwned = false;
+            const MWBase::World& world = *MWBase::Environment::get().getWorld();
+            const std::string& name = globalVariable.getRefIdString();
+            // Missing if its content file was removed
+            if (world.getGlobalVariableType(name) != ' ' && world.getGlobalInt(name))
+            {
+                isOwned = false;
+                isFactionOwned = false;
+            }
         }
 
         if (!cellref.getOwner().empty())
