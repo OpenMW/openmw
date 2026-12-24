@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set(CMAKE_CXX_CLANG_TIDY "")
 
+# ensure our regular variables are used as values for option() and set(... CACHE ...) calls
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
+
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     add_compile_options(/w)
 else()
@@ -103,7 +107,7 @@ if(NOT OPENMW_USE_SYSTEM_OSG)
         set(OSG_USE_FLOAT_PLANE OFF)
         set(OSG_USE_FLOAT_QUAT OFF)
 
-        set(OPENGL_PROFILE "GL2" CACHE STRING "")
+        set(OPENGL_PROFILE "GL2")
 
         if(OSG_STATIC)
             set(BUILD_SHARED_LIBS OFF)
