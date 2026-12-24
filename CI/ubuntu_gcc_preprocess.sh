@@ -72,6 +72,9 @@ cp CI/ubuntu_gcc_preprocess.sh CI/ubuntu_gcc_preprocess.bak.sh
 git checkout "${BASE_VERSION:?}"
 mv scripts/preprocessed_file_size_stats.bak.py scripts/preprocessed_file_size_stats.py
 mv CI/ubuntu_gcc_preprocess.bak.sh CI/ubuntu_gcc_preprocess.sh
+# Keep these as artifacts for both branches
+cp build/CMakeCache.txt build/CMakeCache-${VERSION:?}.txt
+cp build/compile_commands.json build/compile_commands-${VERSION:?}.json
 env GENERATE_ONLY=1 CI/ubuntu_gcc_preprocess.sh
 git checkout --force "${VERSION:?}"
 

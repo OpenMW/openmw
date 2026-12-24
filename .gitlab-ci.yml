@@ -54,6 +54,12 @@ Ubuntu_GCC_preprocess:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
+  artifacts:
+    paths:
+      - "**/CMakeCache.txt"
+      - "**/CMakeCache-*.txt"
+      - "**/compile_commands.json"
+      - "**/compile_commands-*.json"
 
 .Ubuntu:
   extends: .Ubuntu_Image
