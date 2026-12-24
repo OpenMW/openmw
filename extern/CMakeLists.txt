@@ -75,8 +75,11 @@ if(NOT OPENMW_USE_SYSTEM_MYGUI)
 
         if(OPENMW_MYGUI_STATIC)
             set(BUILD_SHARED_LIBS OFF)
+            # MYGUI_STATIC is deprecated, but the backwards-compatibility mechanism writes it to the cache, so it needs to match
+            set(MYGUI_STATIC ON)
         else()
             set(BUILD_SHARED_LIBS ON)
+            set(MYGUI_STATIC OFF)
         endif()
 
         include(FetchContent)
