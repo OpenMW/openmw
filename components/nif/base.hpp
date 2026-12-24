@@ -27,6 +27,8 @@ namespace Nif
         {
             Flag_AnimType = 0x1,
             Flag_Active = 0x8,
+
+            // 10.1.0.0+ only
             Flag_PlayBackwards = 0x10,
             Flag_ManagerControlled = 0x20,
             Flag_ComputeScaledTime = 0x40,
@@ -46,12 +48,13 @@ namespace Nif
         float mFrequency, mPhase;
         float mTimeStart, mTimeStop;
         NiObjectNETPtr mTarget;
+        bool mManagerControlled = false;
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
 
         bool isActive() const { return mFlags & Flag_Active; }
-        bool isManagerControlled() const { return mFlags & Flag_ManagerControlled; }
+        bool isManagerControlled() const { return mManagerControlled; }
         ExtrapolationMode extrapolationMode() const { return static_cast<ExtrapolationMode>(mFlags & Mask); }
     };
 

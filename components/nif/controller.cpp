@@ -20,6 +20,8 @@ namespace Nif
     {
         mNext.read(nif);
         nif->read(mFlags);
+        if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+            mManagerControlled = mFlags & Flag_ManagerControlled;
         nif->read(mFrequency);
         nif->read(mPhase);
         nif->read(mTimeStart);
