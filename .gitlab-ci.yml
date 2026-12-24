@@ -55,6 +55,7 @@ Ubuntu_GCC_preprocess:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ID != "7107382"
   artifacts:
+    when: always
     paths:
       - "**/CMakeCache.txt"
       - "**/CMakeCache-*.txt"
