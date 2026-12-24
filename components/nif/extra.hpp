@@ -39,6 +39,13 @@ namespace Nif
     using NiStringExtraData = TypedExtra<std::string>;
     using NiVectorExtraData = TypedExtra<osg::Vec4f>;
 
+    enum BSXFlags
+    {
+        BSXFlag_Animated = 0x01,
+        BSXFlag_Havok = 0x02,
+        BSXFlag_EditorMarker = 0x20,
+    };
+
     using BSDistantObjectExtraData = TypedExtra<uint32_t>;
     using BSDistantObjectLargeRefExtraData = TypedExtra<bool>;
 

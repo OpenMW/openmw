@@ -532,7 +532,7 @@ namespace NifOsg
         static void setupController(const Nif::NiTimeController* ctrl, SceneUtil::Controller* toSetup, int animflags)
         {
             bool autoPlay = animflags & Nif::NiNode::AnimFlag_AutoPlay;
-            if (autoPlay)
+            if (autoPlay && !ctrl->isManagerControlled())
                 toSetup->setSource(std::make_shared<SceneUtil::FrameTimeSource>());
 
             toSetup->setFunction(std::make_shared<ControllerFunction>(ctrl));
@@ -716,6 +716,8 @@ namespace NifOsg
 
             std::string extraData;
             bool recursiveCollision = false;
+            bool animatedFlag = false;
+            bool behaviorGraph = false;
 
             for (const auto& e : nifNode->getExtraList())
             {
@@ -761,11 +763,21 @@ namespace NifOsg
                         continue;
 
                     auto bsxFlags = static_cast<const Nif::NiIntegerExtraData*>(e.getPtr());
-                    // Marker objects.
-                    if (!Loader::getShowMarkers() && (bsxFlags->mData & 32))
+                    if (bsxFlags->mData & Nif::BSXFlag_Animated)
+                        animatedFlag = true;
+
+                    if (!Loader::getShowMarkers() && (bsxFlags->mData & Nif::BSXFlag_EditorMarker))
                         args.mHasMarkers = true;
                 }
+                else if (e->mRecordType == Nif::RC_BSBehaviorGraphExtraData)
+                {
+                    if (args.mRootNode == node)
+                        behaviorGraph = true;
+                }
             }
+
+            if (animatedFlag && !behaviorGraph) // TODO: Handle TES5/FO4 behavior graphs
+                args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
 
             const Nif::NiNode* ninode = dynamic_cast<const Nif::NiNode*>(nifNode);
             if (ninode && args.mRootNode == node)

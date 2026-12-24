@@ -124,11 +124,11 @@ namespace NifBullet
             }
 
             // Collision flag
-            if (!bsxFlags || !(bsxFlags->mData & 2))
+            if (!bsxFlags || !(bsxFlags->mData & Nif::BSXFlag_Havok))
                 return;
 
             // Editor marker flag
-            if (bsxFlags->mData & 32)
+            if (bsxFlags->mData & Nif::BSXFlag_EditorMarker)
                 args.mHasMarkers = true;
 
             // FIXME: hack, using rendered geometry instead of Bethesda Havok data
