@@ -80,6 +80,19 @@ config:
         });
     }
 
+    TEST_F(ShaderSettingsTest, shouldConvertAssignedValuesBetweenIntAndFloat)
+    {
+        withSettingsFile("", [](const auto& path) {
+            ASSERT_TRUE(ShaderManager::get().load(path));
+            EXPECT_TRUE(ShaderManager::get().setValue("shader", "int", 7));
+            EXPECT_TRUE(ShaderManager::get().setValue("shader", "whole_float", 7.0f));
+            EXPECT_TRUE(ShaderManager::get().setValue("shader", "float", 7.5f));
+            EXPECT_EQ(ShaderManager::get().getValue<float>("shader", "int"), 7.0f);
+            EXPECT_EQ(ShaderManager::get().getValue<int>("shader", "whole_float"), 7);
+            EXPECT_EQ(ShaderManager::get().getValue<int>("shader", "float"), std::nullopt);
+        });
+    }
+
     TEST_F(ShaderSettingsTest, fail_to_load_file_then_fail_to_set_and_get)
     {
         const std::string content =

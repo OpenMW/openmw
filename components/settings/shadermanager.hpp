@@ -80,19 +80,13 @@ namespace Settings
                 return std::nullopt;
             }
 
-            if (const Value* value = findAssignedValue(tname, uname))
-            {
-                if (const T* typedValue = std::get_if<T>(value))
-                    return *typedValue;
-
-                Log(Debug::Warning) << "Failed retrieving " << tname << ", " << uname
-                                    << " : assigned value has a different type.";
-                return std::nullopt;
-            }
-
             try
             {
-                auto value = mData["config"][tname][uname];
+                YAML::Node value;
+                if (const Value* assignedValue = findAssignedValue(tname, uname))
+                    std::visit([&](const auto& typedValue) { value = typedValue; }, *assignedValue);
+                else
+                    value.reset(mData["config"][tname][uname]);
 
                 if (!value)
                     return std::nullopt;
