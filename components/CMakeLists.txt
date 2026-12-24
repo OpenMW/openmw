@@ -160,7 +160,7 @@ add_component_dir (nif
     )
 
 add_component_dir (nifosg
-    autotransform nifloader controller particle matrixtransform
+    autotransform nifloader controller particle matrixtransform pathinterpolator valueinterpolator
     )
 
 add_component_dir (sptosg

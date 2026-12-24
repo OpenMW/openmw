@@ -87,6 +87,7 @@ namespace NifOsg
         , mZRotations(copy.mZRotations)
         , mTranslations(copy.mTranslations)
         , mScales(copy.mScales)
+        , mPath(copy.mPath)
         , mAxisOrder(copy.mAxisOrder)
     {
     }
@@ -117,6 +118,10 @@ namespace NifOsg
                     mTranslations = Vec3Interpolator(Nif::Vector3KeyMapPtr(), defaultTransform.mTranslation);
                     mScales = FloatInterpolator(Nif::FloatKeyMapPtr(), defaultTransform.mScale);
                 }
+            }
+            else if (keyctrl->mInterpolator->mRecordType == Nif::RC_NiPathInterpolator)
+            {
+                mPath = PathInterpolator(static_cast<const Nif::NiPathInterpolator&>(*keyctrl->mInterpolator.getPtr()));
             }
         }
         else if (!keyctrl->mData.empty())
@@ -171,6 +176,8 @@ namespace NifOsg
 
     osg::Vec3f KeyframeController::getTranslation(float time) const
     {
+        if (!mPath.empty())
+            return mPath.getTranslation(time);
         if (!mTranslations.empty())
             return mTranslations.interpKey(time);
         return osg::Vec3f();
@@ -206,6 +213,13 @@ namespace NifOsg
         if (hasInput())
         {
             float time = getInputValue(nv);
+
+            if (!mPath.empty())
+            {
+                out.mTranslation = mPath.getTranslation(time);
+                out.mRotation = mPath.getRotation(time);
+                return out;
+            }
 
             if (!mRotations.empty())
                 out.mRotation = mRotations.interpKey(time);
@@ -607,39 +621,26 @@ namespace NifOsg
         : SceneUtil::NodeCallback<PathController, NifOsg::MatrixTransform*>(copy, copyop)
         , Controller(copy)
         , mPath(copy.mPath)
-        , mPercent(copy.mPercent)
-        , mFlags(copy.mFlags)
     {
     }
 
     PathController::PathController(const Nif::NiPathController* ctrl)
-        : mPath(ctrl->mPathData->mKeyList, osg::Vec3f())
-        , mPercent(ctrl->mPercentData->mKeyList, 1.f)
-        , mFlags(ctrl->mPathFlags)
+        : mPath(*ctrl)
     {
-    }
-
-    float PathController::getPercent(float time) const
-    {
-        float percent = mPercent.interpKey(time);
-        if (percent < 0.f)
-            percent = std::fmod(percent, 1.f) + 1.f;
-        else if (percent > 1.f)
-            percent = std::fmod(percent, 1.f);
-        return percent;
     }
 
     void PathController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisitor* nv)
     {
-        if (mPath.empty() || mPercent.empty() || !hasInput())
+        if (mPath.empty() || !hasInput())
         {
             traverse(node, nv);
             return;
         }
 
         float time = getInputValue(nv);
-        float percent = getPercent(time);
-        node->setTranslation(mPath.interpKey(percent));
+        node->setTranslation(mPath.getTranslation(time));
+        if (const std::optional<osg::Quat> rotation = mPath.getRotation(time))
+            node->setRotation(*rotation);
 
         traverse(node, nv);
     }

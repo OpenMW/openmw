@@ -986,7 +986,8 @@ namespace NifOsg
                     if (key->mData.empty() && key->mInterpolator.empty())
                         continue;
                     if (!key->mInterpolator.empty()
-                        && key->mInterpolator->mRecordType != Nif::RC_NiTransformInterpolator)
+                        && key->mInterpolator->mRecordType != Nif::RC_NiTransformInterpolator
+                        && key->mInterpolator->mRecordType != Nif::RC_NiPathInterpolator)
                     {
                         Log(Debug::Error)
                             << "Unsupported interpolator type for NiKeyframeController " << key->mRecordIndex << " in "
