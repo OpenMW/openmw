@@ -663,6 +663,9 @@ int MWWorld::ContainerStore::remove(const ESM::RefId& itemId, int count, bool eq
 
 bool MWWorld::ContainerStore::hasVisibleItems() const
 {
+    // We can't know if it has visible items before resolution
+    if (!mResolved)
+        return true;
     for (const auto&& iter : *this)
     {
         if (iter.getClass().showsInInventory(iter))
