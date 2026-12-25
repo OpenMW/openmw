@@ -219,6 +219,8 @@ testing.registerLocalTest('self.owner should be writable',
         testing.expectEqual(self.owner.factionId, nil)
         self.owner.factionRank = 2
         testing.expectEqual(self.owner.factionRank, 2)
+        self.owner.factionRank = nil
+        testing.expectEqual(self.owner.factionRank, nil)
     end)
 
 testing.registerLocalTest('findPath',

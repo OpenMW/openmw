@@ -268,7 +268,12 @@ namespace MWLua
             auto setOwnerFactionRank = [](const OwnerT& o, sol::optional<int64_t> factionRank) {
                 if (!o.mMutable)
                     throw std::runtime_error("Local scripts can set an owner faction rank only on self");
-                int64_t rank = std::max<int64_t>(0, LuaUtil::fromLuaIndex(factionRank.value_or(0)));
+                if (!factionRank)
+                {
+                    o.mObj.ptr().getCellRef().setFactionRank(-1);
+                    return;
+                }
+                int64_t rank = std::max<int64_t>(0, LuaUtil::fromLuaIndex(*factionRank));
                 o.mObj.ptr().getCellRef().setFactionRank(static_cast<int>(rank));
             };
             ownerT["factionRank"] = sol::property(getOwnerFactionRank, setOwnerFactionRank);
