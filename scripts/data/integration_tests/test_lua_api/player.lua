@@ -8,6 +8,7 @@ local nearby = require('openmw.nearby')
 local camera = require('openmw.camera')
 local matchers = require('matchers')
 local ui = require('openmw.ui')
+local I = require('openmw.interfaces')
 
 testing.registerLocalTest('PLAYER layouts use MENU cursors', function()
     local previousMode = ui.getCursorMode()
@@ -510,6 +511,32 @@ testing.registerLocalTestStep('equipped weapon damages a stationary target',
         self.controls.use = self.ATTACK_TYPE.NoAttack
         attributes.strength(self).base = strength
         attributes.agility(self).base = agility
+    end)
+
+testing.registerLocalTest('player should attack with the type set in controls.use',
+    function()
+        camera.setMode(camera.MODE.ThirdPerson)
+
+        local started = nil
+        I.AnimationController.addPlayBlendedAnimationHandler(function(_, options)
+            started = string.match(options.stopKey, '^(%a+) max attack$') or started
+        end)
+
+        types.Actor.setStance(self, types.Actor.STANCE.Weapon)
+
+        for _, name in ipairs({'Chop', 'Slash', 'Thrust'}) do
+            started = nil
+            local endTime = core.getSimulationTime() + 10
+            local pressed = false
+            while started == nil do
+                testing.expectLessOrEqual(core.getSimulationTime(), endTime, name .. ' attack timed out')
+                -- The previous attack has to be released before the next one can start
+                pressed = not pressed
+                self.controls.use = pressed and self.ATTACK_TYPE[name] or self.ATTACK_TYPE.NoAttack
+                coroutine.yield()
+            end
+            testing.expectEqual(started, string.lower(name), 'Wrong attack type')
+        end
     end)
 
 return {
