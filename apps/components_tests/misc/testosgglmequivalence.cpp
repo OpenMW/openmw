@@ -15,7 +15,6 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
-#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -26,6 +25,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <numbers>
 #include <random>
 #include <vector>
 
@@ -462,11 +462,11 @@ namespace
         }
         EXPECT_EQ(Misc::sign(0.0f), osg::sign(0.0f));
         EXPECT_EQ(Misc::sign(-0.0f), osg::sign(-0.0f));
-        EXPECT_EQ(glm::pi<float>(), osg::PIf);
-        EXPECT_EQ(glm::half_pi<float>(), osg::PI_2f);
-        EXPECT_EQ(glm::pi<double>(), osg::PI);
-        EXPECT_EQ(glm::half_pi<double>(), osg::PI_2);
-        EXPECT_EQ(glm::quarter_pi<double>(), osg::PI_4);
+        EXPECT_EQ(std::numbers::pi_v<float>, osg::PIf);
+        EXPECT_EQ(std::numbers::pi_v<float> / 2, osg::PI_2f);
+        EXPECT_EQ(std::numbers::pi, osg::PI);
+        EXPECT_EQ(std::numbers::pi / 2, osg::PI_2);
+        EXPECT_EQ(std::numbers::pi / 4, osg::PI_4);
     }
 
     TEST(OsgGlmEquivalence, axes)
