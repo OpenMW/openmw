@@ -209,6 +209,18 @@ testing.registerLocalTest('player diagonal walking',
         testing.expectEqualWithDelta(direction.y, -0.707, 0.1, 'Walk diagonally, Y coord')
     end)
 
+testing.registerLocalTest('self.owner should be writable',
+    function()
+        self.owner.recordId = 'player'
+        testing.expectEqual(self.owner.recordId, 'player')
+        self.owner.recordId = nil
+        testing.expectEqual(self.owner.recordId, nil)
+        self.owner.factionId = nil
+        testing.expectEqual(self.owner.factionId, nil)
+        self.owner.factionRank = 2
+        testing.expectEqual(self.owner.factionRank, 2)
+    end)
+
 testing.registerLocalTest('findPath',
     function()
         local src = util.vector3(4096, 4096, 1745)
