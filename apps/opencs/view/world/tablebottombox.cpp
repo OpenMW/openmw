@@ -109,6 +109,7 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
     mStatus->setTextFormat(Qt::PlainText);
 
     mStatusBar = new QStatusBar(this);
+    mStatusBar->setFixedHeight(sCompactHeight);
 
     mStatusBar->addWidget(mStatus);
     mStatusBar->setStyleSheet(statusBarStyle);
@@ -121,6 +122,7 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
 
     if (mCreator)
     {
+        mCreator->setFixedHeight(sCompactHeight);
         mCreator->installEventFilter(this);
         mLayout->addWidget(mCreator);
 

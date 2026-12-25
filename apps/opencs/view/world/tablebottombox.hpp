@@ -65,6 +65,8 @@ namespace CSVWorld
         bool event(QEvent* event) override;
 
     public:
+        static constexpr int sCompactHeight = 24;
+
         TableBottomBox(const CreatorFactoryBase& creatorFactory, CSMDoc::Document& document,
             const CSMWorld::UniversalId& id, QWidget* parent = nullptr);
 

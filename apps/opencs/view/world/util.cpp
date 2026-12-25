@@ -149,6 +149,14 @@ CSVWorld::CommandDelegate::CommandDelegate(
 {
 }
 
+QString CSVWorld::CommandDelegate::displayText(const QVariant& value, const QLocale& locale) const
+{
+    if (value.userType() == QMetaType::Bool)
+        return value.toBool() ? tr("True") : tr("False");
+
+    return QStyledItemDelegate::displayText(value, locale);
+}
+
 void CSVWorld::CommandDelegate::setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const
 {
     if (!mEditLock)

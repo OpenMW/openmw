@@ -1,6 +1,8 @@
 #ifndef CSV_WORLD_TABLE_H
 #define CSV_WORLD_TABLE_H
 
+#include <QList>
+
 #include <map>
 #include <memory>
 #include <string>
@@ -90,10 +92,20 @@ namespace CSVWorld
 
         void mouseMoveEvent(QMouseEvent* event) override;
 
+        void updateActions();
+
+        void updateActions(const QModelIndexList& rows);
+
+        std::vector<std::string> getSelectedIds(const QModelIndexList& selectedRows) const;
+
+        void alignHorizontalScroll();
+
     protected:
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
     public:
+        static constexpr int sRowHeight = 24;
+
         Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
             CSMWorld::IdTableProxyModel* proxyModel = nullptr);
         ///< \param createAndDelete Allow creation and deletion of records.
@@ -101,6 +113,12 @@ namespace CSVWorld
         /// \param proxyModel Proxy model to use instead of the default one. The table takes ownership.
 
         virtual void setEditLock(bool locked);
+
+        int heightForWholeRows(int availableHeight) const;
+
+        QList<QAction*> rowActions() const;
+
+        QAction* helpAction() const;
 
         CSMWorld::UniversalId getUniversalId(int row) const;
 
@@ -177,7 +195,7 @@ namespace CSVWorld
 
         void dataChangedEvent(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-        void jumpAfterModChanged(int state);
+        void jumpAfterModChanged(bool enabled);
 
         void queuedScrollTo(int state);
     };

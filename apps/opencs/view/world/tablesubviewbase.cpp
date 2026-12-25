@@ -1,17 +1,16 @@
 #include "tablesubviewbase.hpp"
 
+#include <QAction>
 #include <QApplication>
-#include <QCheckBox>
 #include <QDropEvent>
 #include <QEvent>
-#include <QHBoxLayout>
 #include <QLabel>
-#include <QPushButton>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QStyle>
 #include <QVBoxLayout>
 
-#include <components/misc/scalableicon.hpp>
+#include <algorithm>
 
 #include "../../model/doc/document.hpp"
 #include "../../model/world/tablemimedata.hpp"
@@ -24,23 +23,39 @@
 #include "table.hpp"
 #include "tablebottombox.hpp"
 
+CSVWorld::WholeRowTableContainer::WholeRowTableContainer(Table* table, QWidget* parent)
+    : QWidget(parent)
+    , mTable(table)
+{
+    QVBoxLayout* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(table, 1);
+    layout->addStretch();
+}
+
+void CSVWorld::WholeRowTableContainer::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    mTable->setMaximumHeight(mTable->heightForWholeRows(height()));
+    layout()->activate();
+}
+
 CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id)
-    , mShowOptions(false)
-    , mOptions(0)
 {
-    // The space above the record filter matches the space between the rows
-    int spacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
-    if (spacing < 0)
-        spacing = 6;
+    mToolbarSpacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
+    if (mToolbarSpacing < 0)
+        mToolbarSpacing = 6;
+
     mLayout = new QVBoxLayout;
-    mLayout->setSpacing(spacing);
-    mLayout->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin), spacing,
+    mLayout->setSpacing(0);
+    mLayout->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin), std::max(0, mToolbarSpacing - 1),
         style()->pixelMetric(QStyle::PM_LayoutRightMargin), style()->pixelMetric(QStyle::PM_LayoutBottomMargin));
 
     mFilterBox = new CSVFilter::FilterBox(document.getData(), this);
 
-    // Align the record filter with the content below it
+    // Align the record filter with the table.
     if (CSVFilter::RecordFilterBox* recordFilterBox = mFilterBox->findChild<CSVFilter::RecordFilterBox*>())
     {
         recordFilterBox->layout()->setContentsMargins(QMargins());
@@ -49,34 +64,14 @@ CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CS
             label->setIndent(0);
     }
 
-    QHBoxLayout* hLayout = new QHBoxLayout;
-    hLayout->insertWidget(0, mFilterBox);
+    auto* autoJump = new QAction(tr("Auto Jump"), this);
+    autoJump->setCheckable(true);
+    autoJump->setToolTip(
+        tr("Whether to jump to the modified record."
+           "\nCan be useful in finding the moved or modified"
+           "\nobject instance while 3D editing."));
 
-    mOptions = new QWidget;
-
-    QHBoxLayout* optHLayout = new QHBoxLayout;
-    mAutoJump = new QCheckBox("Auto Jump");
-    mAutoJump->setToolTip(
-        "Whether to jump to the modified record."
-        "\nCan be useful in finding the moved or modified"
-        "\nobject instance while 3D editing.");
-    mAutoJump->setCheckState(Qt::Unchecked);
-    optHLayout->insertWidget(0, mAutoJump);
-    optHLayout->setContentsMargins(QMargins());
-    mOptions->setLayout(optHLayout);
-    mOptions->resize(mOptions->width(), mFilterBox->height());
-    mOptions->hide();
-
-    QPushButton* opt = new QPushButton();
-    opt->setIcon(Misc::ScalableIcon::load(":startup/configure"));
-    opt->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
-    opt->setToolTip("Open additional options for this subview.");
-    connect(opt, &QPushButton::clicked, this, &TableSubViewBase::toggleOptions);
-
-    hLayout->insertWidget(1, mOptions);
-    hLayout->insertWidget(2, opt, 0, Qt::AlignVCenter);
-
-    mLayout->insertLayout(0, hLayout);
+    mSettingsActions.append(autoJump);
 
     mWidget = new CSVDoc::SizeHintWidget;
 
@@ -94,9 +89,19 @@ CSVFilter::FilterBox* CSVWorld::TableSubViewBase::getFilterBox()
     return mFilterBox;
 }
 
+const QList<QAction*>& CSVWorld::TableSubViewBase::getSettingsActions() const
+{
+    return mSettingsActions;
+}
+
 QVBoxLayout* CSVWorld::TableSubViewBase::getLayout()
 {
     return mLayout;
+}
+
+int CSVWorld::TableSubViewBase::getToolbarSpacing() const
+{
+    return mToolbarSpacing;
 }
 
 void CSVWorld::TableSubViewBase::setPreferredWidth(int width)
@@ -116,12 +121,9 @@ void CSVWorld::TableSubViewBase::connectTable(Table* table, TableBottomBox* bott
 {
     connect(table, &Table::editRequest, this, &TableSubViewBase::editRequest);
 
-    table->jumpAfterModChanged(mAutoJump->checkState());
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-    connect(mAutoJump, &QCheckBox::checkStateChanged, table, &Table::jumpAfterModChanged);
-#else
-    connect(mAutoJump, &QCheckBox::stateChanged, table, &Table::jumpAfterModChanged);
-#endif
+    QAction* autoJump = mSettingsActions.front();
+    table->jumpAfterModChanged(autoJump->isChecked());
+    connect(autoJump, &QAction::toggled, table, &Table::jumpAfterModChanged);
 
     connect(table, &Table::selectionSizeChanged, bottom, &TableBottomBox::selectionSizeChanged);
     connect(table, &Table::tableSizeChanged, bottom, &TableBottomBox::tableSizeChanged);
@@ -237,18 +239,4 @@ bool CSVWorld::TableSubViewBase::eventFilter(QObject* object, QEvent* event)
         }
     }
     return false;
-}
-
-void CSVWorld::TableSubViewBase::toggleOptions()
-{
-    if (mShowOptions)
-    {
-        mShowOptions = false;
-        mOptions->hide();
-    }
-    else
-    {
-        mShowOptions = true;
-        mOptions->show();
-    }
 }

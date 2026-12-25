@@ -71,7 +71,7 @@ opencs_units (view/world
     infocreator scriptedit dialoguesubview previewsubview regionmap dragrecordtable nestedtable nestedtabledrop
     dialoguespinbox recordbuttonbar tableeditidaction scripterrortable extendedcommandconfigurator
     bodypartcreator landcreator tableheadermouseeventhandler objectswindowsubview refidtypeproxymodel
-    tablesubviewbase checkableheaderview columnselectordialog
+    tablesubviewbase checkableheaderview columnselectordialog tabletoolbar
     )
 
 opencs_units (view/world

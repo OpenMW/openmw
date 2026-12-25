@@ -1,6 +1,7 @@
 #include "recordbuttonbar.hpp"
 
 #include <QHBoxLayout>
+#include <QStyle>
 #include <QToolButton>
 
 #include <memory>
@@ -11,6 +12,7 @@
 #include "../../model/prefs/state.hpp"
 
 #include "../world/tablebottombox.hpp"
+#include "../world/tabletoolbar.hpp"
 
 #include <components/misc/scalableicon.hpp>
 
@@ -67,6 +69,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(const CSMWorld::UniversalId& id, CSMW
 {
     QHBoxLayout* buttonsLayout = new QHBoxLayout;
     buttonsLayout->setContentsMargins(0, 0, 0, 0);
+    buttonsLayout->setSpacing(TableToolbar::sButtonSize / 4);
 
     // left section
     mPrevButton = new QToolButton(this);
@@ -120,6 +123,13 @@ CSVWorld::RecordButtonBar::RecordButtonBar(const CSMWorld::UniversalId& id, CSMW
     mRevertButton->setIcon(Misc::ScalableIcon::load(":edit-undo"));
     mRevertButton->setToolTip("Revert record");
     buttonsLayout->addWidget(mRevertButton);
+
+    const int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
+    for (QToolButton* button : findChildren<QToolButton*>())
+    {
+        button->setIconSize(QSize(iconSize, iconSize));
+        button->setFixedSize(TableToolbar::sButtonSize, TableToolbar::sButtonSize);
+    }
 
     setLayout(buttonsLayout);
 
