@@ -171,9 +171,11 @@ void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult
 
     QUndoStack& undoStack = document.getUndoStack();
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = document.getData().getLandTextures();
-    int index = landtexturesCollection.searchId(mBrushTexture);
+    const int index = landtexturesCollection.searchId(mBrushTexture);
+    const bool validBrushTexture
+        = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted() && hit.hit && hit.tag == nullptr)
+    if (validBrushTexture && hit.hit && hit.tag == nullptr)
     {
         undoStack.beginMacro("Edit texture records");
         if (allowLandTextureEditing(mCellId))
@@ -200,14 +202,20 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
     const auto& land = worldData.getLand().getRecord(landIndex).get();
     const auto* landData = land.getLandData(ESM::Land::DATA_VTEX);
     if (landData == nullptr)
+    {
+        emit passBrushTexture(ESM::RefId{});
         return;
+    }
 
     constexpr int size = ESM::Land::LAND_TEXTURE_SIZE;
     const int x = (coords.first % size + size) % size;
     const int y = (coords.second % size + size) % size;
     const std::uint16_t textureIndex = landData->mTextures[y * size + x];
     if (textureIndex == 0)
+    {
+        emit passBrushTexture(ESM::RefId{});
         return;
+    }
 
     const auto* texture = worldData.getLandTextures().searchRecord(textureIndex - 1, land.getPlugin());
     if (texture != nullptr && !texture->isDeleted())
@@ -250,8 +258,10 @@ bool CSVRender::TerrainTextureMode::primaryEditStartDrag(const QPoint& pos)
 
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = document.getData().getLandTextures();
     const int index = landtexturesCollection.searchId(mBrushTexture);
+    const bool validBrushTexture
+        = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-    if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted() && hit.hit && hit.tag == nullptr)
+    if (validBrushTexture && hit.hit && hit.tag == nullptr)
     {
         undoStack.beginMacro("Edit texture records");
         mIsEditing = true;
@@ -306,8 +316,10 @@ void CSVRender::TerrainTextureMode::drag(const QPoint& pos, int diffX, int diffY
 
         CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = document.getData().getLandTextures();
         const int index = landtexturesCollection.searchId(mBrushTexture);
+        const bool validBrushTexture
+            = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-        if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted() && hit.hit && hit.tag == nullptr)
+        if (validBrushTexture && hit.hit && hit.tag == nullptr)
         {
             editTerrainTextureGrid(hit);
         }
@@ -337,8 +349,10 @@ void CSVRender::TerrainTextureMode::dragCompleted(const QPoint& pos)
 
         CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = document.getData().getLandTextures();
         const int index = landtexturesCollection.searchId(mBrushTexture);
+        const bool validBrushTexture
+            = mBrushTexture.empty() || (index != -1 && !landtexturesCollection.getRecord(index).isDeleted());
 
-        if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
+        if (validBrushTexture)
         {
             undoStack.endMacro();
             mIsEditing = false;
@@ -496,7 +510,8 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
     int textureColumn = landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandTexturesIndex);
 
     // All indices are offset by +1
-    uint32_t brushInt = document.getData().getLandTextures().getRecord(mBrushTexture).get().mIndex + 1;
+    const uint32_t brushInt
+        = mBrushTexture.empty() ? 0 : document.getData().getLandTextures().getRecord(mBrushTexture).get().mIndex + 1;
 
     int r = static_cast<float>(mBrushSize) / 2;
 

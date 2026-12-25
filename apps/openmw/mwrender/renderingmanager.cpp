@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <sstream>
+#include <string>
 
 #include <osg/ClipControl>
 #include <osg/ComputeBoundsVisitor>
@@ -48,11 +49,13 @@
 #include <components/sceneutil/writescene.hpp>
 
 #include <components/misc/constants.hpp>
+#include <components/misc/resourcehelpers.hpp>
 
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/terrain/terraingrid.hpp>
 
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loadland.hpp>
 #include <components/esm4/loadcell.hpp>
 
 #include <components/debug/debugdraw.hpp>
@@ -506,7 +509,9 @@ namespace MWRender
         workItem->mKeyframes.push_back(Settings::models().mXbaseanimfemalekf);
         workItem->mKeyframes.push_back(Settings::models().mXargonianswimknakf);
 
-        workItem->mTextures.emplace_back("textures/_land_default.dds");
+        const VFS::Manager* vfs = mResourceSystem->getVFS();
+        const auto defaultLandTexture = Misc::ResourceHelpers::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
+        workItem->mTextures.emplace_back(defaultLandTexture);
 
         mWorkQueue->addWorkItem(std::move(workItem));
     }

@@ -75,12 +75,13 @@ namespace CSVWidget
         CSMDoc::Document& mDocument;
         QLabel* mSelectedBrush;
         QGroupBox* mHorizontalGroupBox;
-        std::string mBrushTextureLabel;
         QPushButton* mButtonPoint;
         QPushButton* mButtonSquare;
         QPushButton* mButtonCircle;
         QPushButton* mButtonCustom;
         BrushSizeControls* mSizeSliders;
+
+        QString getBrushTextureLabel() const;
 
         friend class SceneToolTextureBrush;
         friend class CSVRender::TerrainTextureMode;

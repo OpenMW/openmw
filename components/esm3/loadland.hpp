@@ -6,6 +6,7 @@
 #include <memory>
 
 #include <components/misc/constants.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include "components/esm/defs.hpp"
 #include "components/esm/esmcommon.hpp"
@@ -72,6 +73,9 @@ namespace ESM
             Flag_Colors = 0x2,
             Flag_Textures = 0x4
         };
+
+        // default texture for tiles without an assigned texture
+        static constexpr VFS::Path::NormalizedView sDefaultTexture{ "_land_default.dds" };
 
         // default height to use in case there is no Land record
         static constexpr int DEFAULT_HEIGHT = -2048;
