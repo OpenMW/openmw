@@ -91,24 +91,28 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 1 {
+      UDC_UserObjects 2 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
+        }
+        osg::UIntValueObject {
+          UniqueID 4
+          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 4
+      UniqueID 5
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 5
+          UniqueID 6
           UDC_UserObjects 1 {
             osg::UIntValueObject {
-              UniqueID 6
+              UniqueID 7
               Name "recordIndex"
               Value 4294967295
             }
@@ -131,29 +135,33 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 1 {
+      UDC_UserObjects 2 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
+        }
+        osg::UIntValueObject {
+          UniqueID 4
+          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 4
+      UniqueID 5
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 5
+          UniqueID 6
           UDC_UserObjects 2 {
             osg::UIntValueObject {
-              UniqueID 6
+              UniqueID 7
               Name "recordIndex"
               Value 4294967295
             }
             osg::StringValueObject {
-              UniqueID 7
+              UniqueID 8
               Name "shaderPrefix"
               Value ")"
             << shaderPrefix << R"("
@@ -163,7 +171,7 @@ osg::Group {
       }
       StateSet TRUE {
         osg::StateSet {
-          UniqueID 8
+          UniqueID 9
         }
       }
     }
@@ -183,29 +191,33 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 1 {
+      UDC_UserObjects 2 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
+        }
+        osg::UIntValueObject {
+          UniqueID 4
+          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 4
+      UniqueID 5
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 5
+          UniqueID 6
           UDC_UserObjects 2 {
             osg::UIntValueObject {
-              UniqueID 6
+              UniqueID 7
               Name "recordIndex"
               Value 4294967295
             }
             osg::StringValueObject {
-              UniqueID 7
+              UniqueID 8
               Name "shaderPrefix"
               Value ")"
             << shaderPrefix << R"("
@@ -215,13 +227,13 @@ osg::Group {
       }
       StateSet TRUE {
         osg::StateSet {
-          UniqueID 8
+          UniqueID 9
           ModeList 1 {
             GL_DEPTH_TEST ON
           }
           AttributeList 1 {
             osg::Depth {
-              UniqueID 9
+              UniqueID 10
               Function LEQUAL
             }
             Value OFF
@@ -395,8 +407,8 @@ osg::Group {
         });
         Resource::ImageManager mTextureManager{ mTextures.get(), 0 };
 
-        osg::ref_ptr<const SceneUtil::Material> loadMaterial(
-            const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11)
+        osg::ref_ptr<const SceneUtil::Material> loadMaterial(const std::string& texture, std::uint32_t userVersion = 11,
+            std::uint32_t bethVersion = 11, std::uint32_t version = Nif::NIFFile::VER_OB)
         {
             Nif::NiMaterialProperty material;
             material.mRecordType = Nif::RC_NiMaterialProperty;
@@ -437,7 +449,7 @@ osg::Group {
             shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&texturing));
 
             Nif::NIFFile file(testNif);
-            file.mVersion = Nif::NIFFile::VER_OB;
+            file.mVersion = version;
             file.mUserVersion = userVersion;
             file.mBethVersion = bethVersion;
             file.mRoots.push_back(&shape);
@@ -471,9 +483,10 @@ osg::Group {
         EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
     }
 
-    TEST_F(NifOsgLoaderMaterialTest, plainGamebryoFileShouldUseItsMaterialWithNormalMap)
+    TEST_F(NifOsgLoaderMaterialTest, postOblivionFileShouldUseItsMaterialWithNormalMap)
     {
-        const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\bumpy.dds", 0, 0);
+        const osg::ref_ptr<const SceneUtil::Material> material
+            = loadMaterial("textures\\bumpy.dds", 0, 0, Nif::NIFFile::VER_BGS);
         ASSERT_NE(material, nullptr);
         EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
         EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));
