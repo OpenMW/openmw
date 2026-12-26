@@ -335,6 +335,15 @@ testing.registerGlobalTest('equipped weapon damages a stationary target', functi
     target:remove()
 end)
 
+testing.registerGlobalTest('owner of other objects should be read-only for local scripts', function()
+    local player = initPlayer()
+    local item = world.createObject('basic_dagger1h')
+    item:teleport(player.cell, player.position + util.vector3(0, 70, 0))
+    coroutine.yield()
+    testing.runLocalTest(player, 'owner of other objects should be read-only for local scripts', item)
+    item:remove()
+end)
+
 testing.registerGlobalTest('camera.getFocusRay should report the object under the crosshair', function()
     local player = initPlayer()
     local target = world.createObject(types.NPC.record(player).id)
