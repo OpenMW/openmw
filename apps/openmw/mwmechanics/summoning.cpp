@@ -166,8 +166,7 @@ namespace MWMechanics
                 continue;
             }
             MWWorld::Ptr ptr = MWBase::Environment::get().getWorldModel()->getPtr(it->second);
-            if (!ptr.isEmpty() && ptr.getClass().getCreatureStats(ptr).isDead()
-                && ptr.getClass().getCreatureStats(ptr).isDeathAnimationFinished())
+            if (!ptr.isEmpty() && ptr.getClass().getCreatureStats(ptr).isDeadAndDeathAnimationFinished())
             {
                 // Purge the magic effect so a new creature can be summoned if desired
                 auto summon = *it;

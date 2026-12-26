@@ -176,6 +176,8 @@ namespace MWMechanics
         bool isDeathAnimationFinished() const;
         void setDeathAnimationFinished(bool finished);
 
+        bool isDeadAndDeathAnimationFinished() const;
+
         void notifyDied();
 
         bool hasDied() const;

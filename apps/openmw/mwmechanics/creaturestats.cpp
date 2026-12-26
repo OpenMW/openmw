@@ -229,6 +229,11 @@ namespace MWMechanics
         mDeathAnimationFinished = finished;
     }
 
+    bool CreatureStats::isDeadAndDeathAnimationFinished() const
+    {
+        return mDead && mDeathAnimationFinished;
+    }
+
     void CreatureStats::notifyDied()
     {
         mDied = true;
