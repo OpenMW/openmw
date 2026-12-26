@@ -41,7 +41,7 @@ Shaders Settings
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
    Automatically detect and use object normal maps named with pattern defined by :ref:`normal map pattern`.
-   Otherwise normal maps must be explicitly listed in mesh files.
+   Otherwise normal maps must be explicitly listed in mesh files. Doesn't apply to the NIFs of Oblivion and later games.
 
 .. omw-setting::
    :title: auto use object specular maps
@@ -51,7 +51,7 @@ Shaders Settings
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
    Automatically detect and use object specular maps named with pattern defined by :ref:`specular map pattern`.
-   Only supported in `.osg` files.
+   Only supported in `.osg` files. Doesn't apply to the NIFs of Oblivion and later games.
 
 .. omw-setting::
    :title: auto use terrain normal maps
@@ -60,7 +60,7 @@ Shaders Settings
    :default: false
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
-   Same as :ref:`auto use object normal maps`, but applies to terrain.
+   Same as :ref:`auto use object normal maps`, but for terrain. Doesn't apply to the terrain of Oblivion and later games.
 
 .. omw-setting::
    :title: auto use terrain specular maps
@@ -70,7 +70,7 @@ Shaders Settings
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
    Use terrain specular maps if matching :ref:`terrain specular map pattern` texture exists.
-   Texture RGB is layer color, alpha is specular multiplier.
+   Texture RGB is layer color, alpha is specular multiplier. Doesn't apply to the terrain of Oblivion and later games.
 
 .. omw-setting::
    :title: normal map pattern

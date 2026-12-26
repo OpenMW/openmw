@@ -53,6 +53,8 @@ settings.cfg_-file. Add these rows where it would make sense:
   auto use object specular maps = true
   auto use terrain specular maps = true
 
+*Note:* These settings don't apply to the NIFs and terrain of newer games, e.g. Oblivion.
+
 See OpenMW's wiki page about `texture modding`_ to read more about it.
 
 Morrowind bump-mapping

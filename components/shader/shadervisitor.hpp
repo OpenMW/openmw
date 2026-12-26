@@ -35,7 +35,8 @@ namespace Shader
         /// submitted for rendering.
         void setAllowedToModifyStateSets(bool allowed);
 
-        /// Automatically use normal maps if a file with suitable name exists (see normal map pattern).
+        /// Automatically use normal maps if a file with suitable name exists (see normal map pattern). Doesn't apply to
+        /// the NIFs of Oblivion and later games.
         void setAutoUseNormalMaps(bool use);
 
         void setNormalMapPattern(const std::string& pattern);

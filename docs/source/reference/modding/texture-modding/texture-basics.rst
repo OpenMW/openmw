@@ -73,7 +73,8 @@ shader to offset the texture depending on the viewing angle and height,
 creating a fake 3D effect.
 
 The above settings are not enabled by default to prevent incompatibilities
-with mods that may be inadvertently using these naming schemes.
+with mods that may be inadvertently using these naming schemes. Also, these
+settings don't apply to the NIFs and terrain of newer games, e.g. Oblivion.
 
 On the topic of shader settings,
 you may be interested in these two settings as well:
