@@ -307,6 +307,22 @@ namespace MWLua
             stats.setBaseDisposition(stats.getBaseDisposition() + value);
         };
 
+        npc["_getBreathTimer"] = [](const Object& o) -> float {
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            return cls.getNpcStats(o.ptr()).getTimeToStartDrowning();
+        };
+
+        npc["_setBreathTimer"] = [](Object& o, float time) {
+            if (o.isLObject() && !o.isSelfObject())
+                throw std::runtime_error("Local scripts can modify only self");
+            const MWWorld::Class& cls = o.ptr().getClass();
+            if (!cls.isNpc())
+                throw std::runtime_error("NPC or Player expected");
+            cls.getNpcStats(o.ptr()).setTimeToStartDrowning(time);
+        };
+
         npc["createRecordDraft"] = tableToNPC;
         npc["getFactionRank"] = [](const Object& actor, std::string_view faction) -> size_t {
             const MWWorld::Ptr ptr = actor.ptr();

@@ -37,8 +37,6 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
-#include "../mwmechanics/aibreathe.hpp"
-
 #include "../mwrender/vismask.hpp"
 
 #include "../mwsound/constants.hpp"
@@ -1012,70 +1010,6 @@ namespace MWMechanics
         return mIndex.contains(ptr.mRef);
     }
 
-    static void updateDrowning(const MWWorld::Ptr& ptr, float duration, bool isKnockedOut, bool isPlayer)
-    {
-        const auto& actorClass = ptr.getClass();
-        NpcStats& stats = actorClass.getNpcStats(ptr);
-
-        // When npc stats are just initialized, mTimeToStartDrowning == -1 and we should get value from GMST
-        static const float fHoldBreathTime = MWBase::Environment::get()
-                                                 .getESMStore()
-                                                 ->get<ESM::GameSetting>()
-                                                 .find("fHoldBreathTime")
-                                                 ->mValue.getFloat();
-        if (stats.getTimeToStartDrowning() == -1.f)
-            stats.setTimeToStartDrowning(fHoldBreathTime);
-
-        if (!isPlayer && stats.getTimeToStartDrowning() < fHoldBreathTime / 2)
-        {
-            AiSequence& seq = actorClass.getCreatureStats(ptr).getAiSequence();
-            if (seq.getTypeId() != AiPackageTypeId::Breathe) // Only add it once
-                seq.stack(AiBreathe(), ptr);
-        }
-
-        const MWBase::World* const world = MWBase::Environment::get().getWorld();
-        const bool isUnderwater = world->isUnderwater(ptr.getCell(), ptr.getRefData().getPosition().asVec3());
-        const bool walkingOnWater = world->isWalkingOnWater(ptr);
-        const bool knockedOutUnderwater = isKnockedOut && (isUnderwater || walkingOnWater);
-        if ((world->isSubmerged(ptr) || knockedOutUnderwater)
-            && stats.getMagicEffects().getOrDefault(ESM::MagicEffect::WaterBreathing).getMagnitude() == 0)
-        {
-            float timeLeft = 0.0f;
-            if (knockedOutUnderwater)
-                stats.setTimeToStartDrowning(0);
-            else
-            {
-                timeLeft = stats.getTimeToStartDrowning() - duration;
-                if (timeLeft < 0.0f)
-                    timeLeft = 0.0f;
-                stats.setTimeToStartDrowning(timeLeft);
-            }
-
-            const bool godmode = isPlayer && world->getGodModeState();
-
-            if (timeLeft == 0.0f && !godmode)
-            {
-                // If drowning, apply 3 points of damage per second
-                static const float fSuffocationDamage
-                    = world->getStore().get<ESM::GameSetting>().find("fSuffocationDamage")->mValue.getFloat();
-                DynamicStat<float> health = stats.getHealth();
-                health.setCurrent(health.getCurrent() - fSuffocationDamage * duration);
-                stats.setHealth(health);
-
-                // Play a drowning sound
-                MWBase::SoundManager* sndmgr = MWBase::Environment::get().getSoundManager();
-                auto soundDrown = ESM::RefId::stringRefId("drown");
-                if (!sndmgr->getSoundPlaying(ptr, soundDrown))
-                    sndmgr->playSound3D(ptr, soundDrown, 1.0f, 1.0f);
-
-                if (isPlayer)
-                    MWBase::Environment::get().getWindowManager()->activateHitOverlay(false);
-            }
-        }
-        else
-            stats.setTimeToStartDrowning(fHoldBreathTime);
-    }
-
     static void updateEquippedLight(const MWWorld::Ptr& ptr, float duration, bool mayEquip)
     {
         const bool isPlayer = (ptr == getPlayer());
@@ -1686,12 +1620,6 @@ namespace MWMechanics
                         stats.getAiSequence().execute(actor.getPtr(), ctrl, duration, /*outOfRange*/ true);
                     }
 
-                    if (inProcessingRange && actor.getPtr().getClass().isNpc())
-                    {
-                        // We can not update drowning state for actors outside of AI distance - they can not resurface
-                        // to breathe
-                        updateDrowning(actor.getPtr(), duration, ctrl.isKnockedOut(), isPlayer);
-                    }
                     if (mTimerUpdateEquippedLight == 0 && actor.getPtr().getClass().hasInventoryStore(actor.getPtr()))
                         updateEquippedLight(actor.getPtr(), updateEquippedLightInterval, showTorches);
 
@@ -2434,6 +2362,15 @@ namespace MWMechanics
             return false;
 
         return it->second->getCharacterController().isAttackingOrSpell();
+    }
+
+    bool Actors::isKnockedOut(const MWWorld::Ptr& ptr) const
+    {
+        const auto it = mIndex.find(ptr.mRef);
+        if (it == mIndex.end())
+            return false;
+
+        return it->second->getCharacterController().isKnockedOut();
     }
 
     int Actors::getGreetingTimer(const MWWorld::Ptr& ptr) const

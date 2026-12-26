@@ -1877,6 +1877,11 @@ namespace MWMechanics
         return mActors.isAttackingOrSpell(ptr);
     }
 
+    bool MechanicsManager::isKnockedOut(const MWWorld::Ptr& ptr) const
+    {
+        return mActors.isKnockedOut(ptr);
+    }
+
     void MechanicsManager::setWerewolf(const MWWorld::Ptr& actor, bool werewolf)
     {
         MWMechanics::NpcStats& npcStats = actor.getClass().getNpcStats(actor);

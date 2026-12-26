@@ -313,6 +313,12 @@ namespace MWLua
             = [](const LObject& o) { return MWBase::Environment::get().getWorld()->isOnGround(o.ptr()); };
         actor["isSwimming"]
             = [](const LObject& o) { return MWBase::Environment::get().getWorld()->isSwimming(o.ptr()); };
+        actor["_isSubmerged"]
+            = [](const Object& o) { return MWBase::Environment::get().getWorld()->isSubmerged(o.ptr()); };
+        actor["_isKnockedOut"]
+            = [](const Object& o) { return MWBase::Environment::get().getMechanicsManager()->isKnockedOut(o.ptr()); };
+        actor["_isWalkingOnWater"]
+            = [](const Object& o) { return MWBase::Environment::get().getWorld()->isWalkingOnWater(o.ptr()); };
 
         actor["inventory"] = sol::overload([](const LObject& o) { return Inventory<LObject>{ o }; },
             [](const GObject& o) { return Inventory<GObject>{ o }; });

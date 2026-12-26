@@ -26,6 +26,9 @@
   * - :doc:`Combat </reference/lua-scripting/interface_combat>`
     - |bdg-ctx-local| |bdg-ctx-global|
     - Control combat of NPCs and creatures
+  * - :doc:`Drowning </reference/lua-scripting/interface_drowning>`
+    - |bdg-ctx-local|
+    - Allows to alter or override the drowning damage applied to NPCs and the player.
   * - :doc:`GamepadControls </reference/lua-scripting/interface_gamepadcontrols>`
     - |bdg-ctx-player|
     - Allows to alter behavior of the built-in script that handles player gamepad controls.
