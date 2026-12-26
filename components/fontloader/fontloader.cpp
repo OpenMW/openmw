@@ -639,7 +639,8 @@ namespace Gui
             unsigned long unicodeVal = getUnicode(static_cast<unsigned char>(i), encoder, mEncoding);
             const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
                 + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
-            float advance = data[i].mWidth + data[i].mKerningRight;
+            float advance = data[i].mKerningLeft + data[i].mWidth + data[i].mKerningRight;
+
             const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
                 + MyGUI::utility::toString((fontSize - data[i].mAscent));
             const MyGUI::IntSize size(static_cast<int>(data[i].mWidth), static_cast<int>(data[i].mHeight));
