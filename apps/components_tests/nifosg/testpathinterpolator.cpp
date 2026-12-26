@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace
@@ -39,7 +40,7 @@ namespace
         void setLeftHandCircle(float radius)
         {
             constexpr int segments = 8;
-            const float step = osg::PIf * 2 / segments;
+            const float step = std::numbers::pi_v<float> * 2 / segments;
             mPath.mKeyList->mInterpolationType = Nif::InterpolationType_Quadratic;
             mPath.mKeyList->mKeys.clear();
             for (int i = 0; i <= segments; ++i)
@@ -77,13 +78,13 @@ namespace
             << ", " << expected.y() << ", " << expected.z();
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, percentShouldBeKeyTimeWithoutConstantVelocity)
+    TEST_F(NifOsgPathInterpolatorTest, shouldUseKeyTimeWithoutConstantVelocity)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 }, { 100, 0, 0 } });
         expectNear(getTranslation(Flags::Flag_OpenCurve, 0.5f), { 10, 0, 0 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, percentShouldBePartOfLengthWithConstantVelocity)
+    TEST_F(NifOsgPathInterpolatorTest, shouldUsePartOfLengthWithConstantVelocity)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 }, { 100, 0, 0 } });
         const int flags = Flags::Flag_OpenCurve | Flags::Flag_ConstVelocity;
@@ -91,7 +92,7 @@ namespace
             expectNear(getTranslation(flags, time), { 100 * time, 0, 0 }, 0.05f);
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, openCurveShouldStopAtItsEnds)
+    TEST_F(NifOsgPathInterpolatorTest, shouldStopAtEndsOfOpenCurve)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 } });
         setPercent(-0.5f, 1.5f);
@@ -99,7 +100,7 @@ namespace
         expectNear(getTranslation(Flags::Flag_OpenCurve, 1.f), { 10, 0, 0 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, closedCurveShouldGoRound)
+    TEST_F(NifOsgPathInterpolatorTest, shouldGoRoundClosedCurve)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 }, { 10, 10, 0 }, { 0, 10, 0 }, { 0, 0, 0 } });
         setPercent(-0.75f, 1.25f);
@@ -114,7 +115,7 @@ namespace
         EXPECT_FALSE(NifOsg::PathInterpolator(mInterpolator).getRotation(0.5f).has_value());
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, followAxisShouldPointAlongPathAndStayLevel)
+    TEST_F(NifOsgPathInterpolatorTest, shouldPointFollowAxisAlongPathAndStayLevel)
     {
         const osg::Vec3f forward(0.6f, 0, 0.8f);
         const osg::Vec3f up(-0.8f, 0, 0.6f);
@@ -138,7 +139,7 @@ namespace
         expectNear(zFollows * osg::Vec3f(0, 0, 1), forward);
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, flippedFollowAxisShouldPointBackwardsAndStayUpright)
+    TEST_F(NifOsgPathInterpolatorTest, shouldPointFlippedFollowAxisBackwardsAndStayUpright)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 } });
         const osg::Quat rotation
@@ -147,7 +148,7 @@ namespace
         expectNear(rotation * osg::Vec3f(0, 0, 1), { 0, 0, 1 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, sideShouldPointAwayFromBendWithAllowFlip)
+    TEST_F(NifOsgPathInterpolatorTest, shouldPointSideAwayFromBendWithAllowFlip)
     {
         mPath.mKeyList->mInterpolationType = Nif::InterpolationType_Quadratic;
         const osg::Vec3f start(10, 0, 0);
@@ -160,7 +161,7 @@ namespace
         expectNear(rotation * osg::Vec3f(0, 0, 1), { 0, 1, 0 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, flippedFollowAxisShouldTurnSideAroundWithAllowFlip)
+    TEST_F(NifOsgPathInterpolatorTest, shouldTurnSideAroundWithFlippedFollowAxisAndAllowFlip)
     {
         setLeftHandCircle(10);
         const osg::Quat rotation
@@ -170,14 +171,14 @@ namespace
         expectNear(rotation * osg::Vec3f(0, 0, 1), { 0, 0, -1 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, straightPathShouldStayLevelWithAllowFlip)
+    TEST_F(NifOsgPathInterpolatorTest, shouldStayLevelOnStraightPathWithAllowFlip)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 } });
         const osg::Quat rotation = getRotation(Flags::Flag_OpenCurve | Flags::Flag_Follow | Flags::Flag_AllowFlip, 0);
         expectNear(rotation * osg::Vec3f(0, 0, 1), { 0, 0, 1 });
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, circlesOfAnySizeShouldBankByMaximumAngle)
+    TEST_F(NifOsgPathInterpolatorTest, shouldBankByMaximumAngleOnCirclesOfAnySize)
     {
         mInterpolator.mBankDirection = 1;
         mInterpolator.mMaxBankAngle = 0.5f;
@@ -193,7 +194,7 @@ namespace
         }
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, bankDirectionShouldChooseSide)
+    TEST_F(NifOsgPathInterpolatorTest, shouldChooseSideByBankDirection)
     {
         mInterpolator.mBankDirection = -1;
         mInterpolator.mMaxBankAngle = 0.5f;
@@ -202,7 +203,7 @@ namespace
         EXPECT_NEAR((rotation * osg::Vec3f(0, 1, 0)).z(), std::sin(0.5f), 0.02f);
     }
 
-    TEST_F(NifOsgPathInterpolatorTest, straightPathShouldNotBank)
+    TEST_F(NifOsgPathInterpolatorTest, shouldNotBankOnStraightPath)
     {
         mInterpolator.mBankDirection = 1;
         mInterpolator.mMaxBankAngle = 0.5f;
