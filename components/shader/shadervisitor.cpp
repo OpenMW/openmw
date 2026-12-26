@@ -362,8 +362,9 @@ namespace Shader
                     image = mImageManager.getImage(*mapPath);
 
                 // Avoid using the auto-detected normal map if it's already being used as a bump map.
-                // It's probably not an actual normal map.
-                bool hasNamesakeBumpMap = image && bumpMap && bumpMap->getImage(0)
+                // It's probably not an actual normal map. We can be more confident with newer files;
+                // Oblivion.exe doesn't seem to care at all.
+                bool hasNamesakeBumpMap = !isOblivionFile && image && bumpMap && bumpMap->getImage(0)
                     && image->getFileName() == bumpMap->getImage(0)->getFileName();
 
                 if (!hasNamesakeBumpMap && image)
