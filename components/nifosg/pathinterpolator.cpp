@@ -9,12 +9,12 @@ namespace NifOsg
 {
     namespace
     {
-        constexpr std::size_t sSamplesPerKey = 32;
+        constexpr std::size_t SamplesPerKey = 32;
 
         std::shared_ptr<const std::vector<float>> measureTravelledLengths(
             const Vec3Interpolator& path, std::size_t keyCount)
         {
-            const std::size_t steps = keyCount * sSamplesPerKey;
+            const std::size_t steps = keyCount * SamplesPerKey;
             auto lengths = std::make_shared<std::vector<float>>();
             lengths->reserve(steps + 1);
             lengths->push_back(0.f);
@@ -181,7 +181,7 @@ namespace NifOsg
 
     float PathInterpolator::getSharpestTurn(std::size_t keyCount) const
     {
-        const std::size_t steps = keyCount * sSamplesPerKey;
+        const std::size_t steps = keyCount * SamplesPerKey;
         float sharpest = 0.f;
         for (std::size_t i = 0; i <= steps; ++i)
             sharpest = std::max(sharpest, getTurn(static_cast<float>(i) / steps));
