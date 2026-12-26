@@ -19,7 +19,10 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/osguservalues.hpp>
+#include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/algorithm.hpp>
+#include <components/nif/niffile.hpp>
+#include <components/nif/nifstream.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/glextensions.hpp>
@@ -158,6 +161,7 @@ namespace Shader
         , mTexStageRequiringTangents(-1)
         , mSoftParticles(false)
         , mNode(nullptr)
+        , mFileVersion(0)
     {
     }
 
@@ -183,6 +187,7 @@ namespace Shader
         {
             needPop = true;
             pushRequirements(node);
+            node.getUserValue(Misc::OsgUserValues::sFileVersion, mRequirements.back().mFileVersion);
             if (node.getStateSet())
                 applyStateSet(node.getStateSet(), node);
         }
@@ -330,30 +335,32 @@ namespace Shader
                     }
                 }
             }
+            const unsigned int fileVersion = mRequirements.back().mFileVersion;
+            const bool isModernFile = fileVersion > Nif::NIFFile::VER_OB;
+            const bool isOblivionFile = !isModernFile && fileVersion >= Nif::NIFStream::generateVersion(10, 0, 0, 0);
 
-            if (mAutoUseNormalMaps && diffuseMap != nullptr && normalMap == nullptr && diffuseMap->getImage(0))
+            const bool autoNormalMaps = (mAutoUseNormalMaps && !isModernFile) || isOblivionFile;
+            if (autoNormalMaps && diffuseMap != nullptr && normalMap == nullptr && diffuseMap->getImage(0))
             {
-                std::string normalMapFileName = diffuseMap->getImage(0)->getFileName();
+                const VFS::Path::Normalized diffuseMapPath = diffuseMap->getImage(0)->getFileName();
+                const VFS::Manager& vfs = *mImageManager.getVFS();
 
-                osg::ref_ptr<osg::Image> image;
                 bool normalHeight = false;
-                std::string normalHeightMap = normalMapFileName;
-                Misc::StringUtils::replaceLast(normalHeightMap, ".", mNormalHeightMapPattern + ".");
-                const VFS::Path::Normalized normalHeightMapPath(normalHeightMap);
-                if (mImageManager.getVFS()->exists(normalHeightMapPath))
-                {
-                    image = mImageManager.getImage(normalHeightMapPath);
-                    normalHeight = true;
-                }
+                std::optional<VFS::Path::Normalized> mapPath;
+                if (isOblivionFile)
+                    mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(diffuseMapPath, vfs);
                 else
                 {
-                    Misc::StringUtils::replaceLast(normalMapFileName, ".", mNormalMapPattern + ".");
-                    const VFS::Path::Normalized normalMapPath(normalMapFileName);
-                    if (mImageManager.getVFS()->exists(normalMapPath))
-                    {
-                        image = mImageManager.getImage(normalMapPath);
-                    }
+                    mapPath = Misc::ResourceHelpers::getAutoNormalMapName(diffuseMapPath, vfs, mNormalHeightMapPattern);
+                    if (mapPath)
+                        normalHeight = true;
+                    else
+                        mapPath = Misc::ResourceHelpers::getAutoNormalMapName(diffuseMapPath, vfs, mNormalMapPattern);
                 }
+                osg::ref_ptr<osg::Image> image;
+                if (mapPath)
+                    image = mImageManager.getImage(*mapPath);
+
                 // Avoid using the auto-detected normal map if it's already being used as a bump map.
                 // It's probably not an actual normal map.
                 bool hasNamesakeBumpMap = image && bumpMap && bumpMap->getImage(0)
@@ -397,7 +404,8 @@ namespace Shader
                 }
             }
 
-            if (mAutoUseSpecularMaps && diffuseMap != nullptr && specularMap == nullptr && diffuseMap->getImage(0))
+            const bool autoSpecularMaps = mAutoUseSpecularMaps && !(isOblivionFile || isModernFile);
+            if (autoSpecularMaps && diffuseMap != nullptr && specularMap == nullptr && diffuseMap->getImage(0))
             {
                 std::string specularMapFileName = diffuseMap->getImage(0)->getFileName();
                 Misc::StringUtils::replaceLast(specularMapFileName, ".", mSpecularMapPattern + ".");

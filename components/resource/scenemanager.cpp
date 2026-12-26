@@ -837,13 +837,12 @@ namespace Resource
 
     osg::ref_ptr<osg::Node> load(VFS::Path::NormalizedView normalizedFilename, const VFS::Manager* vfs,
         Resource::ImageManager* imageManager, Resource::NifFileManager* nifFileManager,
-        Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager, unsigned int& nifVersion)
+        Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager)
     {
         const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
         if (ext == "nif")
         {
             const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
-            nifVersion = file->mVersion;
             return NifOsg::Loader::load(*file, imageManager, materialMgr);
         }
         else if (ext == "spt")
@@ -978,11 +977,7 @@ namespace Resource
             {
                 path.changeExtension(meshType);
                 if (mVFS->exists(path))
-                {
-                    unsigned int nifVersion = 0;
-                    return load(
-                        path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
-                }
+                    return load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager);
             }
         }
         catch (const std::exception& e)
@@ -1018,17 +1013,17 @@ namespace Resource
         else
         {
             osg::ref_ptr<osg::Node> loaded;
-            unsigned int nifVersion = 0;
             try
             {
-                loaded
-                    = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
+                loaded = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager);
             }
             catch (const std::exception& e)
             {
                 Log(Debug::Error) << "Failed to load '" << path << "': " << e.what() << ", using marker_error instead";
                 loaded = cloneErrorMarker();
             }
+            unsigned int nifVersion = 0;
+            loaded->getUserValue(Misc::OsgUserValues::sFileVersion, nifVersion);
 
             // set filtering settings
             SetFilterSettingsVisitor setFilterSettingsVisitor(mMinFilter, mMagFilter, mMaxAnisotropy);

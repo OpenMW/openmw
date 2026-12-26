@@ -476,6 +476,7 @@ namespace NifOsg
                 SceneUtil::addUserData(*created, std::move(textkeys));
 
             created->setUserValue(Misc::OsgUserValues::sFileHash, nif.getHash());
+            created->setUserValue(Misc::OsgUserValues::sFileVersion, nif.getVersion());
 
             return created;
         }

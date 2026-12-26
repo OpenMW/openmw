@@ -110,6 +110,8 @@ namespace Shader
 
             // the Node that requested these requirements
             osg::Node* mNode;
+
+            unsigned int mFileVersion;
         };
         std::vector<ShaderRequirements> mRequirements;
 
