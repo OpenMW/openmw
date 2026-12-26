@@ -101,6 +101,7 @@ file(GLOB UNITTEST_SRC_FILES
 
     nifosg/testcontroller.cpp
     nifosg/testnifloader.cpp
+    nifosg/testpathinterpolator.cpp
 
     esmterrain/testgridsampling.cpp
 
