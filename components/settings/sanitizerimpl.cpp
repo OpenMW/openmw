@@ -1,6 +1,6 @@
 #include "sanitizerimpl.hpp"
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -45,21 +45,20 @@ namespace Settings
         };
 
         template <>
-        struct MaxStrict<osg::Vec3f> final : Sanitizer<osg::Vec3f>
+        struct MaxStrict<glm::vec3> final : Sanitizer<glm::vec3>
         {
-            osg::Vec3f mMax;
+            glm::vec3 mMax;
 
-            explicit MaxStrict(const osg::Vec3f& max)
-                : mMax(std::nextafter(max.x(), std::numeric_limits<float>::max()),
-                    std::nextafter(max.y(), std::numeric_limits<float>::max()),
-                    std::nextafter(max.z(), std::numeric_limits<float>::max()))
+            explicit MaxStrict(const glm::vec3& max)
+                : mMax(std::nextafter(max.x, std::numeric_limits<float>::max()),
+                    std::nextafter(max.y, std::numeric_limits<float>::max()),
+                    std::nextafter(max.z, std::numeric_limits<float>::max()))
             {
             }
 
-            osg::Vec3f apply(const osg::Vec3f& value) const override
+            glm::vec3 apply(const glm::vec3& value) const override
             {
-                return osg::Vec3f(
-                    std::max(value.x(), mMax.x()), std::max(value.y(), mMax.y()), std::max(value.z(), mMax.z()));
+                return glm::vec3(std::max(value.x, mMax.x), std::max(value.y, mMax.y), std::max(value.z, mMax.z));
             }
         };
 
@@ -168,9 +167,9 @@ namespace Settings
         return std::make_unique<MaxStrict<float>>(max);
     }
 
-    std::unique_ptr<Sanitizer<osg::Vec3f>> makeMaxStrictSanitizerVec3f(const osg::Vec3f& max)
+    std::unique_ptr<Sanitizer<glm::vec3>> makeMaxStrictSanitizerVec3f(const glm::vec3& max)
     {
-        return std::make_unique<MaxStrict<osg::Vec3f>>(max);
+        return std::make_unique<MaxStrict<glm::vec3>>(max);
     }
 
     std::unique_ptr<Sanitizer<float>> makeClampSanitizerFloat(float min, float max)

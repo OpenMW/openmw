@@ -562,9 +562,9 @@ namespace MWWorld
             = mCurrentCell ? mCurrentCell->getCell()->getWorldSpace() : ESM::Cell::sDefaultWorldspaceId;
         if (currentGridCenter)
         {
-            const osg::Vec2f center = ESM::indexToPosition(
+            const glm::vec2 center = ESM::indexToPosition(
                 ESM::ExteriorCellLocation(currentGridCenter->x(), currentGridCenter->y(), worldspace), true);
-            float distance = std::max(std::abs(center.x() - pos.x()), std::abs(center.y() - pos.y()));
+            float distance = std::max(std::abs(center.x - pos.x()), std::abs(center.y - pos.y()));
             int cellSize = ESM::getCellSize(worldspace);
             const float maxDistance = cellSize / 2 + mCellLoadingThreshold; // 1/2 cell size + threshold
             if (distance <= maxDistance)
@@ -1230,13 +1230,13 @@ namespace MWWorld
                     && dx != -halfGridSizePlusOne)
                     continue; // only care about the outer (not yet loaded) part of the grid
                 ESM::ExteriorCellLocation cellIndex(cellX + dx, cellY + dy, extWorldspace);
-                const osg::Vec2f thisCellCenter = ESM::indexToPosition(cellIndex, true);
+                const glm::vec2 thisCellCenter = ESM::indexToPosition(cellIndex, true);
 
-                float dist = std::max(
-                    std::abs(thisCellCenter.x() - playerPos.x()), std::abs(thisCellCenter.y() - playerPos.y()));
+                float dist
+                    = std::max(std::abs(thisCellCenter.x - playerPos.x()), std::abs(thisCellCenter.y - playerPos.y()));
                 dist = std::min(dist,
-                    std::max(std::abs(thisCellCenter.x() - predictedPos.x()),
-                        std::abs(thisCellCenter.y() - predictedPos.y())));
+                    std::max(
+                        std::abs(thisCellCenter.x - predictedPos.x()), std::abs(thisCellCenter.y - predictedPos.y())));
                 float loadDist = cellSize / 2 + cellSize - mCellLoadingThreshold + mPreloadDistance;
 
                 if (dist < loadDist)

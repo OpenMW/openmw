@@ -133,8 +133,8 @@ namespace MWClass
                 const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
                 const ESM::MagicEffect* effect = store.get<ESM::MagicEffect>().find(ESM::MagicEffect::Telekinesis);
 
-                animation->addSpellCastGlow(
-                    effect->getColor(), 1); // 1 second glow to match the time taken for a door opening or closing
+                animation->addSpellCastGlow(effect->getColor(),
+                    1); // 1 second glow to match the time taken for a door opening or closing
             }
         }
 

@@ -1,9 +1,6 @@
 #ifndef OPENMW_ESM_PROJECTILESTATE_H
 #define OPENMW_ESM_PROJECTILESTATE_H
 
-#include <osg/Quat>
-#include <osg/Vec3f>
-
 #include "components/esm/quaternion.hpp"
 #include "components/esm/refid.hpp"
 #include "components/esm/vector3.hpp"

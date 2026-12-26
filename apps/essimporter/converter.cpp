@@ -8,6 +8,7 @@
 
 #include <components/esm3/containerstate.hpp>
 #include <components/esm3/creaturestate.hpp>
+#include <components/misc/math.hpp>
 
 #include <components/misc/constants.hpp>
 
@@ -474,9 +475,7 @@ namespace ESSImport
         base.mId = ESM::RefId::stringRefId(pnam.mArrowId.toString());
         base.mPosition = pnam.mPosition;
 
-        osg::Quat orient;
-        orient.makeRotate(osg::Vec3f(0, 1, 0), pnam.mVelocity);
-        base.mOrientation = orient;
+        base.mOrientation = Misc::makeRotation(glm::vec3(0, 1, 0), glm::vec3(pnam.mVelocity));
 
         base.mCaster = convertActorId(pnam.mActorId.toString(), *mContext);
     }

@@ -23,6 +23,7 @@
 
 #include <components/vfs/manager.hpp>
 
+#include <components/misc/convert.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/stereo/stereomanager.hpp>
 
@@ -269,7 +270,7 @@ namespace MWRender
 
         if (enableSkyRTT)
         {
-            mSkyRTT = new SkyRTT(Settings::fog().mSkyRttResolution, mEarlyRenderBinRoot);
+            mSkyRTT = new SkyRTT(Misc::Convert::toOsg(Settings::fog().mSkyRttResolution.get()), mEarlyRenderBinRoot);
             mSkyRootNode->addChild(mSkyRTT);
         }
 
@@ -356,7 +357,7 @@ namespace MWRender
         mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(depth);
         mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
 
-        mMoonScriptColor = Fallback::Map::getColour("Moons_Script_Color");
+        mMoonScriptColor = Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"));
 
         mCreated = true;
     }

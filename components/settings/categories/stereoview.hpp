@@ -4,11 +4,8 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-#include <osg/Math>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-
 #include <cstdint>
+#include <numbers>
 #include <string>
 #include <string_view>
 
@@ -32,13 +29,13 @@ namespace Settings
         SettingValue<double> mLeftEyeOrientationW{ mIndex, "Stereo View", "left eye orientation w",
             makeClampSanitizerDouble(-1, 1) };
         SettingValue<float> mLeftEyeFovLeft{ mIndex, "Stereo View", "left eye fov left",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mLeftEyeFovRight{ mIndex, "Stereo View", "left eye fov right",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mLeftEyeFovUp{ mIndex, "Stereo View", "left eye fov up",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mLeftEyeFovDown{ mIndex, "Stereo View", "left eye fov down",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mRightEyeOffsetX{ mIndex, "Stereo View", "right eye offset x" };
         SettingValue<float> mRightEyeOffsetY{ mIndex, "Stereo View", "right eye offset y" };
         SettingValue<float> mRightEyeOffsetZ{ mIndex, "Stereo View", "right eye offset z" };
@@ -51,13 +48,13 @@ namespace Settings
         SettingValue<double> mRightEyeOrientationW{ mIndex, "Stereo View", "right eye orientation w",
             makeClampSanitizerDouble(-1, 1) };
         SettingValue<float> mRightEyeFovLeft{ mIndex, "Stereo View", "right eye fov left",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mRightEyeFovRight{ mIndex, "Stereo View", "right eye fov right",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mRightEyeFovUp{ mIndex, "Stereo View", "right eye fov up",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
         SettingValue<float> mRightEyeFovDown{ mIndex, "Stereo View", "right eye fov down",
-            makeClampSanitizerFloat(-osg::PIf, osg::PIf) };
+            makeClampSanitizerFloat(-std::numbers::pi_v<float>, std::numbers::pi_v<float>) };
     };
 }
 

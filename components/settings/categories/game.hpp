@@ -5,9 +5,7 @@
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
-#include <osg/Math>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <cstdint>
 #include <string>
@@ -68,8 +66,8 @@ namespace Settings
         SettingValue<bool> mGraphicHerbalism{ mIndex, "Game", "graphic herbalism" };
         SettingValue<bool> mAllowActorsToFollowOverWaterSurface{ mIndex, "Game",
             "allow actors to follow over water surface" };
-        SettingValue<osg::Vec3f> mDefaultActorPathfindHalfExtents{ mIndex, "Game",
-            "default actor pathfind half extents", makeMaxStrictSanitizerVec3f(osg::Vec3f(0, 0, 0)) };
+        SettingValue<glm::vec3> mDefaultActorPathfindHalfExtents{ mIndex, "Game", "default actor pathfind half extents",
+            makeMaxStrictSanitizerVec3f(glm::vec3(0, 0, 0)) };
         SettingValue<bool> mDayNightSwitches{ mIndex, "Game", "day night switches" };
         SettingValue<DetourNavigator::CollisionShapeType> mActorCollisionShapeType{ mIndex, "Game",
             "actor collision shape type" };

@@ -17,8 +17,8 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <MyGUI_Colour.h>
 
@@ -73,8 +73,8 @@ namespace Settings
         static const std::string& getString(std::string_view setting, std::string_view category);
         static std::vector<std::string> getStringArray(std::string_view setting, std::string_view category);
         static bool getBool(std::string_view setting, std::string_view category);
-        static osg::Vec2f getVector2(std::string_view setting, std::string_view category);
-        static osg::Vec3f getVector3(std::string_view setting, std::string_view category);
+        static glm::vec2 getVector2(std::string_view setting, std::string_view category);
+        static glm::vec3 getVector3(std::string_view setting, std::string_view category);
 
         template <class T>
         static T getOrDefault(std::string_view setting, std::string_view category, const T& defaultValue)
@@ -100,8 +100,8 @@ namespace Settings
         static void setStringArray(
             std::string_view setting, std::string_view category, const std::vector<std::string>& value);
         static void setBool(std::string_view setting, std::string_view category, bool value);
-        static void setVector2(std::string_view setting, std::string_view category, osg::Vec2f value);
-        static void setVector3(std::string_view setting, std::string_view category, osg::Vec3f value);
+        static void setVector2(std::string_view setting, std::string_view category, glm::vec2 value);
+        static void setVector3(std::string_view setting, std::string_view category, glm::vec3 value);
 
         static void set(std::string_view setting, std::string_view category, int value);
         static void set(std::string_view setting, std::string_view category, unsigned value);
@@ -111,8 +111,8 @@ namespace Settings
         static void set(std::string_view setting, std::string_view category, double value);
         static void set(std::string_view setting, std::string_view category, const std::string& value);
         static void set(std::string_view setting, std::string_view category, bool value);
-        static void set(std::string_view setting, std::string_view category, const osg::Vec2f& value);
-        static void set(std::string_view setting, std::string_view category, const osg::Vec3f& value);
+        static void set(std::string_view setting, std::string_view category, const glm::vec2& value);
+        static void set(std::string_view setting, std::string_view category, const glm::vec3& value);
         static void set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value);
         static void set(std::string_view setting, std::string_view category, const std::vector<std::string>& value);
         static void set(std::string_view setting, std::string_view category, const MyGUI::Colour& value);
@@ -178,13 +178,13 @@ namespace Settings
     }
 
     template <>
-    inline osg::Vec2f Manager::getImpl<osg::Vec2f>(std::string_view setting, std::string_view category)
+    inline glm::vec2 Manager::getImpl<glm::vec2>(std::string_view setting, std::string_view category)
     {
         return getVector2(setting, category);
     }
 
     template <>
-    inline osg::Vec3f Manager::getImpl<osg::Vec3f>(std::string_view setting, std::string_view category)
+    inline glm::vec3 Manager::getImpl<glm::vec3>(std::string_view setting, std::string_view category)
     {
         return getVector3(setting, category);
     }

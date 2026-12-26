@@ -246,7 +246,7 @@ namespace MWLua
             auto color = options.get<Misc::Color>("color");
             auto duration = options.get<Misc::FiniteFloat>("duration");
             context.mLuaManager->addAction(
-                [object = Object(object), color = color.toVec(), duration = duration] {
+                [object = Object(object), color = Misc::Convert::toGlm(color.toVec()), duration = duration] {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                     anim->addSpellCastGlow(color, duration);
                 },

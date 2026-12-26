@@ -3,7 +3,7 @@
 
 #include "sanitizer.hpp"
 
-#include <osg/Vec3f>
+#include <glm/vec3.hpp>
 
 #include <cstdint>
 #include <initializer_list>
@@ -23,7 +23,7 @@ namespace Settings
 
     std::unique_ptr<Sanitizer<float>> makeMaxStrictSanitizerFloat(float max);
 
-    std::unique_ptr<Sanitizer<osg::Vec3f>> makeMaxStrictSanitizerVec3f(const osg::Vec3f& max);
+    std::unique_ptr<Sanitizer<glm::vec3>> makeMaxStrictSanitizerVec3f(const glm::vec3& max);
 
     std::unique_ptr<Sanitizer<float>> makeClampSanitizerFloat(float min, float max);
 

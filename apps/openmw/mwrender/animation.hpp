@@ -17,6 +17,8 @@
 #include <components/sceneutil/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
+#include <glm/vec4.hpp>
+
 #include <map>
 #include <optional>
 #include <span>
@@ -368,7 +370,7 @@ namespace MWRender
 
         // Add a spell casting glow to an object. From measuring video taken from the original engine,
         // the glow seems to be about 1.5 seconds except for telekinesis, which is 1 second.
-        void addSpellCastGlow(const osg::Vec4f& color, float glowDuration = 1.5);
+        void addSpellCastGlow(const glm::vec4& color, float glowDuration = 1.5);
 
         virtual void updatePtr(const MWWorld::Ptr& ptr);
 
