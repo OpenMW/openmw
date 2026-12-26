@@ -600,7 +600,7 @@ namespace MWGui
                 {
                     std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek());
                     if (info)
-                        spaceWidth += static_cast<int>(info->advance + info->bearingX);
+                        spaceWidth += static_cast<int>(info->advance);
                     stream.consume();
                 }
 
@@ -610,7 +610,7 @@ namespace MWGui
                 {
                     std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(style->mFont, stream.peek());
                     if (info)
-                        wordWidth += static_cast<int>(info->advance + info->bearingX);
+                        wordWidth += static_cast<int>(info->advance);
                     stream.consume();
                 }
 
@@ -876,7 +876,7 @@ namespace MWGui
                 if (mRenderXform.clip(vr, tr))
                     quad(vr, tr);
 
-                mCursor.left += static_cast<int>(info->bearingX + info->advance);
+                mCursor.left += static_cast<int>(info->advance);
             }
 
             void emitSpace(MyGUI::Char ch)
@@ -884,7 +884,7 @@ namespace MWGui
                 std::optional<MyGUI::GlyphInfo> info = getGlyphInfo(mFont, ch);
 
                 if (info)
-                    mCursor.left += static_cast<int>(info->bearingX + info->advance);
+                    mCursor.left += static_cast<int>(info->advance);
             }
 
         private:

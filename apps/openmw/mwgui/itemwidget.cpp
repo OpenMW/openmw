@@ -129,6 +129,7 @@ namespace MWGui
     {
         if (mFrame)
         {
+            mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height));
             mFrame->setImageCoord(coord);
         }
 
