@@ -93,10 +93,10 @@ namespace
         }
 
         const ESM::RefId& globalVariable = cellref.getGlobalVariable();
-        if (!globalVariable.empty())
+        if (const auto* id = globalVariable.getIf<ESM::StringRefId>())
         {
             const MWBase::World& world = *MWBase::Environment::get().getWorld();
-            const std::string& name = globalVariable.getRefIdString();
+            const std::string& name = id->getValue();
             // Missing if its content file was removed
             if (world.getGlobalVariableType(name) != ' ' && world.getGlobalInt(name))
             {

@@ -298,13 +298,8 @@ namespace MWLua
             objectT["isValid"] = [](const ObjectT& o) { return !o.ptrOrEmpty().isEmpty(); };
             objectT["recordId"] = sol::readonly_property(
                 [](const ObjectT& o) -> std::string { return o.ptr().getCellRef().getRefId().serializeText(); });
-            auto getGlobalVariable = [](const ObjectT& o) -> sol::optional<std::string> {
-                ESM::RefId globalVariable = o.ptr().getCellRef().getGlobalVariable();
-                if (globalVariable.empty())
-                    return sol::nullopt;
-                else
-                    return globalVariable.serializeText();
-            };
+            auto getGlobalVariable
+                = [](const ObjectT& o) -> ESM::RefId { return o.ptr().getCellRef().getGlobalVariable(); };
             auto setGlobalVariable = [](const ObjectT& o, const sol::object& value) {
                 if (std::is_same_v<ObjectT, LObject> && !o.isSelfObject())
                     throw std::runtime_error("Local scripts can set a global variable only on self");
