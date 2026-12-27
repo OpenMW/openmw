@@ -52,6 +52,9 @@ namespace MWGui
         void setMouseEmulationCursorVisible(bool visible);
         void setMouseEmulationCursorPosition(int left, int top);
 
+        /// Let the world receive mouse input while the HUD itself is hidden
+        void setWorldInputVisible(bool visible);
+
         void onFrame(float dt) override;
 
         void setCellName(const std::string& cellName);
@@ -79,6 +82,7 @@ namespace MWGui
         MyGUI::ScrollView* mMinimap = nullptr;
         MyGUI::ImageBox* mCrosshair = nullptr;
         MyGUI::ImageBox* mMouseEmulationCursor = nullptr;
+        MyGUI::Widget* mWorldInput = nullptr;
         MyGUI::TextBox* mCellNameBox = nullptr;
         MyGUI::TextBox* mWeaponSpellBox = nullptr;
         MyGUI::Widget *mDrowningBar = nullptr, *mDrowningFrame = nullptr, *mDrowningFlash = nullptr;

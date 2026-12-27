@@ -652,7 +652,8 @@ namespace MWGui
             return; // UI not created yet
 
         mHud->setVisible(mHudEnabled && !loading);
-        mToolTips->setVisible(mHudEnabled && !loading);
+        mHud->setWorldInputVisible(!mHudEnabled && !loading);
+        mToolTips->setVisible(!loading);
 
         bool gameMode = !isGuiMode();
 
