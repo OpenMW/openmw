@@ -44,7 +44,7 @@ namespace ESM
         std::string mStringId;
         Type mType;
         InfoContainer mInfo;
-        InfoOrder<DialInfo> mInfoOrder;
+        InfoOrder<DialInfo> mInfoOrder; // Used only while loading. setUp() moves the infos to mInfo.
 
         // Parameters: Info ID, (Info iterator, Deleted flag)
         typedef std::map<ESM::RefId, std::pair<InfoContainer::iterator, bool>> LookupMap;
