@@ -119,10 +119,11 @@ namespace MWMechanics
          * @return was the crime seen?
          */
         bool commitCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false,
-            bool lethalHit = false) override;
+            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false, bool lethalHit = false,
+            const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified) override;
         /// @return false if the attack was considered a "friendly hit" and forgiven
-        bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false) override;
+        bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false,
+            const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified) override;
 
         /// Notify that actor was killed, add a murder bounty if applicable
         /// @note No-op for non-player attackers
@@ -249,13 +250,13 @@ namespace MWMechanics
         bool canCommitCrimeAgainst(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker);
         bool isCrimeWitnessCandidate(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
             std::set<MWWorld::Ptr>& playerFollowers);
-        bool canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        bool canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isMagicalAssault,
             std::set<MWWorld::Ptr>& playerFollowers);
-        bool canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
+        bool canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isLethalHit,
             std::set<MWWorld::Ptr>& playerFollowers);
 
         bool reportCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId, int arg = 0, bool lethalHit = false);
+            const ESM::RefId& factionId, int arg = 0, bool lethalHit = false, bool isMagicalAssault = false);
     };
 }
 

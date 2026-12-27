@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "../mwmechanics/damagesourcetype.hpp"
 #include "../mwworld/ptr.hpp"
 
 namespace osg
@@ -136,10 +137,12 @@ namespace MWBase
          * @return was the crime seen?
          */
         virtual bool commitCrime(const MWWorld::Ptr& ptr, const MWWorld::Ptr& victim, OffenseType type,
-            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false, bool lethalHit = false)
+            const ESM::RefId& factionId = ESM::RefId(), int arg = 0, bool victimAware = false, bool lethalHit = false,
+            const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified)
             = 0;
         /// @return false if the attack was considered a "friendly hit" and forgiven
-        virtual bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false)
+        virtual bool actorAttacked(const MWWorld::Ptr& victim, const MWWorld::Ptr& attacker, bool lethalHit = false,
+            const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified)
             = 0;
 
         /// Notify that actor was killed, add a murder bounty if applicable
