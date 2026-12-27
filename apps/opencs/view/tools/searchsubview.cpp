@@ -1,5 +1,7 @@
 #include "searchsubview.hpp"
 
+#include <QScopeGuard>
+#include <QSortFilterProxyModel>
 #include <QVBoxLayout>
 
 #include <optional>
@@ -40,8 +42,33 @@ void CSVTools::SearchSubView::replace(bool selection)
 
     CSMTools::Search search(mSearch);
     CSMWorld::IdTableBase* currentTable = nullptr;
+
+    // Bulk replacement must not re-sort and repaint the report for every single match.
+    QSortFilterProxyModel* proxy = qobject_cast<QSortFilterProxyModel*>(mTable->model());
+    const bool dynamicSortFilter = !selection && proxy && proxy->dynamicSortFilter();
+    const bool updatesEnabled = mTable->updatesEnabled();
+    if (!selection)
+    {
+        if (proxy)
+            proxy->setDynamicSortFilter(false);
+
+        mTable->setUpdatesEnabled(false);
+    }
+
+    // Still restore old values even if we throw an exception
+    const auto restoreViewState = qScopeGuard([this, proxy, dynamicSortFilter, updatesEnabled] {
+        mTable->setUpdatesEnabled(updatesEnabled);
+        if (dynamicSortFilter)
+        {
+            proxy->setDynamicSortFilter(true);
+            if (proxy->sortColumn() >= 0)
+                proxy->sort(proxy->sortColumn(), proxy->sortOrder());
+        }
+    });
+
     // Replace All is undone in a single step, replacements of selected rows keep their own undo steps.
     std::optional<CSMWorld::CommandMacro> commands;
+    std::vector<int> replacedRows;
     if (!selection)
         commands.emplace(mDocument.getUndoStack(), tr("Replace All"));
 
@@ -72,10 +99,37 @@ void CSVTools::SearchSubView::replace(bool selection)
 
         if (replaced)
         {
-            mTable->flagAsReplaced(*iter);
+            if (selection || !autoDelete)
+                mTable->flagAsReplaced(*iter);
 
             if (autoDelete)
-                mTable->model()->removeRows(*iter, 1);
+            {
+                if (selection)
+                    mTable->model()->removeRows(*iter, 1);
+                else
+                    replacedRows.push_back(*iter);
+            }
+        }
+    }
+
+    if (!selection)
+    {
+        // Indices are collected in descending order, so adjacent rows can be removed in a single call
+        // instead of updating the proxy mapping for every row.
+        std::size_t i = 0;
+        while (i < replacedRows.size())
+        {
+            const int lastRow = replacedRows[i];
+            int count = 0;
+
+            while (i < replacedRows.size() && replacedRows[i] == lastRow - count)
+            {
+                ++i;
+                ++count;
+            }
+
+            const int firstRow = lastRow - count + 1;
+            mTable->model()->removeRows(firstRow, count);
         }
     }
 }

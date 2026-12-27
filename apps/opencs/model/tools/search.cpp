@@ -25,45 +25,14 @@
 void CSMTools::Search::searchTextCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
     const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const
 {
-    // using QString here for easier handling of case folding.
+    const QString text = model->data(index).toString();
 
-    QString search = QString::fromUtf8(mText.c_str());
-    QString text = model->data(index).toString();
-
-    int pos = 0;
-
-    Qt::CaseSensitivity caseSensitivity = mCase ? Qt::CaseSensitive : Qt::CaseInsensitive;
-    while ((pos = text.indexOf(search, pos, caseSensitivity)) != -1)
-    {
-        std::string hint = makeHint(model, index, writable, pos, search.length()).toString();
-
-        messages.add(id, formatDescription(text, pos, search.length()).toUtf8().data(), hint);
-
-        pos += search.length();
-    }
-}
-
-void CSMTools::Search::searchRegExCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const
-{
-    // TODO: verify regular expression before starting a search
-    if (!mRegExp.isValid())
-        return;
-
-    QString text = model->data(index).toString();
-
-    QRegularExpressionMatchIterator i = mRegExp.globalMatch(text);
-    while (i.hasNext())
-    {
-        QRegularExpressionMatch match = i.next();
-
-        int pos = match.capturedStart();
-        int length = match.capturedLength();
-
-        std::string hint = makeHint(model, index, writable, pos, length).toString();
-
+    forEachMatch(text, [&](int pos, int length) {
+        auto hint = makeHint(model, index, writable, pos, length).toString();
         messages.add(id, formatDescription(text, pos, length).toUtf8().data(), hint);
-    }
+
+        return true;
+    });
 }
 
 void CSMTools::Search::searchRecordStateCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
@@ -201,7 +170,7 @@ CSMTools::Search::Search()
 {
 }
 
-CSMTools::Search::Search(Type type, bool caseSensitive, const std::string& value)
+CSMTools::Search::Search(Type type, bool caseSensitive, const QString& value)
     : mType(type)
     , mText(value)
     , mValue(0)
@@ -303,14 +272,10 @@ void CSMTools::Search::searchCell(const CSMWorld::IdTableBase* model, const QMod
     {
         case Type_Text:
         case Type_Id:
-
-            searchTextCell(model, index, id, writable, messages);
-            break;
-
         case Type_TextRegEx:
         case Type_IdRegEx:
 
-            searchRegExCell(model, index, id, writable, messages);
+            searchTextCell(model, index, id, writable, messages);
             break;
 
         case Type_RecordState:
@@ -381,7 +346,7 @@ bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTab
     const std::optional<Hint> hint = Hint::tryParse(messageHint);
 
     // Only current, writable search matches can be replaced.
-    if (!hint || !hint->mWritable || !isHintValid(model, id, messageHint))
+    if (!hint || !hint->mWritable)
         return false;
 
     QModelIndex index;
@@ -416,7 +381,7 @@ bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTab
         }
     }
 
-    if (!index.isValid())
+    if (!index.isValid() || !isHintValid(model, index, *hint))
         return false;
 
     // Replace text in found cell's data
@@ -426,19 +391,26 @@ bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTab
     return true;
 }
 
-bool CSMTools::Search::isHintValid(
-    const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const
+bool CSMTools::Search::isHintValid(const CSMWorld::IdTableBase* model, const QModelIndex& index, const Hint& hint) const
 {
-    const QModelIndex index = model->getModelIndex(id.getId(), mIdColumn);
-    if (!index.isValid())
+    bool writable = model->flags(index) & Qt::ItemIsEditable;
+    if (index.parent().isValid())
+        writable = writable && (model->flags(index.parent()) & Qt::ItemIsEditable);
+
+    if (!writable)
         return false;
 
-    CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
-    searchRow(model, index.row(), messages);
+    bool found = false;
+    forEachMatch(model->data(index).toString(), [&](int pos, int length) {
+        if (pos == hint.mPos)
+        {
+            found = length == hint.mLength;
+            return false;
+        }
 
-    for (CSMDoc::Messages::Iterator iter(messages.begin()); iter != messages.end(); ++iter)
-        if (iter->mHint == messageHint)
-            return true;
+        // Matches are ordered by position, so the requested one can not follow.
+        return pos < hint.mPos;
+    });
 
-    return false;
+    return found;
 }
