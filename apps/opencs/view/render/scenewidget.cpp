@@ -23,6 +23,8 @@
 #include <osg/Group>
 #include <osg/Matrix>
 #include <osg/PrimitiveSet>
+#include <osg/Program>
+#include <osg/Shader>
 #include <osg/StateAttribute>
 #include <osg/StateSet>
 #include <osg/Transform>
@@ -317,10 +319,10 @@ namespace CSVRender
 
         osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
 
-        vertices->push_back(osg::Vec3(0.0f, 0.0f, -1.0f));
-        vertices->push_back(osg::Vec3(1.0f, 0.0f, -1.0f));
-        vertices->push_back(osg::Vec3(0.0f, 1.0f, -1.0f));
-        vertices->push_back(osg::Vec3(1.0f, 1.0f, -1.0f));
+        vertices->push_back(osg::Vec3(-1.0f, -1.0f, 0.0f));
+        vertices->push_back(osg::Vec3(1.0f, -1.0f, 0.0f));
+        vertices->push_back(osg::Vec3(-1.0f, 1.0f, 0.0f));
+        vertices->push_back(osg::Vec3(1.0f, 1.0f, 0.0f));
 
         geometry->setVertexArray(vertices);
 
@@ -339,10 +341,10 @@ namespace CSVRender
         geometry->addPrimitiveSet(primitives);
 
         osg::ref_ptr<osg::Vec4ubArray> colours = new osg::Vec4ubArray;
-        colours->push_back(osg::Vec4ub(gradientColour.red(), gradientColour.green(), gradientColour.blue(), 1.0f));
-        colours->push_back(osg::Vec4ub(gradientColour.red(), gradientColour.green(), gradientColour.blue(), 1.0f));
-        colours->push_back(osg::Vec4ub(bgColour.red(), bgColour.green(), bgColour.blue(), 1.0f));
-        colours->push_back(osg::Vec4ub(bgColour.red(), bgColour.green(), bgColour.blue(), 1.0f));
+        colours->push_back(osg::Vec4ub(gradientColour.red(), gradientColour.green(), gradientColour.blue(), 255));
+        colours->push_back(osg::Vec4ub(gradientColour.red(), gradientColour.green(), gradientColour.blue(), 255));
+        colours->push_back(osg::Vec4ub(bgColour.red(), bgColour.green(), bgColour.blue(), 255));
+        colours->push_back(osg::Vec4ub(bgColour.red(), bgColour.green(), bgColour.blue(), 255));
 
         geometry->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
 
@@ -353,11 +355,27 @@ namespace CSVRender
 
     osg::ref_ptr<osg::Camera> SceneWidget::createGradientCamera(QColor& bgColour, QColor& gradientColour)
     {
+        static constexpr char vertexShaderSource[] = R"glsl(#version 120
+varying vec4 passColor;
+
+void main()
+{
+    gl_Position = gl_Vertex;
+    passColor = gl_Color;
+}
+)glsl";
+
+        static constexpr char fragmentShaderSource[] = R"glsl(#version 120
+varying vec4 passColor;
+
+void main()
+{
+    gl_FragColor = passColor;
+}
+)glsl";
+
         osg::ref_ptr<osg::Camera> camera = new osg::Camera();
         camera->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
-        camera->setProjectionMatrix(osg::Matrix::ortho2D(0, 1.0f, 0, 1.0f));
-        camera->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
-        camera->setViewMatrix(osg::Matrix::identity());
 
         camera->setClearMask(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
         camera->setAllowEventFocus(false);
@@ -365,6 +383,11 @@ namespace CSVRender
         // draw subgraph before main camera view.
         camera->setRenderOrder(osg::Camera::PRE_RENDER);
 
+        osg::ref_ptr<osg::Program> program = new osg::Program;
+        program->addShader(new osg::Shader(osg::Shader::VERTEX, vertexShaderSource));
+        program->addShader(new osg::Shader(osg::Shader::FRAGMENT, fragmentShaderSource));
+
+        camera->getOrCreateStateSet()->setAttribute(program.get());
         camera->getOrCreateStateSet()->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
 
         osg::ref_ptr<osg::Geometry> gradientQuad = createGradientRectangle(bgColour, gradientColour);
