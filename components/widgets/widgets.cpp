@@ -1,6 +1,7 @@
 #include "widgets.hpp"
 
 #include <MyGUI_FactoryManager.h>
+#include <MyGUI_LayoutManager.h>
 
 #include "box.hpp"
 #include "imagebutton.hpp"
@@ -11,6 +12,14 @@
 
 namespace Gui
 {
+    namespace
+    {
+        void onBoxCreated(MyGUI::Widget* widget, const MyGUI::WidgetInfo&)
+        {
+            if (auto* box = dynamic_cast<Box*>(widget))
+                box->notifyChildrenSizeChanged();
+        }
+    }
 
     void registerAllWidgets()
     {
@@ -28,6 +37,7 @@ namespace Gui
         MyGUI::FactoryManager::getInstance().registerFactory<Gui::NumericEditBox>("Widget");
         MyGUI::FactoryManager::getInstance().registerFactory<Gui::SharedStateButton>("Widget");
         MyGUI::FactoryManager::getInstance().registerFactory<Gui::WindowCaption>("Widget");
+        MyGUI::LayoutManager::getInstance().eventCreateWidget += MyGUI::newDelegate(onBoxCreated);
     }
 
 }

@@ -286,11 +286,6 @@ namespace Gui
         setWidgetClient(client);
     }
 
-    void HBox::onWidgetCreated(MyGUI::Widget* /*widget*/)
-    {
-        align();
-    }
-
     MyGUI::IntSize HBox::getRequestedSize()
     {
         MyGUI::IntSize size(0, 0);
@@ -474,11 +469,6 @@ namespace Gui
             size.width += mPadding * 2;
         }
         return size;
-    }
-
-    void VBox::onWidgetCreated(MyGUI::Widget* /*widget*/)
-    {
-        align();
     }
 
     Spacer::Spacer()

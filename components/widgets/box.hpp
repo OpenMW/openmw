@@ -138,8 +138,6 @@ namespace Gui
         MyGUI::IntSize getRequestedSize() override;
 
         void setPropertyOverride(std::string_view key, std::string_view value) override;
-
-        void onWidgetCreated(MyGUI::Widget* widget) override;
     };
 
     class VBox : public Box, public MyGUI::Widget
@@ -157,8 +155,6 @@ namespace Gui
         MyGUI::IntSize getRequestedSize() override;
 
         void setPropertyOverride(std::string_view key, std::string_view value) override;
-
-        void onWidgetCreated(MyGUI::Widget* widget) override;
     };
 
 }
