@@ -302,7 +302,7 @@ namespace MWGui
         if (mSaving)
         {
             // If overwriting an existing slot, ask for confirmation first
-            if (mCurrentSlot != nullptr && !reallySure)
+            if (mCurrentSlot != nullptr && !MWState::isLegacySaveExtension(mCurrentSlot->mPath) && !reallySure)
             {
                 ConfirmationDialog* dialog = MWBase::Environment::get().getWindowManager()->getConfirmationDialog();
                 dialog->askForConfirmation("#{OMWEngine:OverwriteGameConfirmation}");

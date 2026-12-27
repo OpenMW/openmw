@@ -265,7 +265,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         MWBase::Environment::get().getWindowManager()->copyNextFrameToLoadingScreen();
         writeScreenshot(profile.mScreenshot);
 
-        if (!slot)
+        if (!slot || isLegacySaveExtension(slot->mPath))
             slot = character->createSlot(profile);
         else
             slot = character->updateSlot(slot, profile);
@@ -417,7 +417,8 @@ void MWState::StateManager::quickSave(std::string name)
         for (auto& save : *currentCharacter)
         {
             // Visiting slots allows the quicksave finder to find the oldest quicksave
-            saveFinder.visitSave(&save);
+            if (!isLegacySaveExtension(save.mPath))
+                saveFinder.visitSave(&save);
         }
     }
 
@@ -493,7 +494,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         ESM::ESMReader reader;
         bool checkedContentFiles = false;
-        if (Misc::StringUtils::ciEqual(Files::pathToUnicodeString(filepath.extension()), ".ess"))
+        if (isLegacySaveExtension(filepath))
         {
             Log(Debug::Info) << "Importing save file " << filepath.filename();
 

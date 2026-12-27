@@ -20,6 +20,8 @@ namespace MWState
         std::filesystem::file_time_type mTimeStamp;
     };
 
+    bool isLegacySaveExtension(const std::filesystem::path& path);
+
     std::string_view getFirstGameFile(const std::vector<std::string>& contentFiles);
 
     class Character

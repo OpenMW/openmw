@@ -40,6 +40,11 @@ bool MWState::operator<(const Character& left, const Character& right)
     return right.mSlots.back() < left.mSlots.back();
 }
 
+bool MWState::isLegacySaveExtension(const std::filesystem::path& path)
+{
+    return Misc::StringUtils::ciEqual(Files::pathToUnicodeString(path.extension()), legacySaveExtension);
+}
+
 std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles)
 {
     for (const std::string& c : contentFiles)
@@ -57,7 +62,7 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     slot.mTimeStamp = std::filesystem::last_write_time(path);
 
     ESM::ESMReader reader;
-    if (Misc::StringUtils::ciEqual(Files::pathToUnicodeString(path.extension()), ".ess"))
+    if (isLegacySaveExtension(path))
     {
         reader.setEncoder(mEncoder);
         reader.open(slot.mPath);
@@ -124,8 +129,7 @@ MWState::Character::Character(const std::filesystem::path& saves, const std::str
         {
             // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
             const std::string filename = Files::pathToUnicodeString(iter.path().filename());
-            if (!Misc::StringUtils::ciEndsWith(filename, saveExtension)
-                && !Misc::StringUtils::ciEndsWith(filename, legacySaveExtension))
+            if (!Misc::StringUtils::ciEndsWith(filename, saveExtension) && !isLegacySaveExtension(iter.path()))
                 continue;
 
             try
