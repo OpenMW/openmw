@@ -16,6 +16,7 @@
 #include "../doc/messages.hpp"
 
 #include "../world/columnbase.hpp"
+#include "../world/commandmacro.hpp"
 #include "../world/commands.hpp"
 #include "../world/idtablebase.hpp"
 #include "../world/universalid.hpp"
@@ -370,6 +371,13 @@ void CSMTools::Search::setPadding(int before, int after)
 bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
     const std::string& messageHint, const std::string& replaceText) const
 {
+    CSMWorld::CommandMacro commands(undoStack);
+    return replace(commands, model, id, messageHint, replaceText);
+}
+
+bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTableBase* model,
+    const CSMWorld::UniversalId& id, const std::string& messageHint, const std::string& replaceText) const
+{
     const std::optional<Hint> hint = Hint::tryParse(messageHint);
 
     // Only current, writable search matches can be replaced.
@@ -414,7 +422,7 @@ bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* mod
     // Replace text in found cell's data
     QString text = model->data(index).toString();
     text.replace(hint->mPos, hint->mLength, QString::fromUtf8(replaceText.c_str()));
-    undoStack.push(new CSMWorld::ModifyCommand(*model, index, text));
+    commands.push(new CSMWorld::ModifyCommand(*model, index, text));
     return true;
 }
 

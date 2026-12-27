@@ -2,11 +2,14 @@
 
 #include <QVBoxLayout>
 
+#include <optional>
+
 #include "../../model/doc/document.hpp"
 #include "../../model/doc/state.hpp"
 #include "../../model/prefs/state.hpp"
 #include "../../model/tools/reportmodel.hpp"
 #include "../../model/tools/search.hpp"
+#include "../../model/world/commandmacro.hpp"
 #include "../../model/world/idtablebase.hpp"
 
 #include "../world/creator.hpp"
@@ -37,6 +40,10 @@ void CSVTools::SearchSubView::replace(bool selection)
 
     CSMTools::Search search(mSearch);
     CSMWorld::IdTableBase* currentTable = nullptr;
+    // Replace All is undone in a single step, replacements of selected rows keep their own undo steps.
+    std::optional<CSMWorld::CommandMacro> commands;
+    if (!selection)
+        commands.emplace(mDocument.getUndoStack(), tr("Replace All"));
 
     // We are running through the indices in reverse order to avoid messing up multiple results
     // in a single string.
@@ -56,7 +63,14 @@ void CSVTools::SearchSubView::replace(bool selection)
 
         std::string hint = model->getHint(*iter);
 
-        if (search.replace(mDocument.getUndoStack(), table, id, hint, replace))
+        bool replaced;
+
+        if (selection)
+            replaced = search.replace(mDocument.getUndoStack(), table, id, hint, replace);
+        else
+            replaced = search.replace(*commands, table, id, hint, replace);
+
+        if (replaced)
         {
             mTable->flagAsReplaced(*iter);
 

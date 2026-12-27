@@ -20,6 +20,7 @@ namespace CSMDoc
 
 namespace CSMWorld
 {
+    class CommandMacro;
     class IdTableBase;
     class UniversalId;
 }
@@ -115,6 +116,12 @@ namespace CSMTools
         //
         // Call configure() for the model before replacing.
         bool replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
+            const std::string& messageHint, const std::string& replaceText) const;
+       
+        // Return true if a replacement command was added to the command macro
+        //
+        // Call configure() for the model before replacing.
+        bool replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
             const std::string& messageHint, const std::string& replaceText) const;
     };
 }

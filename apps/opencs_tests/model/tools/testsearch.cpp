@@ -2,6 +2,7 @@
 #include <apps/opencs/model/tools/reportmodel.hpp>
 #include <apps/opencs/model/tools/search.hpp>
 #include <apps/opencs/model/world/columnimp.hpp>
+#include <apps/opencs/model/world/commandmacro.hpp>
 #include <apps/opencs/model/world/idtable.hpp>
 #include <apps/opencs/model/world/idtree.hpp>
 #include <apps/opencs/model/world/nestedcoladapterimp.hpp>
@@ -152,6 +153,29 @@ namespace CSMTools
             EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, original);
             EXPECT_EQ(mInfos.getRecord(0).mState, state);
             undoStack.redo();
+            undoStack.redo();
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+        }
+
+        TEST_P(SearchTest, replaces_all_matches_in_a_single_macro)
+        {
+            const auto search = makeSearch();
+            const auto messages = searchRow(search);
+            ASSERT_EQ(messages.size(), 2);
+            QUndoStack undoStack;
+            const std::string original = mInfos.getRecord(0).get().mResultScript;
+            const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
+            {
+                CSMWorld::CommandMacro commands(undoStack, "Replace All");
+                for (auto iter = messages.rbegin(); iter != messages.rend(); ++iter)
+                    search.replace(commands, &mModel, mId, iter->mHint, "Replacement");
+            }
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+            EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
+            undoStack.undo();
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, original);
             undoStack.redo();
             EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
                 readOnly ? original : "set Replacement to 1\nset Replacement to 2");
