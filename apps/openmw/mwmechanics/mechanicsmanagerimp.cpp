@@ -98,7 +98,7 @@ namespace
             const MWBase::World& world = *MWBase::Environment::get().getWorld();
             const std::string& name = id->getValue();
             // Missing if its content file was removed
-            if (world.getGlobalVariableType(name) != ' ' && world.getGlobalInt(name))
+            if (world.getGlobalVariableType(name) != ' ' && world.getGlobalFloat(name) != 0)
             {
                 isOwned = false;
                 isFactionOwned = false;
