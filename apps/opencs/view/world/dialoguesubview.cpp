@@ -867,7 +867,7 @@ void CSVWorld::SimpleDialogueSubView::updateCurrentId()
 {
     std::vector<std::string> selection;
     selection.push_back(getUniversalId().getId());
-    mCommandDispatcher.setSelection(selection);
+    mCommandDispatcher.setSelection(std::move(selection));
 }
 
 void CSVWorld::DialogueSubView::addButtonBar()
