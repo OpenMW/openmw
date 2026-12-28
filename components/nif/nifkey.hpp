@@ -251,7 +251,7 @@ namespace Nif
                 const osg::Quat& prev = keys[i == 0 ? i : i - 1].second.mValue;
                 const osg::Quat& next = keys[i + 1 == keys.size() ? i : i + 1].second.mValue;
                 KeyT<osg::Quat>& key = keys[i].second;
-                const osg::Quat inv = key.mValue.inverse();
+                const osg::Quat inv = key.mValue.conj();
                 const osg::Quat len = Impl::quatLog(inv * prev) + Impl::quatLog(inv * next);
                 key.mInTan = key.mOutTan = key.mValue * Impl::quatExp(len * -0.25f);
             }
@@ -283,8 +283,8 @@ namespace Nif
                 const float span = next.mTime - prev.mTime;
                 const float lead = span > 0.f ? (key.mTime - prev.mTime) / span : 0.f;
                 const float trail = span > 0.f ? (next.mTime - key.mTime) / span : 0.f;
-                const osg::Quat incoming = Impl::quatLog(prev.mValue.inverse() * key.mValue);
-                const osg::Quat outgoing = Impl::quatLog(key.mValue.inverse() * next.mValue);
+                const osg::Quat incoming = Impl::quatLog(prev.mValue.conj() * key.mValue);
+                const osg::Quat outgoing = Impl::quatLog(key.mValue.conj() * next.mValue);
                 const osg::Quat arriving = (incoming * key.mA + outgoing * key.mB) * trail;
                 const osg::Quat leaving = (incoming * key.mC + outgoing * key.mD) * lead;
                 key.mInTan = key.mValue * Impl::quatExp((incoming - arriving) * 0.5f);
