@@ -54,7 +54,6 @@ namespace Gui
 
     protected:
         void setPropertyOverride(std::string_view key, std::string_view value) override;
-        std::string mFontSize;
     };
 
     class AutoSizedEditBox : public AutoSizedWidget, public EditBox
@@ -70,7 +69,6 @@ namespace Gui
     protected:
         void setPropertyOverride(std::string_view key, std::string_view value) override;
         int getWidth();
-        std::string mFontSize;
         bool mShrink = false;
         bool mWasResized = false;
         int mMaxWidth = 0;
@@ -86,7 +84,6 @@ namespace Gui
 
     protected:
         void setPropertyOverride(std::string_view key, std::string_view value) override;
-        std::string mFontSize;
     };
 
     /**

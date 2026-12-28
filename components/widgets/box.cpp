@@ -66,8 +66,8 @@ namespace Gui
             {
                 int maxLineWidth = 0;
                 const MyGUI::VectorLineInfo& lines = getSubWidgetText()->castType<MyGUI::EditText>()->getLineInfo();
-                for (unsigned int i = 0; i < lines.size(); ++i)
-                    maxLineWidth = std::max(maxLineWidth, lines[i].width);
+                for (const auto& line : lines)
+                    maxLineWidth = std::max(maxLineWidth, line.width);
 
                 textWidth = std::min(maxLineWidth, textWidth);
             }
@@ -294,7 +294,7 @@ namespace Gui
     MyGUI::IntSize HBox::getRequestedSize()
     {
         MyGUI::IntSize size(0, 0);
-        for (unsigned int i = 0; i < getChildCount(); ++i)
+        for (size_t i = 0; i < getChildCount(); ++i)
         {
             bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
             if (hidden)
@@ -444,7 +444,7 @@ namespace Gui
     MyGUI::IntSize VBox::getRequestedSize()
     {
         MyGUI::IntSize size(0, 0);
-        for (unsigned int i = 0; i < getChildCount(); ++i)
+        for (size_t i = 0; i < getChildCount(); ++i)
         {
             bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
             if (hidden)
