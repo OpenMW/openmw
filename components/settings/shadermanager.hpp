@@ -3,8 +3,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <optional>
-#include <unordered_map>
+#include <string>
+#include <variant>
 #include <vector>
 
 #include <yaml-cpp/yaml.h>
@@ -54,8 +56,6 @@ namespace Settings
 
         void setMode(Mode mode) { mMode = mode; }
 
-        const YAML::Node& getRoot() { return mData; }
-
         template <class T>
         bool setValue(const std::string& tname, const std::string& uname, const T& value)
         {
@@ -66,7 +66,7 @@ namespace Settings
                 return false;
             }
 
-            mData["config"][tname][uname] = value;
+            mAssignedValues[tname][uname] = value;
             return true;
         }
 
@@ -82,7 +82,11 @@ namespace Settings
 
             try
             {
-                auto value = mData["config"][tname][uname];
+                YAML::Node value;
+                if (const Value* assignedValue = findAssignedValue(tname, uname))
+                    std::visit([&](const auto& typedValue) { value = typedValue; }, *assignedValue);
+                else
+                    value.reset(mData["config"][tname][uname]);
 
                 if (!value)
                     return std::nullopt;
@@ -101,6 +105,7 @@ namespace Settings
         bool load(const std::filesystem::path& path)
         {
             mData = YAML::Null;
+            mAssignedValues.clear();
             mPath = path;
 
             Log(Debug::Info) << "Loading shader settings file: " << mPath;
@@ -144,9 +149,19 @@ namespace Settings
 
             Log(Debug::Info) << "Saving shader settings file: " << mPath;
 
+            YAML::Node data = YAML::Clone(mData);
+            for (const auto& [tname, uniforms] : mAssignedValues)
+            {
+                for (const auto& [uname, value] : uniforms)
+                {
+                    YAML::Node node = data["config"][tname][uname];
+                    std::visit([&](const auto& typedValue) { node = typedValue; }, value);
+                }
+            }
+
             YAML::Emitter out;
             out.SetMapFormat(YAML::Block);
-            out << mData;
+            out << data;
 
             std::ofstream fout(mPath);
             fout << out.c_str();
@@ -161,8 +176,22 @@ namespace Settings
         }
 
     private:
+        using Value = std::variant<bool, int, float, osg::Vec2f, osg::Vec3f, osg::Vec4f, std::vector<int>,
+            std::vector<float>, std::vector<osg::Vec2f>, std::vector<osg::Vec3f>, std::vector<osg::Vec4f>>;
+
+        const Value* findAssignedValue(const std::string& tname, const std::string& uname) const
+        {
+            const auto uniforms = mAssignedValues.find(tname);
+            if (uniforms == mAssignedValues.end())
+                return nullptr;
+
+            const auto value = uniforms->second.find(uname);
+            return value == uniforms->second.end() ? nullptr : &value->second;
+        }
+
         std::filesystem::path mPath;
         YAML::Node mData;
+        std::map<std::string, std::map<std::string, Value>> mAssignedValues;
         Mode mMode = Mode::Normal;
     };
 }
