@@ -76,8 +76,6 @@ namespace MWWorld
             mCellRef.mVariant);
     }
 
-    static const std::string emptyString = "";
-
     ESM::Position CellRef::getDoorDest() const
     {
 
@@ -237,25 +235,25 @@ namespace MWWorld
         }
     }
 
-    const std::string& CellRef::getGlobalVariable() const
+    ESM::RefId CellRef::getGlobalVariable() const
     {
         return std::visit(ESM::VisitOverload{
-                              [&](const ESM4::Reference& /*ref*/) -> const std::string& { return emptyString; },
-                              [&](const ESM4::ActorCharacter& /*ref*/) -> const std::string& { return emptyString; },
-                              [&](const ESM::CellRef& ref) -> const std::string& { return ref.mGlobalVariable; },
+                              [&](const ESM4::Reference& /*ref*/) { return ESM::RefId(); },
+                              [&](const ESM4::ActorCharacter& /*ref*/) { return ESM::RefId(); },
+                              [&](const ESM::CellRef& ref) { return ref.mGlobalVariable; },
                           },
             mCellRef.mVariant);
     }
 
-    void CellRef::resetGlobalVariable()
+    void CellRef::setGlobalVariable(const ESM::RefId& globalVariable)
     {
-        if (!getGlobalVariable().empty())
+        if (globalVariable != getGlobalVariable())
         {
             mChanged = true;
             std::visit(ESM::VisitOverload{
                            [&](ESM4::Reference& /*ref*/) {},
                            [&](ESM4::ActorCharacter& /*ref*/) {},
-                           [&](ESM::CellRef& ref) { ref.mGlobalVariable.erase(); },
+                           [&](ESM::CellRef& ref) { ref.mGlobalVariable = globalVariable; },
                        },
                 mCellRef.mVariant);
         }

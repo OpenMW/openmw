@@ -350,6 +350,20 @@ testing.registerLocalTestStep('camera.getFocusRay should report the object under
             'Focus ray hit position ' .. testing.formatActualExpected(ray.hitPos, self.position))
     end)
 
+testing.registerLocalTest('self.globalVariable should be writable',
+    function()
+        self.globalVariable = 'year'
+        testing.expectEqual(self.globalVariable, 'year')
+
+        local ok, err = pcall(function() self.globalVariable = 1 end)
+        testing.expectEqual(ok, false, 'Only a string or nil should be accepted')
+        testing.expectEqual(err, 'Value "1" can not be casted to string')
+        testing.expectEqual(self.globalVariable, 'year')
+
+        self.globalVariable = nil
+        testing.expectEqual(self.globalVariable, nil)
+    end)
+
 testing.registerLocalTest('player memory limit',
     function()
         local ok, err = pcall(function()

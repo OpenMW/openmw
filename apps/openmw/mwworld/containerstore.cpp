@@ -431,7 +431,7 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 
     // We do not need to store owners for items in container stores - we do not use it anyway.
     item.getCellRef().setOwner(ESM::RefId());
-    item.getCellRef().resetGlobalVariable();
+    item.getCellRef().setGlobalVariable(ESM::RefId());
     item.getCellRef().setFaction(ESM::RefId());
     item.getCellRef().setFactionRank(-2);
 

@@ -92,11 +92,17 @@ namespace
                 isFactionOwned = true;
         }
 
-        const std::string& globalVariable = cellref.getGlobalVariable();
-        if (!globalVariable.empty() && MWBase::Environment::get().getWorld()->getGlobalInt(globalVariable))
+        const ESM::RefId& globalVariable = cellref.getGlobalVariable();
+        if (const auto* id = globalVariable.getIf<ESM::StringRefId>())
         {
-            isOwned = false;
-            isFactionOwned = false;
+            const MWBase::World& world = *MWBase::Environment::get().getWorld();
+            const std::string& name = id->getValue();
+            // Missing if its content file was removed
+            if (world.getGlobalVariableType(name) != ' ' && world.getGlobalFloat(name) != 0)
+            {
+                isOwned = false;
+                isFactionOwned = false;
+            }
         }
 
         if (!cellref.getOwner().empty())

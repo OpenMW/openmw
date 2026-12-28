@@ -742,7 +742,7 @@ namespace MWGui
                 ret += std::format("\nStolen {} from {}", owner.second, owner.first.toDebugString());
         }
 
-        ret += getMiscString(cellref.getGlobalVariable(), "Global");
+        ret += getMiscString(cellref.getGlobalVariable().getRefIdString(), "Global");
         return ret;
     }
 

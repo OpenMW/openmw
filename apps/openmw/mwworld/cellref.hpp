@@ -145,9 +145,8 @@ namespace MWWorld
         // Name of a global variable. If the global variable is set to '1', using the object is temporarily allowed
         // even if it has an Owner field.
         // Used by bed rent scripts to allow the player to use the bed for the duration of the rent.
-        const std::string& getGlobalVariable() const;
-
-        void resetGlobalVariable();
+        ESM::RefId getGlobalVariable() const;
+        void setGlobalVariable(const ESM::RefId& globalVariable);
 
         // ID of creature trapped in this soul gem
         ESM::RefId getSoul() const
