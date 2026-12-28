@@ -29,8 +29,8 @@ namespace Nif
     struct KeyT
     {
         T mValue;
-        T mInTan; // Only for Quadratic interpolation, and never for QuaternionKeyList
-        T mOutTan; // Only for Quadratic interpolation, and never for QuaternionKeyList
+        T mInTan; // Predefined for quadratic interpolation of non-quaternions
+        T mOutTan; // and generated for TCB interpolation and quaternions.
     };
 
     template <typename T>
