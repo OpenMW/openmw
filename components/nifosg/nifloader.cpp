@@ -558,7 +558,6 @@ namespace NifOsg
                 SceneUtil::addUserData(*created, std::move(textkeys));
 
             created->setUserValue(Misc::OsgUserValues::sFileHash, nif.getHash());
-            created->setUserValue(Misc::OsgUserValues::sFileVersion, nif.getVersion());
 
             return created;
         }
@@ -2394,7 +2393,7 @@ namespace NifOsg
             const bool isModernFile = mVersion > Nif::NIFFile::VER_OB;
             const bool isObFile = isOblivionFile();
             const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && !isModernFile) || isObFile;
-            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !(isObFile || isModernFile);
+            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !isModernFile && !isObFile;
 
             if (autoNormalMaps || autoSpecularMaps)
             {

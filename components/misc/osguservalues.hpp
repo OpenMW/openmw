@@ -8,7 +8,6 @@ namespace Misc
     struct OsgUserValues
     {
         static const std::string sFileHash;
-        static const std::string sFileVersion;
         static const std::string sXSoftEffect;
     };
 }

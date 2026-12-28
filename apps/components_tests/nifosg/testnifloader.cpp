@@ -91,28 +91,24 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 2 {
+      UDC_UserObjects 1 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
-        }
-        osg::UIntValueObject {
-          UniqueID 4
-          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 5
+      UniqueID 4
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 6
+          UniqueID 5
           UDC_UserObjects 1 {
             osg::UIntValueObject {
-              UniqueID 7
+              UniqueID 6
               Name "recordIndex"
               Value 4294967295
             }
@@ -135,33 +131,29 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 2 {
+      UDC_UserObjects 1 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
-        }
-        osg::UIntValueObject {
-          UniqueID 4
-          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 5
+      UniqueID 4
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 6
+          UniqueID 5
           UDC_UserObjects 2 {
             osg::UIntValueObject {
-              UniqueID 7
+              UniqueID 6
               Name "recordIndex"
               Value 4294967295
             }
             osg::StringValueObject {
-              UniqueID 8
+              UniqueID 7
               Name "shaderPrefix"
               Value ")"
             << shaderPrefix << R"("
@@ -171,7 +163,7 @@ osg::Group {
       }
       StateSet TRUE {
         osg::StateSet {
-          UniqueID 9
+          UniqueID 8
         }
       }
     }
@@ -191,33 +183,29 @@ osg::Group {
   UserDataContainer TRUE {
     osg::DefaultUserDataContainer {
       UniqueID 2
-      UDC_UserObjects 2 {
+      UDC_UserObjects 1 {
         osg::StringValueObject {
           UniqueID 3
           Name "fileHash"
-        }
-        osg::UIntValueObject {
-          UniqueID 4
-          Name "fileVersion"
         }
       }
     }
   }
   Children 1 {
     osg::Group {
-      UniqueID 5
+      UniqueID 4
       DataVariance STATIC
       UserDataContainer TRUE {
         osg::DefaultUserDataContainer {
-          UniqueID 6
+          UniqueID 5
           UDC_UserObjects 2 {
             osg::UIntValueObject {
-              UniqueID 7
+              UniqueID 6
               Name "recordIndex"
               Value 4294967295
             }
             osg::StringValueObject {
-              UniqueID 8
+              UniqueID 7
               Name "shaderPrefix"
               Value ")"
             << shaderPrefix << R"("
@@ -227,13 +215,13 @@ osg::Group {
       }
       StateSet TRUE {
         osg::StateSet {
-          UniqueID 9
+          UniqueID 8
           ModeList 1 {
             GL_DEPTH_TEST ON
           }
           AttributeList 1 {
             osg::Depth {
-              UniqueID 10
+              UniqueID 9
               Function LEQUAL
             }
             Value OFF

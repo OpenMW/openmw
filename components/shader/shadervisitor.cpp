@@ -19,11 +19,6 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/osguservalues.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
-#include <components/nif/niffile.hpp>
-#include <components/nif/nifstream.hpp>
-#include <components/resource/imagemanager.hpp>
 #include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/material.hpp>
@@ -34,7 +29,6 @@
 #include <components/sceneutil/util.hpp>
 #include <components/settings/settings.hpp>
 #include <components/stereo/stereomanager.hpp>
-#include <components/vfs/manager.hpp>
 
 #include "removedalphafunc.hpp"
 #include "shadermanager.hpp"
@@ -161,21 +155,16 @@ namespace Shader
         , mTexStageRequiringTangents(-1)
         , mSoftParticles(false)
         , mNode(nullptr)
-        , mFileVersion(0)
     {
     }
 
-    ShaderVisitor::ShaderVisitor(
-        ShaderManager& shaderManager, Resource::ImageManager& imageManager, const std::string& defaultShaderPrefix)
+    ShaderVisitor::ShaderVisitor(ShaderManager& shaderManager, const std::string& defaultShaderPrefix)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mAllowedToModifyStateSets(true)
-        , mAutoUseNormalMaps(false)
-        , mAutoUseSpecularMaps(false)
         , mConvertAlphaTestToAlphaToCoverage(false)
         , mAdjustCoverageForAlphaTest(false)
         , mSupportsNormalsRT(false)
         , mShaderManager(shaderManager)
-        , mImageManager(imageManager)
         , mDefaultShaderPrefix(defaultShaderPrefix)
     {
     }
@@ -187,7 +176,6 @@ namespace Shader
         {
             needPop = true;
             pushRequirements(node);
-            node.getUserValue(Misc::OsgUserValues::sFileVersion, mRequirements.back().mFileVersion);
             if (node.getStateSet())
                 applyStateSet(node.getStateSet(), node);
         }
@@ -282,10 +270,7 @@ namespace Shader
 
         if (!texAttributes.empty())
         {
-            const osg::Texture* diffuseMap = nullptr;
             const osg::Texture* normalMap = nullptr;
-            const osg::Texture* specularMap = nullptr;
-            const osg::Texture* bumpMap = nullptr;
             for (unsigned int unit = 0; unit < texAttributes.size(); ++unit)
             {
                 const osg::StateAttribute* attr = stateset->getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
@@ -321,13 +306,6 @@ namespace Shader
                                     mRequirements.back().mDiffuseHeight = true;
                                     mRequirements.back().mTexStageRequiringTangents = unit;
                                 }
-                                diffuseMap = texture;
-                            }
-                            else if (texName == "specularMap")
-                                specularMap = texture;
-                            else if (texName == "bumpMap")
-                            {
-                                bumpMap = texture;
                             }
                         }
                         else
@@ -742,31 +720,6 @@ namespace Shader
     void ShaderVisitor::setAllowedToModifyStateSets(bool allowed)
     {
         mAllowedToModifyStateSets = allowed;
-    }
-
-    void ShaderVisitor::setAutoUseNormalMaps(bool use)
-    {
-        mAutoUseNormalMaps = use;
-    }
-
-    void ShaderVisitor::setNormalMapPattern(const std::string& pattern)
-    {
-        mNormalMapPattern = pattern;
-    }
-
-    void ShaderVisitor::setNormalHeightMapPattern(const std::string& pattern)
-    {
-        mNormalHeightMapPattern = pattern;
-    }
-
-    void ShaderVisitor::setAutoUseSpecularMaps(bool use)
-    {
-        mAutoUseSpecularMaps = use;
-    }
-
-    void ShaderVisitor::setSpecularMapPattern(const std::string& pattern)
-    {
-        mSpecularMapPattern = pattern;
     }
 
     void ShaderVisitor::setConvertAlphaTestToAlphaToCoverage(bool convert)

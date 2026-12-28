@@ -525,31 +525,26 @@ namespace Resource
 
     void SceneManager::setAutoUseNormalMaps(bool use)
     {
-        mAutoUseNormalMaps = use;
         NifOsg::Loader::setAutoUseNormalMaps(use);
     }
 
     void SceneManager::setNormalMapPattern(const std::string& pattern)
     {
-        mNormalMapPattern = pattern;
         NifOsg::Loader::setNormalMapPattern(pattern);
     }
 
     void SceneManager::setNormalHeightMapPattern(const std::string& pattern)
     {
-        mNormalHeightMapPattern = pattern;
         NifOsg::Loader::setNormalHeightMapPattern(pattern);
     }
 
     void SceneManager::setAutoUseSpecularMaps(bool use)
     {
-        mAutoUseSpecularMaps = use;
         NifOsg::Loader::setAutoUseSpecularMaps(use);
     }
 
     void SceneManager::setSpecularMapPattern(const std::string& pattern)
     {
-        mSpecularMapPattern = pattern;
         NifOsg::Loader::setSpecularMapPattern(pattern);
     }
 
@@ -842,12 +837,13 @@ namespace Resource
 
     osg::ref_ptr<osg::Node> load(VFS::Path::NormalizedView normalizedFilename, const VFS::Manager* vfs,
         Resource::ImageManager* imageManager, Resource::NifFileManager* nifFileManager,
-        Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager)
+        Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager, unsigned int& nifVersion)
     {
         const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
         if (ext == "nif")
         {
             const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
+            nifVersion = file->mVersion;
             return NifOsg::Loader::load(*file, imageManager, materialMgr);
         }
         else if (ext == "spt")
@@ -982,7 +978,11 @@ namespace Resource
             {
                 path.changeExtension(meshType);
                 if (mVFS->exists(path))
-                    return load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager);
+                {
+                    unsigned int nifVersion = 0;
+                    return load(
+                        path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
+                }
             }
         }
         catch (const std::exception& e)
@@ -1018,17 +1018,17 @@ namespace Resource
         else
         {
             osg::ref_ptr<osg::Node> loaded;
+            unsigned int nifVersion = 0;
             try
             {
-                loaded = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager);
+                loaded
+                    = load(path, mVFS, mImageManager, mNifFileManager, mBgsmFileManager, mSptFileManager, nifVersion);
             }
             catch (const std::exception& e)
             {
                 Log(Debug::Error) << "Failed to load '" << path << "': " << e.what() << ", using marker_error instead";
                 loaded = cloneErrorMarker();
             }
-            unsigned int nifVersion = 0;
-            loaded->getUserValue(Misc::OsgUserValues::sFileVersion, nifVersion);
 
             // set filtering settings
             SetFilterSettingsVisitor setFilterSettingsVisitor(mMinFilter, mMagFilter, mMaxAnisotropy);
@@ -1264,12 +1264,7 @@ namespace Resource
     osg::ref_ptr<Shader::ShaderVisitor> SceneManager::createShaderVisitor(const std::string& shaderPrefix)
     {
         osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(
-            new Shader::ShaderVisitor(*mShaderManager.get(), *mImageManager, shaderPrefix));
-        shaderVisitor->setAutoUseNormalMaps(mAutoUseNormalMaps);
-        shaderVisitor->setNormalMapPattern(mNormalMapPattern);
-        shaderVisitor->setNormalHeightMapPattern(mNormalHeightMapPattern);
-        shaderVisitor->setAutoUseSpecularMaps(mAutoUseSpecularMaps);
-        shaderVisitor->setSpecularMapPattern(mSpecularMapPattern);
+            new Shader::ShaderVisitor(*mShaderManager.get(), shaderPrefix));
         shaderVisitor->setConvertAlphaTestToAlphaToCoverage(mConvertAlphaTestToAlphaToCoverage);
         shaderVisitor->setAdjustCoverageForAlphaTest(mAdjustCoverageForAlphaTest);
         shaderVisitor->setSupportsNormalsRT(mSupportsNormalsRT);
