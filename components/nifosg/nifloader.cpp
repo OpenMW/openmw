@@ -182,6 +182,8 @@ namespace
                     case Nif::RC_NiSpecularProperty:
                     case Nif::RC_NiAlphaProperty:
                     case Nif::RC_NiTexturingProperty:
+                    case Nif::RC_BSShaderPPLightingProperty:
+                    case Nif::RC_TallGrassShaderProperty:
                         out.push_back(property.getPtr());
                         break;
                     default:
@@ -1559,7 +1561,7 @@ namespace NifOsg
 
             std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
-            applyDrawableProperties(parentNode, drawableProps, composite, true, false, animflags);
+            applyDrawableProperties(parentNode, drawableProps, composite, true, animflags);
 
             // particle system updater (after the emitters and modifiers in the scene graph)
             // I think for correct culling needs to be *before* the ParticleSystem, though osg examples do it the other
@@ -1705,21 +1707,7 @@ namespace NifOsg
                 drawableProps.emplace_back(niGeometry->mShaderProperty.getPtr());
             if (!niGeometry->mAlphaProperty.empty())
                 drawableProps.emplace_back(niGeometry->mAlphaProperty.getPtr());
-
-            bool ignoreVertexAlpha = false;
-            for (const auto& property : nifNode->mProperties)
-            {
-                // Some FO3/FNV properties seem to completely ignore vertex alpha.
-                // TODO: Re-check RC_TallGrassShaderProperty here when we're drawing grass.
-                if (property.empty()
-                    || (property->mRecordType != Nif::RC_BSShaderPPLightingProperty
-                        && property->mRecordType != Nif::RC_TallGrassShaderProperty))
-                    continue;
-                ignoreVertexAlpha = true;
-                break;
-            }
-            applyDrawableProperties(
-                parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), ignoreVertexAlpha, animflags);
+            applyDrawableProperties(parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), animflags);
         }
 
         void handleNiGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
@@ -1991,7 +1979,7 @@ namespace NifOsg
                 drawableProps.emplace_back(bsTriShape->mShaderProperty.getPtr());
             if (!bsTriShape->mAlphaProperty.empty())
                 drawableProps.emplace_back(bsTriShape->mAlphaProperty.getPtr());
-            applyDrawableProperties(parentNode, drawableProps, composite, !colors.empty(), false, animflags);
+            applyDrawableProperties(parentNode, drawableProps, composite, !colors.empty(), animflags);
 
             drawable->setName(nifNode->mName);
             parentNode->addChild(drawable);
@@ -2830,7 +2818,7 @@ namespace NifOsg
         }
 
         void applyDrawableProperties(osg::Node* node, const std::vector<const Nif::NiProperty*>& properties,
-            SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, bool ignoreVertexAlpha, int animflags)
+            SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, int animflags)
         {
             // Specular lighting is enabled by default, but there's a quirk...
             bool specEnabled = true;
@@ -2844,6 +2832,7 @@ namespace NifOsg
 
             bool hasMatCtrl = false;
             bool hasSortAlpha = false;
+            bool ignoreVertexAlpha = false;
 
             auto setBinBackToFront = [](osg::StateSet* ss) { ss->setRenderBinDetails(0, "SORT_BACK_TO_FRONT"); };
             auto setBinTraversal = [](osg::StateSet* ss) { ss->setRenderBinDetails(2, "TraversalOrderBin"); };
@@ -2936,10 +2925,14 @@ namespace NifOsg
                             alphaprop->mThreshold, *node);
                         break;
                     }
+                    case Nif::RC_TallGrassShaderProperty:
+                    {
+                        ignoreVertexAlpha = true; // TODO: Re-check this when we're drawing ESM4 grass
+                        break;
+                    }
                     case Nif::RC_BSShaderPPLightingProperty:
                     {
-                        auto shaderprop = static_cast<const Nif::BSShaderPPLightingProperty*>(property);
-                        specEnabled = shaderprop->specular();
+                        ignoreVertexAlpha = true;
                         break;
                     }
                     case Nif::RC_BSLightingShaderProperty:
