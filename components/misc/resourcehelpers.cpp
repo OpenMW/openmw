@@ -309,7 +309,7 @@ VFS::Path::Normalized Misc::ResourceHelpers::getLODMeshName(
     return getBestLODMeshName(resPath, vfs, distantMeshPattern);
 }
 
-std::optional<VFS::Path::Normalized> Misc::ResourceHelpers::getAutoNormalMapName(
+std::optional<VFS::Path::Normalized> Misc::ResourceHelpers::getAutoMapName(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern)
 {
     if (VFS::Path::Normalized result = getPathWithPattern(resPath, pattern); result != resPath && vfs.exists(result))
@@ -324,13 +324,13 @@ std::optional<VFS::Path::Normalized> Misc::ResourceHelpers::getAutoNormalMapName
     const std::string_view stem = resPath.stem();
     const std::size_t underscorePos = stem.rfind('_');
     if (underscorePos == std::string_view::npos)
-        return getAutoNormalMapName(resPath, vfs, patternTES4);
+        return getAutoMapName(resPath, vfs, patternTES4);
 
     // E.g. texture_green.dds -> texture_n.dds
     VFS::Path::Normalized base(resPath.parent());
     base /= stem.substr(0, underscorePos);
     base.append(resPath.extension());
-    if (std::optional<VFS::Path::Normalized> result = getAutoNormalMapName(base, vfs, patternTES4); result != resPath)
+    if (std::optional<VFS::Path::Normalized> result = getAutoMapName(base, vfs, patternTES4); result != resPath)
         return result;
     return std::nullopt;
 }

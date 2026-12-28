@@ -293,6 +293,66 @@ namespace NifOsg
         return sSoftEffectEnabled;
     }
 
+    bool Loader::sAutoUseNormalMaps = false;
+
+    void Loader::setAutoUseNormalMaps(bool use)
+    {
+        sAutoUseNormalMaps = use;
+    }
+
+    bool Loader::getAutoUseNormalMaps()
+    {
+        return sAutoUseNormalMaps;
+    }
+
+    std::string Loader::sNormalMapPattern;
+
+    void Loader::setNormalMapPattern(const std::string& pattern)
+    {
+        sNormalMapPattern = pattern;
+    }
+
+    const std::string& Loader::getNormalMapPattern()
+    {
+        return sNormalMapPattern;
+    }
+
+    std::string Loader::sNormalHeightMapPattern;
+
+    void Loader::setNormalHeightMapPattern(const std::string& pattern)
+    {
+        sNormalHeightMapPattern = pattern;
+    }
+
+    const std::string& Loader::getNormalHeightMapPattern()
+    {
+        return sNormalHeightMapPattern;
+    }
+
+    bool Loader::sAutoUseSpecularMaps = false;
+
+    void Loader::setAutoUseSpecularMaps(bool use)
+    {
+        sAutoUseSpecularMaps = use;
+    }
+
+    bool Loader::getAutoUseSpecularMaps()
+    {
+        return sAutoUseSpecularMaps;
+    }
+
+    std::string Loader::sSpecularMapPattern;
+
+    void Loader::setSpecularMapPattern(const std::string& pattern)
+    {
+        sSpecularMapPattern = pattern;
+    }
+
+    const std::string& Loader::getSpecularMapPattern()
+    {
+        return sSpecularMapPattern;
+    }
+
     class LoaderImpl
     {
     public:
@@ -310,19 +370,23 @@ namespace NifOsg
             return mVersion >= Nif::NIFStream::generateVersion(10, 0, 0, 0) && mVersion <= Nif::NIFFile::VER_OB;
         }
 
-        bool hasOblivionNormalMap(const Nif::NiTexturingProperty* texprop) const
+        std::optional<VFS::Path::Normalized> getBaseTexturePath(const Nif::NiTexturingProperty* texprop) const
         {
             if (!mImageManager || texprop == nullptr || texprop->mTextures.empty())
-                return false;
+                return std::nullopt;
 
             const Nif::NiTexturingProperty::Texture& base = texprop->mTextures[Nif::NiTexturingProperty::BaseTexture];
             if (!base.mEnabled || base.mSourceTexture.empty() || !base.mSourceTexture->mExternal)
-                return false;
+                return std::nullopt;
 
-            const VFS::Manager& vfs = *mImageManager->getVFS();
-            const VFS::Path::Normalized resPath
-                = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(base.mSourceTexture->mFile), vfs);
-            return Misc::ResourceHelpers::getAutoNormalMapNameForTES4(resPath, vfs).has_value();
+            return Misc::ResourceHelpers::correctTexturePath(
+                VFS::Path::toNormalized(base.mSourceTexture->mFile), *mImageManager->getVFS());
+        }
+
+        bool hasOblivionNormalMap(const Nif::NiTexturingProperty* texprop) const
+        {
+            const std::optional<VFS::Path::Normalized> path = getBaseTexturePath(texprop);
+            return path && Misc::ResourceHelpers::getAutoNormalMapNameForTES4(*path, *mImageManager->getVFS());
         }
 
         VFS::Path::Normalized mFilename;
@@ -2252,6 +2316,8 @@ namespace NifOsg
             // overriding a parent NiTexturingProperty, so remove what was previously bound
             clearBoundTextures(stateset, boundTextures);
 
+            const Nif::NiTexturingProperty::Texture* bumpTex = nullptr;
+
             // If this loop is changed such that the base texture isn't guaranteed to end up in texture unit 0, the
             // shadow casting shader will need to be updated accordingly.
             for (size_t i = 0; i < texprop->mTextures.size(); ++i)
@@ -2273,6 +2339,7 @@ namespace NifOsg
                             textureName = "darkMap";
                             break;
                         case Nif::NiTexturingProperty::BumpTexture:
+                            bumpTex = &tex;
                             textureName = "bumpMap";
                             break;
                         case Nif::NiTexturingProperty::DetailTexture:
@@ -2321,6 +2388,72 @@ namespace NifOsg
                             texprop->mBumpMapMatrix.z(), texprop->mBumpMapMatrix.w());
                         stateset->addUniform(new osg::Uniform("bumpMapMatrix", bumpMapMatrix));
                         stateset->addUniform(new osg::Uniform("envMapLumaBias", texprop->mEnvMapLumaBias));
+                    }
+                }
+            }
+            const bool isModernFile = mVersion > Nif::NIFFile::VER_OB;
+            const bool isObFile = isOblivionFile();
+            const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && !isModernFile) || isObFile;
+            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !(isObFile || isModernFile);
+
+            if (autoNormalMaps || autoSpecularMaps)
+            {
+                if (const auto diffuseMapPath = getBaseTexturePath(texprop))
+                {
+                    const VFS::Manager& vfs = *mImageManager->getVFS();
+                    const Nif::NiTexturingProperty::Texture* diffTex
+                        = &texprop->mTextures[Nif::NiTexturingProperty::BaseTexture];
+
+                    if (autoNormalMaps)
+                    {
+                        bool normalHeight = false;
+                        std::optional<VFS::Path::Normalized> mapPath;
+                        if (isObFile)
+                            mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(*diffuseMapPath, vfs);
+                        else
+                        {
+                            mapPath = Misc::ResourceHelpers::getAutoMapName(
+                                *diffuseMapPath, vfs, Loader::getNormalHeightMapPattern());
+                            if (mapPath)
+                                normalHeight = true;
+                            else
+                                mapPath = Misc::ResourceHelpers::getAutoMapName(
+                                    *diffuseMapPath, vfs, Loader::getNormalMapPattern());
+                        }
+
+                        const Nif::NiSourceTexture* bumpSourceTex = nullptr;
+                        if (bumpTex != nullptr && !bumpTex->mSourceTexture.empty())
+                            bumpSourceTex = bumpTex->mSourceTexture.getPtr();
+
+                        // Avoid using the auto-detected normal map if it's already being used as a bump map.
+                        // It's probably not an actual normal map. We can be more confident with newer files;
+                        // Oblivion.exe doesn't seem to care at all.
+                        if (!isObFile && mapPath && bumpSourceTex != nullptr && bumpSourceTex->mExternal)
+                        {
+                            const VFS::Path::Normalized bumpMapPath = Misc::ResourceHelpers::correctTexturePath(
+                                VFS::Path::toNormalized(bumpSourceTex->mFile), vfs);
+                            if (mapPath.value() == bumpMapPath)
+                                mapPath = std::nullopt;
+                        }
+                        if (mapPath)
+                        {
+                            if (normalHeight)
+                                attachExternalTexture("normalHeightMap", mapPath.value(), diffTex->wrapS(),
+                                    diffTex->wrapT(), diffTex->mUVSet, stateset, boundTextures);
+                            else
+                                attachExternalTexture("normalMap", mapPath.value(), diffTex->wrapS(), diffTex->wrapT(),
+                                    diffTex->mUVSet, stateset, boundTextures);
+                        }
+                    }
+
+                    if (autoSpecularMaps)
+                    {
+                        const std::optional<VFS::Path::Normalized> mapPath = Misc::ResourceHelpers::getAutoMapName(
+                            *diffuseMapPath, vfs, Loader::getSpecularMapPattern());
+
+                        if (mapPath)
+                            attachExternalTexture("specularMap", mapPath.value(), diffTex->wrapS(), diffTex->wrapT(),
+                                diffTex->mUVSet, stateset, boundTextures);
                     }
                 }
             }

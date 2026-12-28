@@ -526,26 +526,31 @@ namespace Resource
     void SceneManager::setAutoUseNormalMaps(bool use)
     {
         mAutoUseNormalMaps = use;
+        NifOsg::Loader::setAutoUseNormalMaps(use);
     }
 
     void SceneManager::setNormalMapPattern(const std::string& pattern)
     {
         mNormalMapPattern = pattern;
+        NifOsg::Loader::setNormalMapPattern(pattern);
     }
 
     void SceneManager::setNormalHeightMapPattern(const std::string& pattern)
     {
         mNormalHeightMapPattern = pattern;
+        NifOsg::Loader::setNormalHeightMapPattern(pattern);
     }
 
     void SceneManager::setAutoUseSpecularMaps(bool use)
     {
         mAutoUseSpecularMaps = use;
+        NifOsg::Loader::setAutoUseSpecularMaps(use);
     }
 
     void SceneManager::setSpecularMapPattern(const std::string& pattern)
     {
         mSpecularMapPattern = pattern;
+        NifOsg::Loader::setSpecularMapPattern(pattern);
     }
 
     void SceneManager::setSupportsClusteredLighting(bool supported)

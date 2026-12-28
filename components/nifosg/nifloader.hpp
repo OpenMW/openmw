@@ -5,6 +5,8 @@
 
 #include <osg/ref_ptr>
 
+#include <string>
+
 namespace SceneUtil
 {
     struct KeyframeHolder;
@@ -58,11 +60,35 @@ namespace NifOsg
         static void setSoftEffectEnabled(bool enabled);
         static bool getSoftEffectEnabled();
 
+        /// Automatically use normal maps if a file with a suitable name exists (see normal map pattern).
+        /// Doesn't apply to the NIFs of Oblivion and later games.
+        static void setAutoUseNormalMaps(bool use);
+        static bool getAutoUseNormalMaps();
+
+        static void setNormalMapPattern(const std::string& pattern);
+        static const std::string& getNormalMapPattern();
+
+        static void setNormalHeightMapPattern(const std::string& pattern);
+        static const std::string& getNormalHeightMapPattern();
+
+        /// Automatically use specular maps if a file with a suitable name exists (see specular map pattern).
+        /// Doesn't apply to the NIFs of Oblivion and later games.
+        static void setAutoUseSpecularMaps(bool use);
+        static bool getAutoUseSpecularMaps();
+
+        static void setSpecularMapPattern(const std::string& pattern);
+        static const std::string& getSpecularMapPattern();
+
     private:
         static unsigned int sHiddenNodeMask;
         static unsigned int sIntersectionDisabledNodeMask;
         static bool sShowMarkers;
         static bool sSoftEffectEnabled;
+        static bool sAutoUseNormalMaps;
+        static bool sAutoUseSpecularMaps;
+        static std::string sNormalMapPattern;
+        static std::string sNormalHeightMapPattern;
+        static std::string sSpecularMapPattern;
     };
 
 }

@@ -67,7 +67,7 @@ namespace Misc
         VFS::Path::Normalized getLODMeshName(ESM::GameFormat gameFormat, VFS::Path::NormalizedView resPath,
             const VFS::Manager& vfs, unsigned char lod = 0);
 
-        std::optional<VFS::Path::Normalized> getAutoNormalMapName(
+        std::optional<VFS::Path::Normalized> getAutoMapName(
             VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern);
 
         std::optional<VFS::Path::Normalized> getAutoNormalMapNameForTES4(

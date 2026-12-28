@@ -697,11 +697,11 @@ namespace ESMTerrain
                 mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(texture, *mVFS);
             else
             {
-                mapPath = Misc::ResourceHelpers::getAutoNormalMapName(texture, *mVFS, mNormalHeightMapPattern);
+                mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalHeightMapPattern);
                 if (mapPath)
                     info.mParallax = true;
                 else
-                    mapPath = Misc::ResourceHelpers::getAutoNormalMapName(texture, *mVFS, mNormalMapPattern);
+                    mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalMapPattern);
             }
             if (mapPath)
                 info.mNormalMap = std::move(*mapPath);

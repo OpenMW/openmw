@@ -335,61 +335,6 @@ namespace Shader
                     }
                 }
             }
-            const unsigned int fileVersion = mRequirements.back().mFileVersion;
-            const bool isModernFile = fileVersion > Nif::NIFFile::VER_OB;
-            const bool isOblivionFile = !isModernFile && fileVersion >= Nif::NIFStream::generateVersion(10, 0, 0, 0);
-
-            const bool autoNormalMaps = (mAutoUseNormalMaps && !isModernFile) || isOblivionFile;
-            if (autoNormalMaps && diffuseMap != nullptr && normalMap == nullptr && diffuseMap->getImage(0))
-            {
-                const VFS::Path::Normalized diffuseMapPath = diffuseMap->getImage(0)->getFileName();
-                const VFS::Manager& vfs = *mImageManager.getVFS();
-
-                bool normalHeight = false;
-                std::optional<VFS::Path::Normalized> mapPath;
-                if (isOblivionFile)
-                    mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(diffuseMapPath, vfs);
-                else
-                {
-                    mapPath = Misc::ResourceHelpers::getAutoNormalMapName(diffuseMapPath, vfs, mNormalHeightMapPattern);
-                    if (mapPath)
-                        normalHeight = true;
-                    else
-                        mapPath = Misc::ResourceHelpers::getAutoNormalMapName(diffuseMapPath, vfs, mNormalMapPattern);
-                }
-                osg::ref_ptr<osg::Image> image;
-                if (mapPath)
-                    image = mImageManager.getImage(*mapPath);
-
-                // Avoid using the auto-detected normal map if it's already being used as a bump map.
-                // It's probably not an actual normal map. We can be more confident with newer files;
-                // Oblivion.exe doesn't seem to care at all.
-                bool hasNamesakeBumpMap = !isOblivionFile && image && bumpMap && bumpMap->getImage(0)
-                    && image->getFileName() == bumpMap->getImage(0)->getFileName();
-
-                if (!hasNamesakeBumpMap && image)
-                {
-                    osg::ref_ptr<osg::Texture2D> normalMapTex(new osg::Texture2D(image));
-                    normalMapTex->setTextureSize(image->s(), image->t());
-                    normalMapTex->setWrap(osg::Texture::WRAP_S, diffuseMap->getWrap(osg::Texture::WRAP_S));
-                    normalMapTex->setWrap(osg::Texture::WRAP_T, diffuseMap->getWrap(osg::Texture::WRAP_T));
-                    normalMapTex->setFilter(osg::Texture::MIN_FILTER, diffuseMap->getFilter(osg::Texture::MIN_FILTER));
-                    normalMapTex->setFilter(osg::Texture::MAG_FILTER, diffuseMap->getFilter(osg::Texture::MAG_FILTER));
-                    normalMapTex->setMaxAnisotropy(diffuseMap->getMaxAnisotropy());
-                    normalMap = normalMapTex;
-
-                    int unit = static_cast<int>(texAttributes.size());
-                    if (!writableStateSet)
-                        writableStateSet = getWritableStateSet(node);
-                    writableStateSet->setTextureAttribute(unit, normalMapTex, osg::StateAttribute::ON);
-                    writableStateSet->setTextureAttribute(unit,
-                        new SceneUtil::TextureType(normalHeight ? "normalHeightMap" : "normalMap"),
-                        osg::StateAttribute::ON);
-                    mRequirements.back().mTextures[unit] = "normalMap";
-                    mRequirements.back().mTexStageRequiringTangents = unit;
-                    mRequirements.back().mNormalHeight = normalHeight;
-                }
-            }
 
             if (normalMap != nullptr && normalMap->getImage(0))
             {
@@ -402,35 +347,6 @@ namespace Shader
                         mRequirements.back().mReconstructNormalZ = true;
                         mRequirements.back().mNormalHeight = false;
                     }
-                }
-            }
-
-            const bool autoSpecularMaps = mAutoUseSpecularMaps && !(isOblivionFile || isModernFile);
-            if (autoSpecularMaps && diffuseMap != nullptr && specularMap == nullptr && diffuseMap->getImage(0))
-            {
-                std::string specularMapFileName = diffuseMap->getImage(0)->getFileName();
-                Misc::StringUtils::replaceLast(specularMapFileName, ".", mSpecularMapPattern + ".");
-                const VFS::Path::Normalized specularMapPath(specularMapFileName);
-                if (mImageManager.getVFS()->exists(specularMapPath))
-                {
-                    osg::ref_ptr<osg::Image> image(mImageManager.getImage(specularMapPath));
-                    osg::ref_ptr<osg::Texture2D> specularMapTex(new osg::Texture2D(image));
-                    specularMapTex->setTextureSize(image->s(), image->t());
-                    specularMapTex->setWrap(osg::Texture::WRAP_S, diffuseMap->getWrap(osg::Texture::WRAP_S));
-                    specularMapTex->setWrap(osg::Texture::WRAP_T, diffuseMap->getWrap(osg::Texture::WRAP_T));
-                    specularMapTex->setFilter(
-                        osg::Texture::MIN_FILTER, diffuseMap->getFilter(osg::Texture::MIN_FILTER));
-                    specularMapTex->setFilter(
-                        osg::Texture::MAG_FILTER, diffuseMap->getFilter(osg::Texture::MAG_FILTER));
-                    specularMapTex->setMaxAnisotropy(diffuseMap->getMaxAnisotropy());
-
-                    int unit = static_cast<int>(texAttributes.size());
-                    if (!writableStateSet)
-                        writableStateSet = getWritableStateSet(node);
-                    writableStateSet->setTextureAttribute(unit, specularMapTex, osg::StateAttribute::ON);
-                    writableStateSet->setTextureAttribute(
-                        unit, new SceneUtil::TextureType("specularMap"), osg::StateAttribute::ON);
-                    mRequirements.back().mTextures[unit] = "specularMap";
                 }
             }
         }
