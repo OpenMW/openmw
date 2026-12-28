@@ -1559,7 +1559,7 @@ namespace NifOsg
 
             std::vector<const Nif::NiProperty*> drawableProps;
             collectDrawableProperties(nifNode, parent, drawableProps);
-            applyDrawableProperties(parentNode, drawableProps, composite, true, animflags);
+            applyDrawableProperties(parentNode, drawableProps, composite, true, false, animflags);
 
             // particle system updater (after the emitters and modifiers in the scene graph)
             // I think for correct culling needs to be *before* the ParticleSystem, though osg examples do it the other
@@ -1673,24 +1673,8 @@ namespace NifOsg
                 geometry->setNormalArray(new osg::Vec3Array(static_cast<unsigned>(normals.size()), normals.data()),
                     osg::Array::BIND_PER_VERTEX);
             if (!colors.empty())
-            {
-                osg::ref_ptr<osg::Vec4Array> colorArray
-                    = new osg::Vec4Array(static_cast<unsigned>(colors.size()), colors.data());
-
-                for (const auto& property : nifNode->mProperties)
-                {
-                    // Some FO3/FNV properties seem to completely ignore vertex alpha.
-                    // TODO: Re-check RC_TallGrassShaderProperty here when we're drawing grass.
-                    if (property.empty()
-                        || (property->mRecordType != Nif::RC_BSShaderPPLightingProperty
-                            && property->mRecordType != Nif::RC_TallGrassShaderProperty))
-                        continue;
-                    for (osg::Vec4f& color : *colorArray)
-                        color.a() = 1.f;
-                    break;
-                }
-                geometry->setColorArray(colorArray, osg::Array::BIND_PER_VERTEX);
-            }
+                geometry->setColorArray(new osg::Vec4Array(static_cast<unsigned>(colors.size()), colors.data()),
+                    osg::Array::BIND_PER_VERTEX);
 
             const auto& uvlist = niGeometryData->mUVList;
             int textureStage = 0;
@@ -1721,7 +1705,21 @@ namespace NifOsg
                 drawableProps.emplace_back(niGeometry->mShaderProperty.getPtr());
             if (!niGeometry->mAlphaProperty.empty())
                 drawableProps.emplace_back(niGeometry->mAlphaProperty.getPtr());
-            applyDrawableProperties(parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), animflags);
+
+            bool ignoreVertexAlpha = false;
+            for (const auto& property : nifNode->mProperties)
+            {
+                // Some FO3/FNV properties seem to completely ignore vertex alpha.
+                // TODO: Re-check RC_TallGrassShaderProperty here when we're drawing grass.
+                if (property.empty()
+                    || (property->mRecordType != Nif::RC_BSShaderPPLightingProperty
+                        && property->mRecordType != Nif::RC_TallGrassShaderProperty))
+                    continue;
+                ignoreVertexAlpha = true;
+                break;
+            }
+            applyDrawableProperties(
+                parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), ignoreVertexAlpha, animflags);
         }
 
         void handleNiGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
@@ -1993,7 +1991,7 @@ namespace NifOsg
                 drawableProps.emplace_back(bsTriShape->mShaderProperty.getPtr());
             if (!bsTriShape->mAlphaProperty.empty())
                 drawableProps.emplace_back(bsTriShape->mAlphaProperty.getPtr());
-            applyDrawableProperties(parentNode, drawableProps, composite, !colors.empty(), animflags);
+            applyDrawableProperties(parentNode, drawableProps, composite, !colors.empty(), false, animflags);
 
             drawable->setName(nifNode->mName);
             parentNode->addChild(drawable);
@@ -2832,7 +2830,7 @@ namespace NifOsg
         }
 
         void applyDrawableProperties(osg::Node* node, const std::vector<const Nif::NiProperty*>& properties,
-            SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, int animflags)
+            SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, bool ignoreVertexAlpha, int animflags)
         {
             // Specular lighting is enabled by default, but there's a quirk...
             bool specEnabled = true;
@@ -3050,6 +3048,9 @@ namespace NifOsg
                 }
                 mat->setVertexColorMode(SceneUtil::VertexColorModes::None);
             }
+
+            if (ignoreVertexAlpha && mat->getVertexColorMode() == SceneUtil::VertexColorModes::AmbientAndDiffuse)
+                mat->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha);
 
             static const SceneUtil::Material defaultMat{};
 

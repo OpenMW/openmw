@@ -410,12 +410,12 @@ osg::Group {
         file.mRoots.push_back(&shape);
         auto result = Loader::load(file, &mImageManager, &mMaterialManager);
 
-        SceneUtil::FindByClassVisitor find("Geometry");
-        result->accept(find);
-        ASSERT_EQ(find.mFoundNodes.size(), 1u);
-        const auto& colors = static_cast<const osg::Vec4Array&>(
-            *find.mFoundNodes.front()->asDrawable()->asGeometry()->getColorArray());
-        EXPECT_EQ(colors.front().a(), 1.f);
+        const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
+        ASSERT_NE(stateSet, nullptr);
+        const auto* material
+            = static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
+        ASSERT_NE(material, nullptr);
+        EXPECT_EQ(material->getVertexColorMode(), SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha);
     }
 
     struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
