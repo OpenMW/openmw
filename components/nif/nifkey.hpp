@@ -62,7 +62,7 @@ namespace Nif
             using Scalar = osg::Quat::value_type;
             const double angle = q.asVec3().length();
             const double sine = std::sin(angle);
-            const Scalar f(std::abs(sine) < 0.001 ? 1.0 : sine / angle);
+            const Scalar f(angle < 0.001 ? 1.0 : sine / angle);
             return { q.x() * f, q.y() * f, q.z() * f, Scalar(std::cos(angle)) };
         }
     }

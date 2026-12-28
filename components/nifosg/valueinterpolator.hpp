@@ -99,6 +99,8 @@ namespace NifOsg
 
             if (time <= keys.front().first)
                 return keys.front().second.mValue;
+            if (time >= keys.back().first)
+                return keys.back().second.mValue;
 
             typename MapT::MapType::const_iterator it = retrieveKey(time);
 
