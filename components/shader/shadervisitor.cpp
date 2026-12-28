@@ -241,19 +241,6 @@ namespace Shader
         addedState->setName("addedState");
     }
 
-    // This list is used both for detecting known texture types (including added normal maps etc.) and setting the
-    // shader defines. Normal maps and normal height maps both get sent to the shader as a normal map, so the latter
-    // must be detected separately.
-    const char* defaultTextures[] = { "diffuseMap", "normalMap", "emissiveMap", "darkMap", "detailMap", "envMap",
-        "specularMap", "decalMap", "bumpMap", "glossMap" };
-    bool isTextureNameRecognized(std::string_view name)
-    {
-        if (std::find(std::begin(defaultTextures), std::end(defaultTextures), name) != std::end(defaultTextures))
-            return true;
-        else
-            return name == "normalHeightMap";
-    }
-
     void ShaderVisitor::applyStateSet(osg::ref_ptr<osg::StateSet> stateset, osg::Node& node)
     {
         osg::StateSet* writableStateSet = nullptr;
@@ -279,25 +266,25 @@ namespace Shader
                     const osg::Texture* texture = attr->asTexture();
                     if (texture)
                     {
-                        std::string texName = SceneUtil::getTextureType(*stateset, *texture, unit);
-                        if ((texName.empty() || !isTextureNameRecognized(texName)) && unit == 0)
-                            texName = "diffuseMap";
+                        std::string texType = SceneUtil::getTextureType(*stateset, *texture, unit);
+                        if ((texType.empty() || !SceneUtil::isTextureTypeRecognized(texType)) && unit == 0)
+                            texType = "diffuseMap";
 
-                        if (texName == "normalHeightMap")
+                        if (texType == "normalHeightMap")
                         {
                             mRequirements.back().mNormalHeight = true;
-                            texName = "normalMap";
+                            texType = "normalMap";
                         }
 
-                        if (!texName.empty())
+                        if (!texType.empty())
                         {
-                            mRequirements.back().mTextures[unit] = texName;
-                            if (texName == "normalMap")
+                            mRequirements.back().mTextures[unit] = texType;
+                            if (texType == "normalMap")
                             {
                                 mRequirements.back().mTexStageRequiringTangents = unit;
                                 normalMap = texture;
                             }
-                            else if (texName == "diffuseMap")
+                            else if (texType == "diffuseMap")
                             {
                                 int applyMode;
                                 // Oblivion parallax
@@ -433,10 +420,10 @@ namespace Shader
             previousAddedState = new AddedState;
 
         ShaderManager::DefineMap defineMap;
-        for (unsigned int i = 0; i < sizeof(defaultTextures) / sizeof(defaultTextures[0]); ++i)
+        for (const std::string_view textureType : SceneUtil::sDefaultTextureTypes)
         {
-            defineMap[defaultTextures[i]] = "0";
-            defineMap[std::string(defaultTextures[i]) + std::string("UV")] = "0";
+            defineMap[std::string(textureType)] = "0";
+            defineMap[std::string(textureType) + std::string("UV")] = "0";
         }
         for (std::map<int, std::string>::const_iterator texIt = reqs.mTextures.begin(); texIt != reqs.mTextures.end();
              ++texIt)
