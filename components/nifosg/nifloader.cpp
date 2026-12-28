@@ -2390,10 +2390,10 @@ namespace NifOsg
                     }
                 }
             }
-            const bool modernFile = mVersion > Nif::NIFFile::VER_OB;
+            const bool morrowindFile = mVersion < Nif::NIFStream::generateVersion(10, 0, 0, 0);
             const bool oblivionFile = isOblivionFile();
-            const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && !modernFile) || oblivionFile;
-            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !modernFile && !oblivionFile;
+            const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && morrowindFile) || oblivionFile;
+            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && morrowindFile;
 
             if (autoNormalMaps || autoSpecularMaps)
             {

@@ -15,7 +15,6 @@
 #include <components/esm4/loadltex.hpp>
 #include <components/esm4/loadtxst.hpp>
 #include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -687,10 +686,10 @@ namespace ESMTerrain
         info.mSpecular = false;
         info.mDiffuseMap = texture;
 
-        const bool modernFile = gameFormat > ESM::GameFormat::TES4;
+        const bool morrowindFile = gameFormat == ESM::GameFormat::TES3;
         const bool oblivionFile = gameFormat == ESM::GameFormat::TES4;
 
-        if ((mAutoUseNormalMaps && !modernFile) || oblivionFile)
+        if ((mAutoUseNormalMaps && morrowindFile) || oblivionFile)
         {
             std::optional<VFS::Path::Normalized> mapPath;
             if (oblivionFile)
@@ -707,14 +706,11 @@ namespace ESMTerrain
                 info.mNormalMap = std::move(*mapPath);
         }
 
-        if (mAutoUseSpecularMaps && !(modernFile || oblivionFile))
+        if (mAutoUseSpecularMaps && morrowindFile)
         {
-            std::string specularMapValue(texture.value());
-            Misc::StringUtils::replaceLast(specularMapValue, ".", mSpecularMapPattern + ".");
-            VFS::Path::Normalized specularMap(std::move(specularMapValue));
-            if (mVFS->exists(specularMap))
+            if (auto mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mSpecularMapPattern))
             {
-                info.mDiffuseMap = std::move(specularMap);
+                info.mDiffuseMap = std::move(*mapPath);
                 info.mSpecular = true;
             }
         }
