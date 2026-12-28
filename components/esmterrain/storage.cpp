@@ -687,13 +687,13 @@ namespace ESMTerrain
         info.mSpecular = false;
         info.mDiffuseMap = texture;
 
-        const bool isModernFile = gameFormat > ESM::GameFormat::TES4;
-        const bool isOblivionFile = gameFormat == ESM::GameFormat::TES4;
+        const bool modernFile = gameFormat > ESM::GameFormat::TES4;
+        const bool oblivionFile = gameFormat == ESM::GameFormat::TES4;
 
-        if ((mAutoUseNormalMaps && !isModernFile) || isOblivionFile)
+        if ((mAutoUseNormalMaps && !modernFile) || oblivionFile)
         {
             std::optional<VFS::Path::Normalized> mapPath;
-            if (isOblivionFile)
+            if (oblivionFile)
                 mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(texture, *mVFS);
             else
             {
@@ -707,7 +707,7 @@ namespace ESMTerrain
                 info.mNormalMap = std::move(*mapPath);
         }
 
-        if (mAutoUseSpecularMaps && !(isModernFile || isOblivionFile))
+        if (mAutoUseSpecularMaps && !(modernFile || oblivionFile))
         {
             std::string specularMapValue(texture.value());
             Misc::StringUtils::replaceLast(specularMapValue, ".", mSpecularMapPattern + ".");

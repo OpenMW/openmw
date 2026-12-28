@@ -41,7 +41,8 @@ Shaders Settings
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
    Automatically detect and use object normal maps named with pattern defined by :ref:`normal map pattern`.
-   Otherwise normal maps must be explicitly listed in mesh files. Doesn't apply to the NIFs of Oblivion and later games.
+   Otherwise normal maps must be explicitly listed in mesh files. Affects NIF and COLLADA objects.
+   Doesn't apply to the NIFs of Oblivion and later games.
 
 .. omw-setting::
    :title: auto use object specular maps
@@ -51,7 +52,8 @@ Shaders Settings
    :location: :bdg-success:`Launcher > Settings > Visuals > Shaders`
 
    Automatically detect and use object specular maps named with pattern defined by :ref:`specular map pattern`.
-   Only supported in `.osg` files. Doesn't apply to the NIFs of Oblivion and later games.
+   Otherwise specular maps must be explicitly listed in mesh files. Affects NIF and COLLADA objects.
+   Doesn't apply to the NIFs of Oblivion and later games.
 
 .. omw-setting::
    :title: auto use terrain normal maps

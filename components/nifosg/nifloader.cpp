@@ -2390,10 +2390,10 @@ namespace NifOsg
                     }
                 }
             }
-            const bool isModernFile = mVersion > Nif::NIFFile::VER_OB;
-            const bool isObFile = isOblivionFile();
-            const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && !isModernFile) || isObFile;
-            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !isModernFile && !isObFile;
+            const bool modernFile = mVersion > Nif::NIFFile::VER_OB;
+            const bool oblivionFile = isOblivionFile();
+            const bool autoNormalMaps = (Loader::getAutoUseNormalMaps() && !modernFile) || oblivionFile;
+            const bool autoSpecularMaps = Loader::getAutoUseSpecularMaps() && !modernFile && !oblivionFile;
 
             if (autoNormalMaps || autoSpecularMaps)
             {
@@ -2407,7 +2407,7 @@ namespace NifOsg
                     {
                         bool normalHeight = false;
                         std::optional<VFS::Path::Normalized> mapPath;
-                        if (isObFile)
+                        if (oblivionFile)
                             mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(*diffuseMapPath, vfs);
                         else
                         {
@@ -2427,7 +2427,7 @@ namespace NifOsg
                         // Avoid using the auto-detected normal map if it's already being used as a bump map.
                         // It's probably not an actual normal map. We can be more confident with newer files;
                         // Oblivion.exe doesn't seem to care at all.
-                        if (!isObFile && mapPath && bumpSourceTex != nullptr && bumpSourceTex->mExternal)
+                        if (!oblivionFile && mapPath && bumpSourceTex != nullptr && bumpSourceTex->mExternal)
                         {
                             const VFS::Path::Normalized bumpMapPath = Misc::ResourceHelpers::correctTexturePath(
                                 VFS::Path::toNormalized(bumpSourceTex->mFile), vfs);
