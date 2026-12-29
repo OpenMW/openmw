@@ -253,7 +253,7 @@ bool Misc::ResourceHelpers::isHiddenMarker(const ESM::RefId& id)
 
 namespace
 {
-    VFS::Path::Normalized getLODMeshNameImpl(VFS::Path::NormalizedView resPath, std::string_view pattern)
+    VFS::Path::Normalized getPathWithPattern(VFS::Path::NormalizedView resPath, std::string_view pattern)
     {
         const std::string_view::size_type position = Misc::findExtension(resPath.value());
         if (position == std::string::npos)
@@ -266,7 +266,7 @@ namespace
     VFS::Path::Normalized getBestLODMeshName(
         VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern)
     {
-        if (VFS::Path::Normalized result = getLODMeshNameImpl(resPath, pattern); vfs.exists(result))
+        if (VFS::Path::Normalized result = getPathWithPattern(resPath, pattern); vfs.exists(result))
             return result;
         return VFS::Path::Normalized(resPath);
     }
@@ -300,11 +300,37 @@ VFS::Path::Normalized Misc::ResourceHelpers::getLODMeshName(
     const std::string_view distantMeshPattern = getDistantMeshPattern(gameFormat);
     for (int l = lod; l >= 0; --l)
     {
-        std::stringstream patern;
-        patern << distantMeshPattern << "_" << l;
-        const VFS::Path::Normalized meshName = getBestLODMeshName(resPath, vfs, patern.view());
+        std::stringstream pattern;
+        pattern << distantMeshPattern << "_" << l;
+        const VFS::Path::Normalized meshName = getBestLODMeshName(resPath, vfs, pattern.view());
         if (meshName != resPath)
             return meshName;
     }
     return getBestLODMeshName(resPath, vfs, distantMeshPattern);
+}
+
+std::optional<VFS::Path::Normalized> Misc::ResourceHelpers::getAutoMapName(
+    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern)
+{
+    if (VFS::Path::Normalized result = getPathWithPattern(resPath, pattern); result != resPath && vfs.exists(result))
+        return result;
+    return std::nullopt;
+}
+
+std::optional<VFS::Path::Normalized> Misc::ResourceHelpers::getAutoNormalMapNameForTES4(
+    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs)
+{
+    static constexpr std::string_view patternTES4 = "_n";
+    const std::string_view stem = resPath.stem();
+    const std::size_t underscorePos = stem.rfind('_');
+    if (underscorePos == std::string_view::npos)
+        return getAutoMapName(resPath, vfs, patternTES4);
+
+    // E.g. texture_green.dds -> texture_n.dds
+    VFS::Path::Normalized base(resPath.parent());
+    base /= stem.substr(0, underscorePos);
+    base.append(resPath.extension());
+    if (std::optional<VFS::Path::Normalized> result = getAutoMapName(base, vfs, patternTES4); result != resPath)
+        return result;
+    return std::nullopt;
 }

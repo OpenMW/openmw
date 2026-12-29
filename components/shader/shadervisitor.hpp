@@ -4,11 +4,6 @@
 #include <osg/NodeVisitor>
 #include <osg/Program>
 
-namespace Resource
-{
-    class ImageManager;
-}
-
 namespace SceneUtil
 {
     class Material;
@@ -23,8 +18,7 @@ namespace Shader
     class ShaderVisitor : public osg::NodeVisitor
     {
     public:
-        ShaderVisitor(
-            ShaderManager& shaderManager, Resource::ImageManager& imageManager, const std::string& defaultShaderPrefix);
+        ShaderVisitor(ShaderManager& shaderManager, const std::string& defaultShaderPrefix);
 
         void setProgramTemplate(const osg::Program* programTemplate) { mProgramTemplate = programTemplate; }
 
@@ -34,16 +28,6 @@ namespace Shader
         /// @par This option is useful when the ShaderVisitor is run on a "live" subgraph that may have already been
         /// submitted for rendering.
         void setAllowedToModifyStateSets(bool allowed);
-
-        /// Automatically use normal maps if a file with suitable name exists (see normal map pattern).
-        void setAutoUseNormalMaps(bool use);
-
-        void setNormalMapPattern(const std::string& pattern);
-        void setNormalHeightMapPattern(const std::string& pattern);
-
-        void setAutoUseSpecularMaps(bool use);
-
-        void setSpecularMapPattern(const std::string& pattern);
 
         void setConvertAlphaTestToAlphaToCoverage(bool convert);
         void setAdjustCoverageForAlphaTest(bool adjustCoverage);
@@ -65,13 +49,6 @@ namespace Shader
     private:
         bool mAllowedToModifyStateSets;
 
-        bool mAutoUseNormalMaps;
-        std::string mNormalMapPattern;
-        std::string mNormalHeightMapPattern;
-
-        bool mAutoUseSpecularMaps;
-        std::string mSpecularMapPattern;
-
         bool mConvertAlphaTestToAlphaToCoverage;
         bool mAdjustCoverageForAlphaTest;
 
@@ -79,7 +56,6 @@ namespace Shader
         bool mWeatherParticleOcclusion = false;
 
         ShaderManager& mShaderManager;
-        Resource::ImageManager& mImageManager;
 
         struct ShaderRequirements
         {

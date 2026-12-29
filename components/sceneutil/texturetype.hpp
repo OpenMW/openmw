@@ -3,6 +3,10 @@
 
 #include <osg/StateAttribute>
 
+#include <algorithm>
+#include <iterator>
+#include <string_view>
+
 namespace SceneUtil
 {
     // The type bound to the given texture used by the ShaderVisitor to distinguish between them
@@ -30,5 +34,28 @@ namespace SceneUtil
             return 0;
         }
     };
+
+    // This list is used both for detecting known texture types and setting the shader defines.
+    // Normal height maps get sent to the shader as a normal map, so they must be detected separately.
+    inline constexpr std::string_view sDefaultTextureTypes[] = {
+        "diffuseMap",
+        "normalMap",
+        "emissiveMap",
+        "darkMap",
+        "detailMap",
+        "envMap",
+        "specularMap",
+        "decalMap",
+        "bumpMap",
+        "glossMap",
+    };
+    inline bool isTextureTypeRecognized(std::string_view type)
+    {
+        if (std::find(std::begin(sDefaultTextureTypes), std::end(sDefaultTextureTypes), type)
+            != std::end(sDefaultTextureTypes))
+            return true;
+        else
+            return type == "normalHeightMap";
+    }
 }
 #endif

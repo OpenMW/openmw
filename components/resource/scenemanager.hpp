@@ -79,13 +79,13 @@ namespace Resource
         /// afterwards.
         void reinstateRemovedState(osg::ref_ptr<osg::Node> node);
 
-        /// @see ShaderVisitor::setAutoUseNormalMaps
+        /// @see NifOsg::Loader::setAutoUseNormalMaps
         void setAutoUseNormalMaps(bool use);
 
-        /// @see ShaderVisitor::setNormalMapPattern
+        /// @see NifOsg::Loader::setNormalMapPattern
         void setNormalMapPattern(const std::string& pattern);
 
-        /// @see ShaderVisitor::setNormalHeightMapPattern
+        /// @see NifOsg::Loader::setNormalHeightMapPattern
         void setNormalHeightMapPattern(const std::string& pattern);
 
         void setAutoUseSpecularMaps(bool use);
@@ -205,9 +205,6 @@ namespace Resource
         mutable std::mutex mSharedStateMutex;
 
         std::unique_ptr<Shader::ShaderManager> mShaderManager;
-        std::string mNormalMapPattern;
-        std::string mNormalHeightMapPattern;
-        std::string mSpecularMapPattern;
         std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;
         std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueColorTex;
 
@@ -229,8 +226,6 @@ namespace Resource
 
         unsigned int mParticleSystemMask;
         bool mSupportsClusteredLighting = false;
-        bool mAutoUseNormalMaps = false;
-        bool mAutoUseSpecularMaps = false;
         bool mConvertAlphaTestToAlphaToCoverage = false;
         bool mAdjustCoverageForAlphaTest = false;
         bool mSupportsNormalsRT = false;

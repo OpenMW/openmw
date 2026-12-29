@@ -15,7 +15,6 @@
 #include <components/esm4/loadltex.hpp>
 #include <components/esm4/loadtxst.hpp>
 #include <components/misc/resourcehelpers.hpp>
-#include <components/misc/strings/algorithm.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -533,7 +532,7 @@ namespace ESMTerrain
                 if (found == textureIndicesMap.end())
                 {
                     std::size_t layerIndex = layerList.size();
-                    Terrain::LayerInfo info = getLayerInfo(getTextureName(id));
+                    Terrain::LayerInfo info = getLayerInfo(getTextureName(id), ESM::GameFormat::TES3);
 
                     // look for existing diffuse map, which may be present when several plugins use the same texture
                     for (std::size_t i = 0; i < layerList.size(); ++i)
@@ -673,7 +672,7 @@ namespace ESMTerrain
         return 0;
     }
 
-    Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture)
+    Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture, ESM::GameFormat gameFormat)
     {
         std::lock_guard<std::mutex> lock(mLayerInfoMutex);
 
@@ -687,34 +686,31 @@ namespace ESMTerrain
         info.mSpecular = false;
         info.mDiffuseMap = texture;
 
-        if (mAutoUseNormalMaps)
+        const bool morrowindFile = gameFormat == ESM::GameFormat::TES3;
+        const bool oblivionFile = gameFormat == ESM::GameFormat::TES4;
+
+        if ((mAutoUseNormalMaps && morrowindFile) || oblivionFile)
         {
-            std::string normalHeightMapValue(texture.value());
-            Misc::StringUtils::replaceLast(normalHeightMapValue, ".", mNormalHeightMapPattern + ".");
-            VFS::Path::Normalized normalHeightMap(std::move(normalHeightMapValue));
-            if (mVFS->exists(normalHeightMap))
-            {
-                info.mNormalMap = std::move(normalHeightMap);
-                info.mParallax = true;
-            }
+            std::optional<VFS::Path::Normalized> mapPath;
+            if (oblivionFile)
+                mapPath = Misc::ResourceHelpers::getAutoNormalMapNameForTES4(texture, *mVFS);
             else
             {
-                std::string normalMapValue(texture.value());
-                Misc::StringUtils::replaceLast(normalMapValue, ".", mNormalMapPattern + ".");
-                VFS::Path::Normalized normalMap(std::move(normalMapValue));
-                if (mVFS->exists(normalMap))
-                    info.mNormalMap = std::move(normalMap);
+                mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalHeightMapPattern);
+                if (mapPath)
+                    info.mParallax = true;
+                else
+                    mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mNormalMapPattern);
             }
+            if (mapPath)
+                info.mNormalMap = std::move(*mapPath);
         }
 
-        if (mAutoUseSpecularMaps)
+        if (mAutoUseSpecularMaps && morrowindFile)
         {
-            std::string specularMapValue(texture.value());
-            Misc::StringUtils::replaceLast(specularMapValue, ".", mSpecularMapPattern + ".");
-            VFS::Path::Normalized specularMap(std::move(specularMapValue));
-            if (mVFS->exists(specularMap))
+            if (auto mapPath = Misc::ResourceHelpers::getAutoMapName(texture, *mVFS, mSpecularMapPattern))
             {
-                info.mDiffuseMap = std::move(specularMap);
+                info.mDiffuseMap = std::move(*mapPath);
                 info.mSpecular = true;
             }
         }
@@ -731,7 +727,7 @@ namespace ESMTerrain
             if (!ltex->mTextureFile.empty())
             {
                 constexpr VFS::Path::NormalizedView landscape("textures/landscape");
-                return getLayerInfo(VFS::Path::join(landscape, ltex->mTextureFile)); // TES4
+                return getLayerInfo(VFS::Path::join(landscape, ltex->mTextureFile), ltex->mGameFormat); // TES4
             }
             if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture))
                 return getTextureSetLayerInfo(*txst); // FO3, FNV, TES5, FO4

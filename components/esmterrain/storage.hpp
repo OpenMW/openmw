@@ -11,6 +11,7 @@
 
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm3/loadltex.hpp>
 
 namespace Bgsm
@@ -181,7 +182,7 @@ namespace ESMTerrain
         std::string mSpecularMapPattern;
         bool mAutoUseSpecularMaps;
 
-        Terrain::LayerInfo getLayerInfo(VFS::Path::NormalizedView texture);
+        Terrain::LayerInfo getLayerInfo(VFS::Path::NormalizedView texture, ESM::GameFormat gameFormat);
         Terrain::LayerInfo getTextureSetLayerInfo(const ESM4::TextureSet& txst);
         std::optional<Terrain::LayerInfo> getLandTextureLayerInfo(ESM::FormId id);
 
