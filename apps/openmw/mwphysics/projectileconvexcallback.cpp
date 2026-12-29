@@ -18,7 +18,6 @@ namespace MWPhysics
     {
         const auto* hitObject = result.m_hitCollisionObject;
 
-        btCollisionWorld::ClosestConvexResultCallback::addSingleResult(result, normalInWorldSpace);
         switch (hitObject->getBroadphaseHandle()->m_collisionFilterGroup)
         {
             case CollisionType_Actor:
@@ -32,18 +31,12 @@ namespace MWPhysics
                 auto* target = static_cast<Projectile*>(hitObject->getUserPointer());
                 if (!mProjectile.isValidTarget(target->getCasterCollisionObject()))
                     return 1.f;
-                target->hit(mMe, m_hitPointWorld, m_hitNormalWorld);
-                break;
-            }
-            case CollisionType_Water:
-            {
-                mProjectile.setHitWater();
                 break;
             }
         }
-        mProjectile.hit(hitObject, m_hitPointWorld, m_hitNormalWorld);
 
-        return result.m_hitFraction;
+        // hits are reported in arbitrary order, the closest one is registered after the sweep
+        return btCollisionWorld::ClosestConvexResultCallback::addSingleResult(result, normalInWorldSpace);
     }
 
 }

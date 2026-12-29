@@ -472,6 +472,23 @@ namespace MWPhysics
         collisionWorld->convexSweepTest(static_cast<const btConvexShape*>(shape), btTransform(btrot, btFrom),
             btTransform(btrot, btTo), resultCallback);
 
+        if (resultCallback.hasHit())
+        {
+            const btCollisionObject* hitObject = resultCallback.m_hitCollisionObject;
+            switch (hitObject->getBroadphaseHandle()->m_collisionFilterGroup)
+            {
+                case CollisionType_Projectile:
+                    static_cast<Projectile*>(hitObject->getUserPointer())
+                        ->hit(projectile.mCollisionObject, resultCallback.m_hitPointWorld,
+                            resultCallback.m_hitNormalWorld);
+                    break;
+                case CollisionType_Water:
+                    projectile.mProjectile->setHitWater();
+                    break;
+            }
+            projectile.mProjectile->hit(hitObject, resultCallback.m_hitPointWorld, resultCallback.m_hitNormalWorld);
+        }
+
         projectile.mPosition
             = Misc::Convert::toOsg(projectile.mProjectile->isActive() ? btTo : resultCallback.m_hitPointWorld);
     }
