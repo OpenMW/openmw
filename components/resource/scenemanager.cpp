@@ -404,6 +404,24 @@ namespace Resource
         }
 
     private:
+        static bool hasNamesakeTexture(const osg::StateSet& stateset, VFS::Path::NormalizedView texturePath)
+        {
+            const osg::StateSet::TextureAttributeList& texAttributes = stateset.getTextureAttributeList();
+            for (unsigned int unit = 0; unit < texAttributes.size(); ++unit)
+            {
+                const osg::StateAttribute* attribute = stateset.getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
+                if (attribute == nullptr)
+                    continue;
+                const osg::Texture* texture = attribute->asTexture();
+                if (texture == nullptr || texture->getImage(0) == nullptr
+                    || texture->getImage(0)->getFileName().empty())
+                    continue;
+                if (VFS::Path::Normalized(texture->getImage(0)->getFileName()) == texturePath)
+                    return true;
+            }
+            return false;
+        }
+
         void addAutoTextureMaps(osg::StateSet& stateset) const
         {
             const bool autoNormalMaps = NifOsg::Loader::getAutoUseNormalMaps();
@@ -433,7 +451,7 @@ namespace Resource
                 else
                     mapPath = Misc::ResourceHelpers::getAutoMapName(
                         diffuseMapPath, vfs, NifOsg::Loader::getNormalMapPattern());
-                if (mapPath)
+                if (mapPath && !hasNamesakeTexture(stateset, *mapPath))
                     addTexture(stateset, *diffuseMap, *mapPath, normalHeight ? "normalHeightMap" : "normalMap");
             }
             if (autoSpecularMaps)
