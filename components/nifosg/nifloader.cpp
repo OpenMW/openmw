@@ -2315,8 +2315,6 @@ namespace NifOsg
             // overriding a parent NiTexturingProperty, so remove what was previously bound
             clearBoundTextures(stateset, boundTextures);
 
-            const Nif::NiTexturingProperty::Texture* bumpTex = nullptr;
-
             // If this loop is changed such that the base texture isn't guaranteed to end up in texture unit 0, the
             // shadow casting shader will need to be updated accordingly.
             for (size_t i = 0; i < texprop->mTextures.size(); ++i)
@@ -2338,7 +2336,6 @@ namespace NifOsg
                             textureName = "darkMap";
                             break;
                         case Nif::NiTexturingProperty::BumpTexture:
-                            bumpTex = &tex;
                             textureName = "bumpMap";
                             break;
                         case Nif::NiTexturingProperty::DetailTexture:
@@ -2420,19 +2417,23 @@ namespace NifOsg
                                     *diffuseMapPath, vfs, Loader::getNormalMapPattern());
                         }
 
-                        const Nif::NiSourceTexture* bumpSourceTex = nullptr;
-                        if (bumpTex != nullptr && !bumpTex->mSourceTexture.empty())
-                            bumpSourceTex = bumpTex->mSourceTexture.getPtr();
-
-                        // Avoid using the auto-detected normal map if it's already being used as a bump map.
+                        // Avoid using the auto-detected normal map if it's already being used as another map.
                         // It's probably not an actual normal map. We can be more confident with newer files;
                         // Oblivion.exe doesn't seem to care at all.
-                        if (!oblivionFile && mapPath && bumpSourceTex != nullptr && bumpSourceTex->mExternal)
+                        if (!oblivionFile && mapPath)
                         {
-                            const VFS::Path::Normalized bumpMapPath = Misc::ResourceHelpers::correctTexturePath(
-                                VFS::Path::toNormalized(bumpSourceTex->mFile), vfs);
-                            if (mapPath.value() == bumpMapPath)
+                            for (const Nif::NiTexturingProperty::Texture& tex : texprop->mTextures)
+                            {
+                                if (!tex.mEnabled || tex.mSourceTexture.empty()
+                                    || !tex.mSourceTexture.getPtr()->mExternal)
+                                    continue;
+                                const VFS::Path::Normalized usedMapPath = Misc::ResourceHelpers::correctTexturePath(
+                                    VFS::Path::toNormalized(tex.mSourceTexture.getPtr()->mFile), vfs);
+                                if (*mapPath != usedMapPath)
+                                    continue;
                                 mapPath = std::nullopt;
+                                break;
+                            }
                         }
                         if (mapPath)
                         {
