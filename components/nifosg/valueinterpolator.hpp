@@ -2,6 +2,7 @@
 #define OPENMW_COMPONENTS_NIFOSG_VALUEINTERPOLATOR_HPP
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <type_traits>
 
@@ -13,6 +14,23 @@
 
 namespace NifOsg
 {
+    namespace Impl
+    {
+        // Unlike OSG's slerp, NetImmerse's does not take the shortest path
+        inline osg::Quat quatSlerp(double t, const osg::Quat& from, const osg::Quat& to)
+        {
+            using Scalar = osg::Quat::value_type;
+            const double angle = std::acos(std::clamp(from.asVec4() * to.asVec4(), -1.0, 1.0));
+            const double sine = std::sin(angle);
+            // It also falls back to 'from' for small angles instead of lerp
+            if (sine < 0.001)
+                return from;
+            const Scalar scaleFrom(std::sin((1.0 - t) * angle) / sine);
+            const Scalar scaleTo(std::sin(t * angle) / sine);
+            return from * scaleFrom + to * scaleTo;
+        }
+    }
+
     // interpolation of keyframes
     template <typename MapT>
     class ValueInterpolator
@@ -81,6 +99,8 @@ namespace NifOsg
 
             if (time <= keys.front().first)
                 return keys.front().second.mValue;
+            if (time >= keys.back().first)
+                return keys.back().second.mValue;
 
             typename MapT::MapType::const_iterator it = retrieveKey(time);
 
@@ -144,9 +164,18 @@ namespace NifOsg
             {
                 case Nif::InterpolationType_Constant:
                     return fraction > 0.5f ? b.mValue : a.mValue;
-                // TODO: Implement Quadratic and TBC interpolation
+                case Nif::InterpolationType_Quadratic:
+                case Nif::InterpolationType_TCB:
+                {
+                    const osg::Quat from = Impl::quatSlerp(fraction, a.mValue, b.mValue);
+                    const osg::Quat to = Impl::quatSlerp(fraction, a.mOutTan, b.mInTan);
+                    return Impl::quatSlerp(2.0 * fraction * (1.0 - fraction), from, to);
+                }
                 default:
                 {
+                    // FIXME: This should probably use quatSlerp
+                    // but quaternions aren't currently hemisphere-aligned for linear
+                    // and it makes little difference either way
                     osg::Quat result;
                     result.slerp(fraction, a.mValue, b.mValue);
                     return result;
