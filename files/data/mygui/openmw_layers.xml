@@ -4,6 +4,7 @@
     <Layer name="Scene" overlapped="false" pick="false"/>
     <Layer name="FadeToBlack" overlapped="false" pick="false"/>
     <Layer name="HitOverlay" type="AdditiveLayer" pick="false"/>
+    <Layer name="WorldInput" overlapped="false" pick="true"/>
     <Layer name="HUD" overlapped="false" pick="true"/>
     <Layer name="JournalBooks" type="ScalingLayer" pick="true">
         <Property key="Size" value="600 520"/>

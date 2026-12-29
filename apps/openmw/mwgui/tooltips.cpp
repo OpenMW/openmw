@@ -304,7 +304,7 @@ namespace MWGui
                 setCoord(tooltipPosition.left, tooltipPosition.top, tooltipSize.width, tooltipSize.height);
             }
         }
-        else
+        else if (winMgr->isHudVisible())
         {
             if (!mFocusObject.isEmpty())
             {

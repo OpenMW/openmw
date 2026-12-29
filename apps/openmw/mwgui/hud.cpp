@@ -1,6 +1,7 @@
 #include "hud.hpp"
 
 #include <MyGUI_Button.h>
+#include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_ProgressBar.h>
@@ -103,6 +104,15 @@ namespace MWGui
         mMainWidget->eventMouseMove += MyGUI::newDelegate(this, &HUD::onWorldMouseOver);
         mMainWidget->eventMouseLostFocus += MyGUI::newDelegate(this, &HUD::onWorldMouseLostFocus);
 
+        // The oldest widget of a non-overlapped layer gets the mouse first,
+        // so on the HUD layer this one would take it from Lua elements that replace the hidden HUD.
+        mWorldInput = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+            {}, 0, 0, viewSize.width, viewSize.height, MyGUI::Align::Stretch, "WorldInput");
+        mWorldInput->setVisible(false);
+        mWorldInput->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onWorldClicked);
+        mWorldInput->eventMouseMove += MyGUI::newDelegate(this, &HUD::onWorldMouseOver);
+        mWorldInput->eventMouseLostFocus += MyGUI::newDelegate(this, &HUD::onWorldMouseLostFocus);
+
         mSpellIcons = std::make_unique<SpellIcons>();
     }
 
@@ -111,6 +121,10 @@ namespace MWGui
         mMainWidget->eventMouseLostFocus.clear();
         mMainWidget->eventMouseMove.clear();
         mMainWidget->eventMouseButtonClick.clear();
+
+        mWorldInput->eventMouseLostFocus.clear();
+        mWorldInput->eventMouseMove.clear();
+        mWorldInput->eventMouseButtonClick.clear();
     }
 
     void HUD::setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value)
@@ -486,6 +500,11 @@ namespace MWGui
     {
         mMouseEmulationCursor->setPosition(
             left - mMouseEmulationCursor->getWidth() / 2, top - mMouseEmulationCursor->getHeight() / 2);
+    }
+
+    void HUD::setWorldInputVisible(bool visible)
+    {
+        mWorldInput->setVisible(visible);
     }
 
     void HUD::setHmsVisible(bool visible)
