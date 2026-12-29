@@ -672,6 +672,8 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     {
         QStringList files;
         files << QStringLiteral("Morrowind.esm") << QStringLiteral("Morrowind.bsa");
+        // The first Russian release has these instead of .cel and .top files
+        files << QStringLiteral("celldata.bin") << QStringLiteral("topdata.bin");
 
         for (const QString& file : files)
         {
