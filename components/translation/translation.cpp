@@ -1,11 +1,53 @@
 #include "translation.hpp"
 
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <utility>
 
+#include <components/misc/endianness.hpp>
 #include <components/misc/pathhelpers.hpp>
+#include <components/misc/strings/algorithm.hpp>
 
 namespace Translation
 {
+    namespace
+    {
+        // Returns an empty string if there is no such file. The files are originally located next to Morrowind.exe, one
+        // level above the data directory.
+        std::string readBinaryFile(const std::filesystem::path& dataDirectory, std::string_view fileName)
+        {
+            for (const std::filesystem::path& directory : { dataDirectory, dataDirectory.parent_path() })
+            {
+                std::ifstream stream(directory / fileName, std::ios::binary);
+                if (stream.is_open())
+                    return std::string(std::istreambuf_iterator<char>(stream), {});
+            }
+            return {};
+        }
+
+        std::uint32_t getUint32(std::string_view data, std::size_t offset)
+        {
+            std::uint32_t value;
+            if (offset > data.size() || data.size() - offset < sizeof(value))
+                throw std::runtime_error("Unexpected end of a binary translation file");
+            std::memcpy(&value, data.data() + offset, sizeof(value));
+            return Misc::fromLittleEndian(value);
+        }
+
+        std::string_view getString(std::string_view data, std::size_t offset)
+        {
+            const std::size_t end = data.find('\0', offset);
+            if (end == std::string_view::npos)
+                throw std::runtime_error("Unexpected end of a binary translation file");
+            return data.substr(offset, end - offset);
+        }
+    }
+
     Storage::Storage()
         : mEncoder(nullptr)
     {
@@ -18,6 +60,9 @@ namespace Translation
         loadData(mCellNamesTranslations, esmNameNoExtension, "cel", dataFileCollections);
         loadData(mPhraseForms, esmNameNoExtension, "top", dataFileCollections);
         loadData(mKeywords, esmNameNoExtension, "mrk", dataFileCollections);
+
+        if (Misc::StringUtils::ciEqual(esmFileName, "Morrowind.esm"))
+            loadBinaryData(dataFileCollections);
     }
 
     void Storage::loadData(ContainerType& container, std::string_view fileNameNoExtension, std::string_view extension,
@@ -62,6 +107,58 @@ namespace Translation
                         container.emplace(key, value);
                 }
             }
+        }
+    }
+
+    void Storage::loadBinaryData(const Files::Collections& dataFileCollections)
+    {
+        const Files::MultiDirCollection& collection = dataFileCollections.getCollection("esm");
+        if (!collection.doesExist("Morrowind.esm"))
+            return;
+
+        const std::filesystem::path dataDirectory = collection.getPath("Morrowind.esm").parent_path();
+
+        if (!dataFileCollections.getCollection("cel").doesExist("Morrowind.cel"))
+            loadBinaryCellNames(readBinaryFile(dataDirectory, "celldata.bin"));
+        if (!dataFileCollections.getCollection("top").doesExist("Morrowind.top"))
+            loadBinaryPhraseForms(readBinaryFile(dataDirectory, "topdata.bin"));
+    }
+
+    void Storage::loadBinaryCellNames(std::string_view data)
+    {
+        if (data.empty())
+            return;
+
+        // Number of cells, then offsets of the original and the translated name for each of them
+        const std::uint32_t count = getUint32(data, 0);
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const std::size_t record = 4 + i * 8;
+            std::string name(mEncoder->getUtf8(getString(data, getUint32(data, record))));
+            const std::string_view translation = mEncoder->getUtf8(getString(data, getUint32(data, record + 4)));
+            mCellNamesTranslations.emplace(std::move(name), translation);
+        }
+    }
+
+    void Storage::loadBinaryPhraseForms(std::string_view data)
+    {
+        if (data.empty())
+            return;
+
+        // Number and position of topic name offsets, then number and position of phrases. Each phrase is an offset of
+        // its text and an index of the topic it leads to.
+        const std::uint32_t topicsOffset = getUint32(data, 4);
+        const std::uint32_t phrasesCount = getUint32(data, 8);
+        const std::uint32_t phrasesOffset = getUint32(data, 12);
+        for (std::size_t i = 0; i < phrasesCount; ++i)
+        {
+            const std::size_t record = phrasesOffset + i * 8;
+            std::string phrase(mEncoder->getUtf8(getString(data, getUint32(data, record))));
+            // .top files have asterisks in place of the pseudo-asterisks used by the dialogue text
+            std::replace(phrase.begin(), phrase.end(), '\x7F', '*');
+
+            const std::size_t topic = topicsOffset + std::size_t{ getUint32(data, record + 4) } * 4;
+            mPhraseForms.emplace(std::move(phrase), mEncoder->getUtf8(getString(data, getUint32(data, topic))));
         }
     }
 
