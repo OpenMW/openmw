@@ -302,14 +302,22 @@ namespace Misc::ResourceHelpers
             EXPECT_EQ(getLODMeshName(ESM::GameFormat::Unknown, mPath, *mVFS), "meshes/foo.nif");
         }
 
-        TEST(MiscResourceHelpersGetAutoNormalMapNameForTES4, shouldPreferCutNameOverAppendedName)
+        TEST(MiscResourceHelpersGetAutoNormalMapNameForTES4, shouldNotAppendIfUnderscoreExistsButCutFileDoesNot)
+        {
+            const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { VFS::Path::NormalizedView("textures/foo_green_n.dds"), nullptr },
+            });
+            EXPECT_EQ(
+                getAutoNormalMapNameForTES4(VFS::Path::NormalizedView("textures/foo_green.dds"), *vfs), std::nullopt);
+        }
+
+        TEST(MiscResourceHelpersGetAutoNormalMapNameForTES4, shouldNotUseNormalMapAsItsOwnNormalMap)
         {
             const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
                 { VFS::Path::NormalizedView("textures/foo_n.dds"), nullptr },
-                { VFS::Path::NormalizedView("textures/foo_green_n.dds"), nullptr },
+                { VFS::Path::NormalizedView("textures/foo_n_n.dds"), nullptr },
             });
-            EXPECT_EQ(getAutoNormalMapNameForTES4(VFS::Path::NormalizedView("textures/foo_green.dds"), *vfs),
-                VFS::Path::Normalized("textures/foo_n.dds"));
+            EXPECT_EQ(getAutoNormalMapNameForTES4(VFS::Path::NormalizedView("textures/foo_n.dds"), *vfs), std::nullopt);
         }
 
         TEST(MiscResourceHelpersGetAutoNormalMapNameForTES4, shouldReplaceOnlyAtLastUnderscore)
