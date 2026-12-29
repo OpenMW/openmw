@@ -174,6 +174,7 @@ namespace CSMTools
             EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
                 readOnly ? original : "set Replacement to 1\nset Replacement to 2");
             EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
+            EXPECT_EQ(undoStack.undoText(), readOnly ? QString() : QString("Replace All"));
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, original);
             undoStack.redo();
@@ -195,6 +196,12 @@ namespace CSMTools
             EXPECT_EQ(
                 index.data().toString(), readOnly ? original : QString(original).replace("SearchTarget", "Replaced"));
             EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
+
+            if (!readOnly)
+            {
+                EXPECT_TRUE(undoStack.undoText().startsWith("Modify "));
+            }
+
             undoStack.undo();
             EXPECT_EQ(index.data().toString(), original);
         }
@@ -234,6 +241,7 @@ namespace CSMTools
             EXPECT_EQ(messages[0].mHint, "R: " + std::to_string(CSMWorld::Columns::ColumnId_Response) + " 2 8");
             QUndoStack undoStack;
             EXPECT_TRUE(search.replace(undoStack, &mModel, mId, messages[0].mHint, "reply"));
+            EXPECT_FALSE(undoStack.undoText().isEmpty());
             EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A reply");
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A response");

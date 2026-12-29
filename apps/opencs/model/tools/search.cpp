@@ -336,18 +336,35 @@ void CSMTools::Search::setPadding(int before, int after)
 bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
     const std::string& messageHint, const std::string& replaceText) const
 {
-    CSMWorld::CommandMacro commands(undoStack);
-    return replace(commands, model, id, messageHint, replaceText);
+    if (CSMWorld::ModifyCommand* command = createReplaceCommand(model, id, messageHint, replaceText))
+    {
+        undoStack.push(command);
+        return true;
+    }
+
+    return false;
 }
 
 bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTableBase* model,
+    const CSMWorld::UniversalId& id, const std::string& messageHint, const std::string& replaceText) const
+{
+    if (CSMWorld::ModifyCommand* command = createReplaceCommand(model, id, messageHint, replaceText))
+    {
+        commands.push(command);
+        return true;
+    }
+
+    return false;
+}
+
+CSMWorld::ModifyCommand* CSMTools::Search::createReplaceCommand(CSMWorld::IdTableBase* model,
     const CSMWorld::UniversalId& id, const std::string& messageHint, const std::string& replaceText) const
 {
     const std::optional<Hint> hint = Hint::tryParse(messageHint);
 
     // Only current, writable search matches can be replaced.
     if (!hint || !hint->mWritable)
-        return false;
+        return nullptr;
 
     QModelIndex index;
     if (hint->mParentColumnId < 0)
@@ -364,11 +381,11 @@ bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTab
         if (parentColumn < 0)
             parentColumn = model->findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(hint->mParentColumnId));
         else if (parentColumn >= model->columnCount() || model->getColumnId(parentColumn) != hint->mParentColumnId)
-            return false;
+            return nullptr;
 
         const QModelIndex parent = model->getModelIndex(id.getId(), parentColumn);
         if (!model->hasChildren(parent) || hint->mRow < 0 || hint->mRow >= model->rowCount(parent))
-            return false;
+            return nullptr;
 
         for (int column = 0; column < model->columnCount(parent); ++column)
         {
@@ -382,13 +399,12 @@ bool CSMTools::Search::replace(CSMWorld::CommandMacro& commands, CSMWorld::IdTab
     }
 
     if (!index.isValid() || !isHintValid(model, index, *hint))
-        return false;
+        return nullptr;
 
     // Replace text in found cell's data
     QString text = model->data(index).toString();
     text.replace(hint->mPos, hint->mLength, QString::fromUtf8(replaceText.c_str()));
-    commands.push(new CSMWorld::ModifyCommand(*model, index, text));
-    return true;
+    return new CSMWorld::ModifyCommand(*model, index, text);
 }
 
 bool CSMTools::Search::isHintValid(const CSMWorld::IdTableBase* model, const QModelIndex& index, const Hint& hint) const

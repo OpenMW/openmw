@@ -21,6 +21,7 @@ namespace CSMDoc
 namespace CSMWorld
 {
     class CommandMacro;
+    class ModifyCommand;
     class IdTableBase;
     class UniversalId;
 }
@@ -93,6 +94,12 @@ namespace CSMTools
 
         // Check if the cell at \a index still contains the search result described by \a hint.
         bool isHintValid(const CSMWorld::IdTableBase* model, const QModelIndex& index, const Hint& hint) const;
+
+        // Return a command replacing the search result, or nullptr if it is no longer replaceable.
+        //
+        // Call configure() for the model before replacing.
+        CSMWorld::ModifyCommand* createReplaceCommand(CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
+            const std::string& messageHint, const std::string& replaceText) const;
 
     public:
         Search();
