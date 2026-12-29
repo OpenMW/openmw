@@ -237,6 +237,8 @@ namespace SceneUtil
 
             colorModeSerializer->add("AmbientAndDiffuse", SceneUtil::VertexColorModes::AmbientAndDiffuse);
 
+            colorModeSerializer->add("AmbientAndDiffuseNoAlpha", SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha);
+
             colorModeSerializer->add("Ambient", SceneUtil::VertexColorModes::Ambient);
 
             colorModeSerializer->add("Diffuse", SceneUtil::VertexColorModes::Diffuse);

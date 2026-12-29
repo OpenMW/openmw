@@ -182,6 +182,8 @@ namespace
                     case Nif::RC_NiSpecularProperty:
                     case Nif::RC_NiAlphaProperty:
                     case Nif::RC_NiTexturingProperty:
+                    case Nif::RC_BSShaderPPLightingProperty:
+                    case Nif::RC_TallGrassShaderProperty:
                         out.push_back(property.getPtr());
                         break;
                     default:
@@ -2967,6 +2969,7 @@ namespace NifOsg
 
             bool hasMatCtrl = false;
             bool hasSortAlpha = false;
+            bool ignoreVertexAlpha = false;
 
             auto setBinBackToFront = [](osg::StateSet* ss) { ss->setRenderBinDetails(0, "SORT_BACK_TO_FRONT"); };
             auto setBinTraversal = [](osg::StateSet* ss) { ss->setRenderBinDetails(2, "TraversalOrderBin"); };
@@ -3059,10 +3062,14 @@ namespace NifOsg
                             alphaprop->mThreshold, *node);
                         break;
                     }
+                    case Nif::RC_TallGrassShaderProperty:
+                    {
+                        ignoreVertexAlpha = true; // TODO: Re-check this when we're drawing ESM4 grass
+                        break;
+                    }
                     case Nif::RC_BSShaderPPLightingProperty:
                     {
-                        auto shaderprop = static_cast<const Nif::BSShaderPPLightingProperty*>(property);
-                        specEnabled = shaderprop->specular();
+                        ignoreVertexAlpha = true;
                         break;
                     }
                     case Nif::RC_BSLightingShaderProperty:
@@ -3171,6 +3178,9 @@ namespace NifOsg
                 }
                 mat->setVertexColorMode(SceneUtil::VertexColorModes::None);
             }
+
+            if (ignoreVertexAlpha && mat->getVertexColorMode() == SceneUtil::VertexColorModes::AmbientAndDiffuse)
+                mat->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha);
 
             static const SceneUtil::Material defaultMat{};
 
