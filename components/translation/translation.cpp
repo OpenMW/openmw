@@ -7,8 +7,10 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
+#include <components/files/conversion.hpp>
 #include <components/misc/endianness.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/strings/algorithm.hpp>
@@ -23,9 +25,17 @@ namespace Translation
         {
             for (const std::filesystem::path& directory : { dataDirectory, dataDirectory.parent_path() })
             {
-                std::ifstream stream(directory / fileName, std::ios::binary);
-                if (stream.is_open())
-                    return std::string(std::istreambuf_iterator<char>(stream), {});
+                // The directory above may be unreadable, which is not an error
+                std::error_code ec;
+                for (std::filesystem::directory_iterator it(directory, ec), end; it != end; it.increment(ec))
+                {
+                    if (!Misc::StringUtils::ciEqual(Files::pathToUnicodeString(it->path().filename()), fileName))
+                        continue;
+
+                    std::ifstream stream(it->path(), std::ios::binary);
+                    if (stream.is_open())
+                        return std::string(std::istreambuf_iterator<char>(stream), {});
+                }
             }
             return {};
         }
@@ -136,7 +146,8 @@ namespace Translation
             const std::size_t record = 4 + i * 8;
             std::string name(mEncoder->getUtf8(getString(data, getUint32(data, record))));
             const std::string_view translation = mEncoder->getUtf8(getString(data, getUint32(data, record + 4)));
-            mCellNamesTranslations.emplace(std::move(name), translation);
+            if (!name.empty() && !translation.empty())
+                mCellNamesTranslations.emplace(std::move(name), translation);
         }
     }
 
@@ -147,6 +158,7 @@ namespace Translation
 
         // Number and position of topic name offsets, then number and position of phrases. Each phrase is an offset of
         // its text and an index of the topic it leads to.
+        const std::uint32_t topicsCount = getUint32(data, 0);
         const std::uint32_t topicsOffset = getUint32(data, 4);
         const std::uint32_t phrasesCount = getUint32(data, 8);
         const std::uint32_t phrasesOffset = getUint32(data, 12);
@@ -157,8 +169,14 @@ namespace Translation
             // .top files have asterisks in place of the pseudo-asterisks used by the dialogue text
             std::replace(phrase.begin(), phrase.end(), '\x7F', '*');
 
-            const std::size_t topic = topicsOffset + std::size_t{ getUint32(data, record + 4) } * 4;
-            mPhraseForms.emplace(std::move(phrase), mEncoder->getUtf8(getString(data, getUint32(data, topic))));
+            const std::uint32_t topicIndex = getUint32(data, record + 4);
+            if (topicIndex >= topicsCount)
+                throw std::runtime_error("Invalid topic index in a binary translation file");
+            const std::size_t topicRecord = topicsOffset + std::size_t{ topicIndex } * 4;
+            const std::string_view topic = mEncoder->getUtf8(getString(data, getUint32(data, topicRecord)));
+
+            if (!phrase.empty() && !topic.empty())
+                mPhraseForms.emplace(std::move(phrase), topic);
         }
     }
 
