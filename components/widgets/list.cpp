@@ -1,5 +1,7 @@
 #include "list.hpp"
 
+#include <cassert>
+
 #include <MyGUI_Button.h>
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>

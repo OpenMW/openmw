@@ -1,6 +1,7 @@
 #ifndef OPENMW_MWGUI_LAYOUT_H
 #define OPENMW_MWGUI_LAYOUT_H
 
+#include <cassert>
 #include <string>
 #include <string_view>
 
