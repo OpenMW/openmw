@@ -14,7 +14,9 @@ cmake \
     -D CMAKE_CXX_COMPILER=g++ \
     -D USE_SYSTEM_TINYXML=ON \
     -D OPENMW_USE_SYSTEM_RECASTNAVIGATION=ON \
+    -D OPENMW_USE_SYSTEM_MYGUI=OFF \
     -D CMAKE_BUILD_TYPE=Release \
+    -D BUILD_SHARED_LIBS=OFF \
     -D CMAKE_C_FLAGS_RELEASE='-DNDEBUG -E -w' \
     -D CMAKE_CXX_FLAGS_RELEASE='-DNDEBUG -E -w' \
     -D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
@@ -70,6 +72,9 @@ cp CI/ubuntu_gcc_preprocess.sh CI/ubuntu_gcc_preprocess.bak.sh
 git checkout "${BASE_VERSION:?}"
 mv scripts/preprocessed_file_size_stats.bak.py scripts/preprocessed_file_size_stats.py
 mv CI/ubuntu_gcc_preprocess.bak.sh CI/ubuntu_gcc_preprocess.sh
+# Keep these as artifacts for both branches
+cp build/CMakeCache.txt build/CMakeCache-${VERSION:?}.txt
+cp build/compile_commands.json build/compile_commands-${VERSION:?}.json
 env GENERATE_ONLY=1 CI/ubuntu_gcc_preprocess.sh
 git checkout --force "${VERSION:?}"
 

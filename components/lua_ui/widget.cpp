@@ -579,7 +579,7 @@ namespace LuaUi
             {
                 propagateEvent("textInput", [&](auto w) {
                     MyGUI::UString uString;
-                    uString.push_back(static_cast<MyGUI::UString::unicode_char>(ch));
+                    uString.push_back(static_cast<MyGUI::Char>(ch));
                     return sol::make_object(view.sol(), uString.asUTF8());
                 });
             }

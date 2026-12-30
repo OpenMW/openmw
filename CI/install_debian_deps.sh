@@ -29,6 +29,7 @@ declare -rA GROUPED_DEPS=(
   [openmw-deps]="
     libboost-program-options-dev
     libboost-system-dev libboost-iostreams-dev
+    libfreetype6-dev
 
     libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
     libsdl2-dev libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools libopenal-dev
@@ -38,7 +39,7 @@ declare -rA GROUPED_DEPS=(
   "
 
   # These dependencies can alternatively be built and linked statically.
-  [openmw-deps-dynamic]="libmygui-dev libopenscenegraph-dev libsqlite3-dev libcollada-dom-dev"
+  [openmw-deps-dynamic]="libopenscenegraph-dev libsqlite3-dev libcollada-dom-dev"
   [clang-tidy]="clang-tidy-19"
 
   # Pre-requisites for building MyGUI and OSG for static linking.
@@ -77,8 +78,6 @@ declare -rA GROUPED_DEPS=(
     libjpeg8
     libluajit-5.1-2
     liblz4-1
-    libmyguiengine3debian1v5
-    libmyguiengine3debian1v5-dbgsym
     libopenal1
     libopenscenegraph162
     libopenscenegraph162-dbgsym

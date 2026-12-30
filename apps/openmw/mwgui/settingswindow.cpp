@@ -169,11 +169,8 @@ namespace MWGui
 {
     void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init)
     {
-        MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
-        while (widgets.next())
+        for (const auto& current : widget->getChildWidgets())
         {
-            MyGUI::Widget* current = widgets.current();
-
             std::string_view type = getSettingType(current);
             if (type == checkButtonType)
             {

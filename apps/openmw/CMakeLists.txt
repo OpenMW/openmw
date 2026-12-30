@@ -183,7 +183,7 @@ target_link_libraries(openmw-lib
     Boost::program_options
     OpenAL::OpenAL
     ${FFmpeg_LIBRARIES}
-    ${MyGUI_LIBRARIES}
+    MyGUI::MyGUI
     SDL2::SDL2
     ${RecastNavigation_LIBRARIES}
     osg-ffmpeg-videoplayer

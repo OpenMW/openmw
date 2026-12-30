@@ -1,6 +1,7 @@
 #ifndef MWGUI_CONSOLE_H
 #define MWGUI_CONSOLE_H
 
+#include <fstream>
 #include <list>
 #include <string>
 #include <vector>

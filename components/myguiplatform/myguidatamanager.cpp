@@ -61,7 +61,7 @@ namespace MyGUIPlatform
         return mVfs->exists(path);
     }
 
-    const MyGUI::VectorString& DataManager::getDataListNames(const std::string& /*pattern*/) const
+    MyGUI::VectorString DataManager::getDataListNames(const std::string& /*pattern*/) const
     {
         throw std::runtime_error("DataManager::getDataListNames is not implemented - VFS is used");
     }

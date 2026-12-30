@@ -949,8 +949,7 @@ namespace MWGui
 
     void EffectEditorBase::updateEffectsView()
     {
-        MyGUI::EnumeratorWidgetPtr oldWidgets = mUsedEffectsView->getEnumerator();
-        MyGUI::Gui::getInstance().destroyWidgets(oldWidgets);
+        MyGUI::Gui::getInstance().destroyWidgets(mUsedEffectsView->getChildWidgets());
 
         MyGUI::IntSize size(0, 0);
 

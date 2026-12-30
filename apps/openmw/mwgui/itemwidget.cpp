@@ -71,12 +71,18 @@ namespace MWGui
 
     void ItemWidget::initialiseOverride()
     {
-        assignWidget(mItem, "Item");
-        if (mItem)
-            mItem->setNeedMouseFocus(false);
         assignWidget(mItemShadow, "ItemShadow");
         if (mItemShadow)
+        {
             mItemShadow->setNeedMouseFocus(false);
+            mItemShadow->setDepth(1);
+        }
+        assignWidget(mItem, "Item");
+        if (mItem)
+        {
+            mItem->setNeedMouseFocus(false);
+            mItem->setDepth(0);
+        }
         assignWidget(mFrame, "Frame");
         if (mFrame)
             mFrame->setNeedMouseFocus(false);
@@ -123,7 +129,7 @@ namespace MWGui
     {
         if (mFrame)
         {
-            mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height)); // Why is this needed? MyGUI bug?
+            mFrame->setImageTile(MyGUI::IntSize(coord.width, coord.height));
             mFrame->setImageCoord(coord);
         }
 

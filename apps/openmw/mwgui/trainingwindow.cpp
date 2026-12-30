@@ -104,8 +104,7 @@ namespace MWGui
             }
         }
 
-        MyGUI::EnumeratorWidgetPtr widgets = mTrainingOptions->getEnumerator();
-        MyGUI::Gui::getInstance().destroyWidgets(widgets);
+        MyGUI::Gui::getInstance().destroyWidgets(mTrainingOptions->getChildWidgets());
 
         MWMechanics::NpcStats& pcStats = player.getClass().getNpcStats(player);
 

@@ -27,10 +27,8 @@ namespace MWGui
         if (!parent->getVisible() || !parent->getEnabled())
             return;
 
-        MyGUI::EnumeratorWidgetPtr enumerator = parent->getEnumerator();
-        while (enumerator.next())
+        for (const auto& w : parent->getChildWidgets())
         {
-            MyGUI::Widget* w = enumerator.current();
             if (!w->getVisible() || !w->getEnabled())
                 continue;
             if (w->getNeedKeyFocus() && shouldAcceptKeyFocus(w))
@@ -262,11 +260,15 @@ namespace MWGui
     bool KeyboardNavigation::selectFirstWidget()
     {
         MyGUI::VectorWidgetPtr keyFocusList;
-        MyGUI::EnumeratorWidgetPtr enumerator = MyGUI::Gui::getInstance().getEnumerator();
+        MyGUI::VectorWidgetPtr enumerator;
+
         if (mModalWindow)
-            enumerator = mModalWindow->getEnumerator();
-        while (enumerator.next())
-            getKeyFocusWidgets(enumerator.current(), keyFocusList);
+            enumerator = mModalWindow->getChildWidgets();
+        else
+            enumerator = MyGUI::Gui::getInstance().getRootWidgets();
+
+        for (const auto& current : enumerator)
+            getKeyFocusWidgets(current, keyFocusList);
 
         if (!keyFocusList.empty())
         {
