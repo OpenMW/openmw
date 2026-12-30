@@ -2,6 +2,7 @@
 #include <apps/opencs/model/tools/reportmodel.hpp>
 #include <apps/opencs/model/tools/search.hpp>
 #include <apps/opencs/model/world/columnimp.hpp>
+#include <apps/opencs/model/world/commandmacro.hpp>
 #include <apps/opencs/model/world/idtable.hpp>
 #include <apps/opencs/model/world/idtree.hpp>
 #include <apps/opencs/model/world/nestedcoladapterimp.hpp>
@@ -71,7 +72,7 @@ namespace CSMTools
                 const auto type = GetParam();
                 Search search = type == Search::Type_TextRegEx || type == Search::Type_IdRegEx
                     ? Search(type, caseSensitive, QRegularExpression(QString::fromStdString(text)))
-                    : Search(type, caseSensitive, text);
+                    : Search(type, caseSensitive, QString::fromStdString(text));
                 search.configure(&mModel);
                 return search;
             }
@@ -157,6 +158,30 @@ namespace CSMTools
                 readOnly ? original : "set Replacement to 1\nset Replacement to 2");
         }
 
+        TEST_P(SearchTest, replaces_all_matches_in_a_single_macro)
+        {
+            const auto search = makeSearch();
+            const auto messages = searchRow(search);
+            ASSERT_EQ(messages.size(), 2);
+            QUndoStack undoStack;
+            const std::string original = mInfos.getRecord(0).get().mResultScript;
+            const bool readOnly = GetParam() == Search::Type_Id || GetParam() == Search::Type_IdRegEx;
+            {
+                CSMWorld::CommandMacro commands(undoStack, "Replace All");
+                for (auto iter = messages.rbegin(); iter != messages.rend(); ++iter)
+                    search.replace(commands, &mModel, mId, iter->mHint, "Replacement");
+            }
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+            EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
+            EXPECT_EQ(undoStack.undoText(), readOnly ? QString() : QString("Replace All"));
+            undoStack.undo();
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript, original);
+            undoStack.redo();
+            EXPECT_EQ(mInfos.getRecord(0).get().mResultScript,
+                readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+        }
+
         TEST_P(SearchTest, replaces_script_using_utf16_offsets)
         {
             const QModelIndex index = scriptIndex();
@@ -171,6 +196,12 @@ namespace CSMTools
             EXPECT_EQ(
                 index.data().toString(), readOnly ? original : QString(original).replace("SearchTarget", "Replaced"));
             EXPECT_EQ(undoStack.count(), readOnly ? 0 : 1);
+
+            if (!readOnly)
+            {
+                EXPECT_TRUE(undoStack.undoText().startsWith("Modify "));
+            }
+
             undoStack.undo();
             EXPECT_EQ(index.data().toString(), original);
         }
@@ -203,13 +234,14 @@ namespace CSMTools
 
         TEST_P(SearchTest, preserves_top_level_search_and_replacement)
         {
-            Search search(Search::Type_Text, true, std::string("response"));
+            Search search(Search::Type_Text, true, QStringLiteral("response"));
             search.configure(&mModel);
             const auto messages = searchRow(search);
             ASSERT_EQ(messages.size(), 1);
             EXPECT_EQ(messages[0].mHint, "R: " + std::to_string(CSMWorld::Columns::ColumnId_Response) + " 2 8");
             QUndoStack undoStack;
             EXPECT_TRUE(search.replace(undoStack, &mModel, mId, messages[0].mHint, "reply"));
+            EXPECT_FALSE(undoStack.undoText().isEmpty());
             EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A reply");
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A response");
@@ -225,7 +257,7 @@ namespace CSMTools
             info.mSelects = { condition, condition };
             mInfos.add(info);
 
-            Search search(Search::Type_Id, true, std::string("ConditionTarget"));
+            Search search(Search::Type_Id, true, QStringLiteral("ConditionTarget"));
             search.configure(&mModel);
             const auto messages = searchRow(search);
             ASSERT_EQ(messages.size(), 2);
@@ -238,7 +270,7 @@ namespace CSMTools
             undoStack.undo();
             EXPECT_EQ(mInfos.getRecord(0).get().mSelects[1].mVariable, "ConditionTarget");
 
-            Search textSearch(Search::Type_Text, true, std::string("ConditionTarget"));
+            Search textSearch(Search::Type_Text, true, QStringLiteral("ConditionTarget"));
             textSearch.configure(&mModel);
             EXPECT_TRUE(searchRow(textSearch).empty());
         }
@@ -271,7 +303,7 @@ namespace CSMTools
             const QModelIndex item = model.index(0, 0, parent);
             ASSERT_TRUE(model.setData(item, QString("SearchTarget")));
 
-            Search search(Search::Type_Id, true, std::string("SearchTarget"));
+            Search search(Search::Type_Id, true, QStringLiteral("SearchTarget"));
             search.configure(&model);
             CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
             search.searchRow(&model, parent.row(), messages);
@@ -321,7 +353,7 @@ namespace CSMTools
             ASSERT_TRUE(model.setData(creature, QString("SearchTarget")));
             ASSERT_TRUE(model.setData(item, QString("SearchTarget")));
 
-            Search search(Search::Type_Id, true, std::string("SearchTarget"));
+            Search search(Search::Type_Id, true, QStringLiteral("SearchTarget"));
             search.configure(&model);
             CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
             search.searchRow(&model, itemParent.row(), messages);
@@ -378,7 +410,7 @@ namespace CSMTools
             for (const Search::Type type : { Search::Type_Text, Search::Type_TextRegEx })
             {
                 Search search = type == Search::Type_TextRegEx ? Search(type, true, QRegularExpression("SearchTarget"))
-                                                               : Search(type, true, std::string("SearchTarget"));
+                                                               : Search(type, true, QStringLiteral("SearchTarget"));
                 search.configure(&model);
                 const auto messages = searchRow(search, 0);
                 ASSERT_EQ(messages.size(), 1);
@@ -391,13 +423,13 @@ namespace CSMTools
             for (const Search::Type type : { Search::Type_Text, Search::Type_TextRegEx })
             {
                 Search search = type == Search::Type_TextRegEx ? Search(type, true, QRegularExpression("^42"))
-                                                               : Search(type, true, std::string("42"));
+                                                               : Search(type, true, QStringLiteral("42"));
                 search.configure(&model);
                 EXPECT_TRUE(searchRow(search, 1).empty());
                 EXPECT_TRUE(searchRow(search, 2).empty());
             }
 
-            Search search(Search::Type_Text, true, std::string("SearchTarget"));
+            Search search(Search::Type_Text, true, QStringLiteral("SearchTarget"));
             search.configure(&model);
             const auto messages = searchRow(search, 0);
             ASSERT_EQ(messages.size(), 1);
@@ -407,7 +439,7 @@ namespace CSMTools
             undoStack.undo();
             EXPECT_EQ(settings.getRecord(0).get().mValue.getString(), "SearchTarget");
 
-            Search idSearch(Search::Type_Id, true, std::string("SearchTarget"));
+            Search idSearch(Search::Type_Id, true, QStringLiteral("SearchTarget"));
             idSearch.configure(&model);
             EXPECT_TRUE(searchRow(idSearch, 0).empty());
         }
