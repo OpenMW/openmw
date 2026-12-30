@@ -20,6 +20,7 @@
 #include <components/esm3/loadspel.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/fallback/fallback.hpp>
+#include <components/lua/serialization.hpp>
 #include <components/lua/util.hpp>
 
 #include "classbindings.hpp"
@@ -536,7 +537,7 @@ namespace MWLua
                                       : ESM::Variant(LuaUtil::cast<int>(value)) };
         }
 
-        // Gives calendar.yaml to the engine and caches it for core._calendar.
+        // Gives calendar.yaml to the engine and caches a read-only copy of it for core._calendar.
         void setCalendar(const Context& context, const sol::table& calendar)
         {
             const sol::table months = LuaUtil::cast<sol::table>(calendar.get<sol::object>("months"));
@@ -553,7 +554,10 @@ namespace MWLua
 
             MWBase::Environment::get().getWorld()->getTimeManager()->setCalendar(
                 std::move(daysPerMonth), std::move(timeVariables));
-            context.setCachedPackage(calendar, "openmw_core_calendar");
+            // All scripts share this table. Unlike makeReadOnly, deserialize makes the nested tables read-only too.
+            const sol::object readOnlyCalendar
+                = LuaUtil::deserialize(calendar.lua_state(), LuaUtil::serialize(calendar), nullptr, true);
+            context.setCachedPackage(readOnlyCalendar, "openmw_core_calendar");
         }
     }
 

@@ -36,12 +36,6 @@ if #eras > 0 then
     end
 end
 
--- A copy, so that a script that changes calendar.eras does not change core._calendar, which all scripts share.
-local erasCopy = {}
-for i, era in ipairs(eras) do
-    erasCopy[i] = { name = era.name, years = { era.years[1], era.years[2] } }
-end
-
 local function getEra(year)
     local era = 1
     for i = 2, #eras do
@@ -275,7 +269,7 @@ return {
 
     --- Eras of the calendar in order, empty if it has none. Each era is a table with `name` (see `eraName`) and `years`, its first and last years by the era's own numbering; `math.huge` marks an open end, and an era whose first year is larger than the last one counts down.
     -- @field [parent=#calendar] #list<#table> eras
-    eras = erasCopy,
+    eras = eras,
 
     --- The name of the era in which the Year global variable counts (nil if the calendar has no eras)
     -- @field [parent=#calendar] #string currentEra
