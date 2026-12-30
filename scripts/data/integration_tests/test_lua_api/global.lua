@@ -5,6 +5,7 @@ local util = require('openmw.util')
 local types = require('openmw.types')
 local vfs = require('openmw.vfs')
 local world = require('openmw.world')
+local calendar = require('openmw_aux.calendar')
 local I = require('openmw.interfaces')
 local storage = require('openmw.storage')
 
@@ -387,6 +388,41 @@ testing.registerGlobalTest('world.setGameTimeScale should not accept nan', funct
     local ok, err = pcall(function() world.setGameTimeScale(nan) end)
     testing.expectEqual(ok, false)
     testing.expectEqual(err, 'Value must be a finite number')
+end)
+
+testing.registerGlobalTest('openmw_aux.calendar should follow the game date', function()
+    local variables = world.mwscript.getGlobalVariables()
+    local startDay = variables.day
+    local startWeekday = calendar.formatGameTime('*t').wday
+
+    local function expectGameDate(when)
+        local date = core.getDate()
+        testing.expectEqual(date.day, variables.day, 'core.getDate day ' .. when)
+        testing.expectEqual(date.month, variables.month + 1, 'core.getDate month ' .. when)
+        testing.expectEqual(date.year, variables.year, 'core.getDate year ' .. when)
+        testing.expectEqual(world.getDate().day, date.day, 'world.getDate day ' .. when)
+        local t = calendar.formatGameTime('*t')
+        testing.expectEqual(t.day, date.day, 'formatGameTime day ' .. when)
+        testing.expectEqual(t.month, date.month, 'formatGameTime month ' .. when)
+        testing.expectEqual(t.year, date.year, 'formatGameTime year ' .. when)
+        testing.expectEqual(calendar.formatGameTime('%Y-%m-%d', core.getGameTime()), calendar.formatGameTime('%Y-%m-%d'),
+            'formatGameTime of the game time ' .. when)
+    end
+
+    expectGameDate('on a new game')
+    variables.day = startDay % 28 + 1
+    expectGameDate('after a write to Day')
+    testing.expectEqual(calendar.formatGameTime('*t').wday,
+        (startWeekday + variables.day - startDay - 1) % calendar.daysInWeek + 1,
+        'formatGameTime weekday after a write to Day')
+    variables.day = startDay
+
+    local gameTime = math.floor(core.getGameTime())
+    testing.expectEqual(calendar.gameTime(calendar.formatGameTime('*t', gameTime)), gameTime,
+        'gameTime of the formatGameTime date should be the same time')
+    local epochTime = math.floor(calendar.epochTime())
+    testing.expectEqual(calendar.epochTime(calendar.formatEpochTime('*t', epochTime)), epochTime,
+        'epochTime of the formatEpochTime date should be the same time')
 end)
 
 testing.registerGlobalTest('weather.stormDirection should not accept a vector with a nan component', function()

@@ -37,6 +37,12 @@
 -- @return #number
 
 ---
+-- The current date of the game world (see `openmw_aux.calendar` to format it). Not available in load scripts.
+-- In menu scripts, throws an error if no game is loaded.
+-- @function [parent=#core] getDate
+-- @return #table a table with `year`, `month` (from 1) and `day` (from 1)
+
+---
 -- The scale of game time relative to simulation time. Not available in load scripts.
 -- @function [parent=#core] getGameTimeScale
 -- @return #number
