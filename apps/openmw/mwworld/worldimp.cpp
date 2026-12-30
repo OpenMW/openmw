@@ -380,7 +380,6 @@ namespace MWWorld
             mPhysics->toggleCollisionMode();
 
         MWBase::Environment::get().getWindowManager()->updatePlayer();
-        mTimeManager->setup(mGlobalVariables);
 
         // Initial seed.
         mPrng.seed(mRandomSeed);
@@ -391,6 +390,7 @@ namespace MWWorld
         mWeatherManager->clear();
         mRendering->clear();
         mProjectileManager->clear();
+        mTimeManager->clear();
         mLocalScripts.clear();
 
         mWorldScene->clear();
@@ -423,6 +423,7 @@ namespace MWWorld
             + mGlobalVariables.countSavedGameRecords() + mProjectileManager->countSavedGameRecords()
             + 1 // player record
             + 1 // weather record
+            + 1 // time record
             + 1 // levitation/teleport enabled state
             + 1 // camera
             + 1; // random state.
@@ -450,6 +451,7 @@ namespace MWWorld
         mWorldModel.write(writer, progress); // the player's cell needs to be loaded before the player
         mPlayer->write(writer, progress);
         mGlobalVariables.write(writer, progress);
+        mTimeManager->write(writer);
         mWeatherManager->write(writer, progress);
         mProjectileManager->write(writer, progress);
 
@@ -499,6 +501,9 @@ namespace MWWorld
                     mIdsRebuilt = true;
                 }
                 mWorldModel.readRecord(reader, type);
+                break;
+            case ESM::REC_TIME:
+                mTimeManager->readRecord(reader);
                 break;
             default:
                 if (!mStore.readRecord(reader, type) && !mGlobalVariables.readRecord(reader, type)
@@ -565,14 +570,16 @@ namespace MWWorld
 
     void World::setGlobalInt(GlobalVariableName name, int value)
     {
-        mTimeManager->updateGlobalInt(name, value);
-        mGlobalVariables[name].setInteger(value);
+        ESM::Variant& variable = mGlobalVariables[name];
+        variable.setInteger(value);
+        mTimeManager->variableWritten(variable);
     }
 
     void World::setGlobalFloat(GlobalVariableName name, float value)
     {
-        mTimeManager->updateGlobalFloat(name, value);
-        mGlobalVariables[name].setFloat(value);
+        ESM::Variant& variable = mGlobalVariables[name];
+        variable.setFloat(value);
+        mTimeManager->variableWritten(variable);
     }
 
     int World::getGlobalInt(GlobalVariableName name) const
@@ -837,7 +844,7 @@ namespace MWWorld
         }
 
         mWeatherManager->advanceTime(hours, incremental);
-        mTimeManager->advanceTime(hours, mGlobalVariables);
+        mTimeManager->advanceTime(hours);
 
         if (!incremental)
         {
@@ -2249,7 +2256,7 @@ namespace MWWorld
     {
         mStore.rebuildIdsIndex();
         mStore.validateDynamic();
-        mTimeManager->setup(mGlobalVariables);
+        mTimeManager->saveLoaded(mGlobalVariables);
         mProjectileManager->saveLoaded(reader);
     }
 

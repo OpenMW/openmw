@@ -252,7 +252,7 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         profile.mInGameTime = world.getTimeManager()->getEpochTimeStamp();
         profile.mTimePlayed = mTimePlayed;
         profile.mDescription = description;
-        profile.mCurrentDay = world.getTimeManager()->getTimeStamp().getDay();
+        profile.mCurrentDay = world.getTimeManager()->getDayCounter();
         profile.mCurrentHealth = stats.getHealth().getCurrent();
         profile.mMaximumHealth = stats.getHealth().getModified();
 
@@ -576,6 +576,7 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                 case ESM::REC_DOOR:
                 case ESM::REC_PROB:
                 case ESM::REC_INGR:
+                case ESM::REC_TIME:
                     MWBase::Environment::get().getWorld()->readRecord(reader, n.toInt());
                     break;
 

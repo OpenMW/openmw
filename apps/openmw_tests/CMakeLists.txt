@@ -9,6 +9,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwworld/teststore.cpp
     mwworld/testduration.cpp
     mwworld/testtimestamp.cpp
+    mwworld/testdatetimemanager.cpp
     mwworld/testptr.cpp
     mwworld/testlocalscripts.cpp
     mwworld/testweather.cpp

@@ -154,8 +154,8 @@ namespace MWGui
             ESM::EpochTimeStamp currentDate = timeManager.getEpochTimeStamp();
             std::string timeOfDay = timeManager.formatTimeOfDay(timeManager.getTimeStamp().getHour());
 
-            std::string autoFilename = std::format("#{{Calendar:day}} {} - {} {} {}",
-                timeManager.getTimeStamp().getDay(), currentDate.mDay, month, timeOfDay);
+            std::string autoFilename = std::format(
+                "#{{Calendar:day}} {} - {} {} {}", timeManager.getDayCounter(), currentDate.mDay, month, timeOfDay);
 
             mSaveNameEdit->setCaptionWithReplacing(autoFilename);
         }

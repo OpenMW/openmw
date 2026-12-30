@@ -157,6 +157,9 @@ namespace ESM
         // format 21 - Random state in saved games.
         REC_RAND = esm3Recname("RAND"), // Random state.
 
+        // format 43 - Game time in saved games.
+        REC_TIME = esm3Recname("TIME"), // DateTimeManager data
+
         REC_ATTR = esm3Recname("ATTR"), // Attribute
         REC_WTYP = esm3Recname("WTYP"), // Weapon type
 
