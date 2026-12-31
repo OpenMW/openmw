@@ -34,6 +34,13 @@ namespace Translation
 
         void loadDataFromStream(ContainerType& container, std::istream& stream);
 
+        // The first Russian release of Morrowind comes with celldata.bin and topdata.bin instead of .cel and .top files
+        void loadBinaryData(const Files::Collections& dataFileCollections);
+
+        void loadBinaryCellNames(std::string_view data);
+
+        void loadBinaryPhraseForms(std::string_view data);
+
         ToUTF8::Utf8Encoder* mEncoder;
         ContainerType mCellNamesTranslations, mKeywords, mPhraseForms;
     };
