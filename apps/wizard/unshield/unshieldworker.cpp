@@ -328,7 +328,7 @@ bool Wizard::UnshieldWorker::installFiles(
     if (!dir.exists())
         return false;
 
-    QStringList files(findFiles(fileName, path, flags));
+    QStringList files(findFiles(fileName, path, 0, true, false, flags));
 
     for (const QString& file : files)
     {
@@ -661,7 +661,7 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
 
     for (const QString& extension : extensions)
     {
-        if (!installFiles(extension, info.absolutePath(), Qt::MatchEndsWith))
+        if (!installFiles(extension, info.absolutePath(), Qt::MatchEndsWith, true))
         {
             emit error(tr("Could not install translation file!"), tr("Failed to install *%1 files.").arg(extension));
             return false;
@@ -941,7 +941,8 @@ QStringList Wizard::UnshieldWorker::findFiles(
             else
             {
                 if (recursive)
-                    result.append(findFiles(fileName, info.absoluteFilePath(), depth + 1));
+                    result.append(
+                        findFiles(fileName, info.absoluteFilePath(), depth + 1, recursive, directories, flags));
             }
         }
         else
