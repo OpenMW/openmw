@@ -1,7 +1,7 @@
 Calendar
 ########
 
-The calendar of the game world is described in a ``calendar.yaml`` file at the root of the data files. OpenMW comes with a generic calendar in ``data`` and the Morrowind calendar in ``data-mw``. Like any other data file, a ``calendar.yaml`` later in the load order replaces the earlier one as a whole, so a mod that changes the calendar ships the whole file.
+The calendar of the game world is described in a ``calendar.yaml`` file at the root of the data files. OpenMW comes with a generic calendar in ``data`` and the Morrowind calendar in ``data-mw``. Like any other data file, a ``calendar.yaml`` later in the load order replaces the earlier one as a whole, so a mod that changes the calendar ships the whole file. If a required field is missing or has the wrong type, the game does not start and the log says what to fix.
 
 The engine advances the date and the Lua calendar, ``openmw_aux.calendar``, formats dates according to it. The names of the months and the weekdays are in the ``Calendar`` localization: ``month1``, ``monthInGenitive1``, ``weekday1`` and so on, one for each month and weekday.
 
@@ -17,7 +17,7 @@ Fields
     The number of days in a week.
 
 ``eras``
-    Optional eras in order, each with a ``name`` and its first and last ``years`` by the era's own numbering. ``.inf`` marks an open end, and an era whose first year is larger than the last one counts down, like BC:
+    Optional eras in order, each with a ``name`` and its first and last ``years`` by the era's own numbering. ``.inf`` marks an open start of the first era or an open end of the last one, and an era whose first year is larger than the last one counts down, like BC:
 
     ::
 
