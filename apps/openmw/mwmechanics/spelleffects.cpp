@@ -1386,8 +1386,10 @@ namespace MWMechanics
                 applied |= applyActorMagicEffect(
                     target, caster, spellParams, effect, receivedMagicDamage, affectedHealth, recalculateMagicka);
             effect.mMagnitude = magnitude;
-            magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()),
-                EffectParam(effect.mMagnitude - oldMagnitude));
+            // Only effects that have been applied, now or earlier, get their magnitude subtracted on removal
+            if ((applied | effect.mFlags) & ESM::ActiveEffect::Flag_Applied)
+                magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()),
+                    EffectParam(effect.mMagnitude - oldMagnitude));
         }
         effect.mTimeLeft -= dt;
         if (applied & ESM::ActiveEffect::Flag_Invalid)
