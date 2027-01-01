@@ -1,9 +1,11 @@
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <limits>
 #include <memory>
 #include <sstream>
+#include <vector>
 
 #include <components/esm/defs.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -75,6 +77,17 @@ namespace MWWorld
             EXPECT_TRUE(std::isnan(writeHour(24 + 5, std::numeric_limits<float>::quiet_NaN())));
         }
 
+        // As calendar.yaml in data-mw has them
+        const std::vector<int> daysPerMonth{ 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+        const std::array<TimeVariable, DateTimeManager::TimePartCount> timeVariables{
+            TimeVariable{ "GameHour", ESM::Variant(0.f) },
+            TimeVariable{ "DaysPassed", ESM::Variant(1) },
+            TimeVariable{ "Day", ESM::Variant(1) },
+            TimeVariable{ "Month", ESM::Variant(1) },
+            TimeVariable{ "Year", ESM::Variant(1) },
+            TimeVariable{ "TimeScale", ESM::Variant(30.f) },
+        };
+
         class MWWorldDateTimeManagerTest : public testing::Test
         {
         protected:
@@ -92,6 +105,7 @@ namespace MWWorld
                 addGlobal(Globals::sYear, ESM::Variant(427));
                 addGlobal(Globals::sTimeScale, ESM::Variant(30.f));
                 mGlobals.fill(mStore);
+                mManager.setCalendar(daysPerMonth, timeVariables);
                 mManager.setup(mGlobals);
             }
 
@@ -195,6 +209,7 @@ namespace MWWorld
             Globals globals;
             globals.fill(mStore);
             DateTimeManager loaded;
+            loaded.setCalendar(daysPerMonth, timeVariables);
             loaded.setup(globals);
 
             ESM::ESMReader reader;

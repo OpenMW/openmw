@@ -105,6 +105,8 @@ namespace MWLua
                 MWBase::Environment::get().getStateManager()->requestQuit();
             };
             addCoreTimeBindings(api, context);
+            // calendar.yaml for openmw_aux.calendar, cached by content._setCalendar.
+            api["_calendar"] = context.getCachedPackage("openmw_core_calendar");
 
             api["magic"]
                 = context.cachePackage("openmw_core_magic", [context]() { return initCoreMagicBindings(context); });

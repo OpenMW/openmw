@@ -34,5 +34,6 @@ about creating new content for OpenMW, please refer to
         custom-shader-effects
         extended
         animation-blending
+        calendar
         paths
         localisation

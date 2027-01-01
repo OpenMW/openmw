@@ -1,15 +1,18 @@
 # source: https://en.uesp.net/wiki/Lore:Calendar
 
+# Spelled as the sMonth* GMSTs of Morrowind.esm: gmst.yaml replaces only month1 to month12 with them, and Lua dates use
+# monthInGenitive*, which must match the wait window and the journal.
+
 month1: "Morning Star"
 month2: "Sun's Dawn"
 month3: "First Seed"
 month4: "Rain's Hand"
 month5: "Second Seed"
-month6: "Midyear"
+month6: "Mid Year"
 month7: "Sun's Height"
 month8: "Last Seed"
-month9: "Hearthfire"
-month10: "Frostfall"
+month9: "Heartfire"
+month10: "Frost Fall"
 month11: "Sun's Dusk"
 month12: "Evening Star"
 
@@ -20,15 +23,27 @@ monthInGenitive2: "Sun's Dawn"
 monthInGenitive3: "First Seed"
 monthInGenitive4: "Rain's Hand"
 monthInGenitive5: "Second Seed"
-monthInGenitive6: "Midyear"
+monthInGenitive6: "Mid Year"
 monthInGenitive7: "Sun's Height"
 monthInGenitive8: "Last Seed"
-monthInGenitive9: "Hearthfire"
-monthInGenitive10: "Frostfall"
+monthInGenitive9: "Heartfire"
+monthInGenitive10: "Frost Fall"
 monthInGenitive11: "Sun's Dusk"
 monthInGenitive12: "Evening Star"
 
+# Date: {day}, {month} or {monthInGenitive}, {year} as the Year global variable counts it, and {era} with {eraYear} if
+# calendar.yaml defines eras.
 dateFormat: "day {day} of {monthInGenitive} {year, number, :: group-off}"
+
+# Era names: era<name> for each era in calendar.yaml.
+eraME: "ME"
+era1E: "1E"
+era2E: "2E"
+era3E: "3E"
+era4E: "4E"
+
+# Year in an era, if calendar.yaml defines eras. Unlike in dateFormat, {year} counts in the era.
+eraYearFormat: "{era} {year, number, :: group-off}"
 
 weekday1: "Sundas"
 weekday2: "Morndas"

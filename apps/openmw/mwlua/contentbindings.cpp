@@ -20,6 +20,7 @@
 #include <components/esm3/loadspel.hpp>
 #include <components/esm3/loadstat.hpp>
 #include <components/fallback/fallback.hpp>
+#include <components/lua/serialization.hpp>
 #include <components/lua/util.hpp>
 
 #include "classbindings.hpp"
@@ -34,6 +35,8 @@
 #include "weatherbindings.hpp"
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/world.hpp"
+#include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/weather.hpp"
 
@@ -521,6 +524,41 @@ namespace MWLua
             api["records"] = MutableStore<MWWorld::Weather>{ store };
             return LuaUtil::makeReadOnly(api);
         }
+
+        MWWorld::TimeVariable readTimeVariable(const sol::object& variables, std::string_view key, ESM::VarType type)
+        {
+            const sol::object value = LuaUtil::getFieldOrNil(variables, key, "default");
+            if (value == sol::nil)
+                throw std::runtime_error("calendar.yaml must give a default to the time variable " + std::string(key));
+
+            const sol::object name = LuaUtil::getFieldOrNil(variables, key, "name");
+            return MWWorld::TimeVariable{ LuaUtil::getValueOrDefault(name, std::string()),
+                type == ESM::VT_Float ? ESM::Variant(LuaUtil::cast<float>(value))
+                                      : ESM::Variant(LuaUtil::cast<int>(value)) };
+        }
+
+        // Gives calendar.yaml to the engine and caches a read-only copy of it for core._calendar.
+        void setCalendar(const Context& context, const sol::table& calendar)
+        {
+            const sol::table months = LuaUtil::cast<sol::table>(calendar.get<sol::object>("months"));
+            std::vector<int> daysPerMonth;
+            for (std::size_t month = 1; month <= months.size(); ++month)
+                daysPerMonth.push_back(LuaUtil::cast<int>(months.get<sol::object>(month)));
+
+            const sol::object variables = calendar["variables"];
+            using MWWorld::DateTimeManager;
+            std::array<MWWorld::TimeVariable, DateTimeManager::TimePartCount> timeVariables;
+            for (std::size_t part = 0; part < timeVariables.size(); ++part)
+                timeVariables[part] = readTimeVariable(variables, DateTimeManager::sTimePartKeys[part],
+                    part == DateTimeManager::Hour || part == DateTimeManager::TimeScale ? ESM::VT_Float : ESM::VT_Long);
+
+            MWBase::Environment::get().getWorld()->getTimeManager()->setCalendar(
+                std::move(daysPerMonth), std::move(timeVariables));
+            // All scripts share this table. Unlike makeReadOnly, deserialize makes the nested tables read-only too.
+            const sol::object readOnlyCalendar
+                = LuaUtil::deserialize(calendar.lua_state(), LuaUtil::serialize(calendar), nullptr, true);
+            context.setCachedPackage(readOnlyCalendar, "openmw_core_calendar");
+        }
     }
 
     sol::table initContentPackage(const Context& context)
@@ -560,6 +598,7 @@ namespace MWLua
                 { "Touch", ESM::RT_Touch },
                 { "Target", ESM::RT_Target },
             }));
+        api["_setCalendar"] = [context](const sol::table& calendar) { setCalendar(context, calendar); };
         return LuaUtil::makeReadOnly(api);
     }
 }

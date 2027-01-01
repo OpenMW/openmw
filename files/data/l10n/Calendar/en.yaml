@@ -26,7 +26,12 @@ monthInGenitive10: "October"
 monthInGenitive11: "November"
 monthInGenitive12: "December"
 
+# Date: {day}, {month} or {monthInGenitive}, {year} as the Year global variable counts it, and {era} with {eraYear} if
+# calendar.yaml defines eras.
 dateFormat: "{day} {monthInGenitive} {year, number, :: group-off}"
+
+# Year in an era, if calendar.yaml defines eras. Unlike in dateFormat, {year} counts in the era.
+eraYearFormat: "{era} {year, number, :: group-off}"
 
 weekday1: "Sunday"
 weekday2: "Monday"

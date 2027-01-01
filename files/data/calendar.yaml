@@ -1,0 +1,18 @@
+# Calendar of the game world, see https://openmw.readthedocs.io/en/latest/reference/modding/calendar.html
+# Month and weekday names are in l10n/Calendar.
+
+months: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+daysInWeek: 7
+
+# 1 January 0 is a Thursday, which makes 1 June 2008, the release of OpenMW 0.1.0, a Sunday.
+firstWeekday: 5
+
+variables:
+  hour: { name: GameHour, default: 0 }
+  dayCounter: { name: DaysPassed, default: 1 }
+  day: { name: Day, default: 1 }
+  # Month counts from 0, so 1 is February.
+  month: { name: Month, default: 1 }
+  year: { name: Year, default: 1 }
+  timeScale: { name: TimeScale, default: 30 }
