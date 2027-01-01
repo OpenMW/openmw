@@ -41,7 +41,7 @@ if(NOT OPENMW_USE_SYSTEM_BULLET)
 
         include(FetchContent)
         FetchContent_Declare(bullet
-            URL https://github.com/bulletphysics/bullet3/archive/refs/tags/3.25.tar.gz
+            URL https://github.com/OpenMW/bullet3/archive/refs/tags/3.25.tar.gz
             URL_HASH SHA512=7086e5fcf69635801bb311261173cb8d173b712ca1bd78be03df48fad884674e85512861190e45a1a62d5627aaad65cde08c175c44a3be9afa410d3dfd5358d4
             SOURCE_DIR fetched/bullet
             SYSTEM EXCLUDE_FROM_ALL
